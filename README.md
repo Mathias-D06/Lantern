@@ -1,0 +1,26 @@
+# Lantern
+
+Lantern is a personal second brain in the style of an LLM wiki: original material goes into `vault/raw/`, and an AI maintains a linked, fully cited wiki built from it in `vault/wiki/`. The rules the AI follows are in `AGENTS.md`.
+
+## Folder Structure
+
+```text
+Lantern/
+├── .claude/
+│   ├── settings.json       # allows `agy`; denies Claude's file tools on vault/raw/
+│   └── skills/neon/        # skill for delegating tasks to Gemini 4 Neon via `agy`
+├── AGENTS.md               # the vault rulebook
+├── CLAUDE.md               # imports AGENTS.md
+├── app/                    # the viewer (not built yet)
+├── docs/
+│   ├── plan-phase1.md      # Phase 1 plan
+│   └── decisions.md        # review verdicts and decisions
+└── vault/
+    ├── raw/                # your original material; read-only for the AI
+    ├── wiki/               # AI-maintained pages
+    │   ├── index.md        # catalogue of every page
+    │   ├── log.md          # append-only log of ingests and edits
+    │   └── overview.md     # living summary
+    ├── outputs/            # saved query answers
+    └── graph/              # reserved for the viewer
+```
