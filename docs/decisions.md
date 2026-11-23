@@ -24,3 +24,19 @@ Neon (Gemini 4 Neon via `agy`) reviewed [plan-phase1.md](plan-phase1.md) in revi
 ## 2026-11-23 — Where phase completion is recorded
 
 - `vault/wiki/log.md` is wiki history only (`ingest` and `edit` entries). Phase completion is recorded in `docs/roadmap.md` as `done YYYY-MM-DD` and in the commit message `Complete Phase N: <name>`. Changes step 9 of the `lantern-next` skill, which originally added a `log.md` entry.
+
+## 2026-11-23 — Phase 2 grill
+
+All nine recommendations accepted. Full detail in [plans/phase-2.md](plans/phase-2.md).
+
+| # | Decision |
+|---|---|
+| G1 | Files the importer writes, in a real run after you approve its dry run, count as your material. **Changes Phase 1's rule** that the AI never creates files in `raw/`: hand-written AI files stay forbidden, `tools/import_*.py` gets an exception in `AGENTS.md`. |
+| G2 | Each file keeps your messages and Claude's replies in full, quoted attachment text and one-line tool calls; thinking, tool output and empty chats are dropped. |
+| G3 | Files are `raw/claude/YYYY/MM/YYYY-MM-DD-<slug>-<id8>.md` with a YAML header recording conversation and message IDs and times; no separate state file. |
+| G4 | Continued chats get a new file with only the new messages and a `continues:` link; earlier files are never touched. |
+| G5 | Input is the zip, the folder or `conversations.json`; `--dry-run` writes nothing; a real run never commits; malformed input aborts before any write. |
+| G6 | Likely secrets are replaced with `[REDACTED:<kind>]`; the dry run lists them masked. |
+| G7 | An approved import is one commit of the reported files by explicit path, `import \| claude export YYYY-MM-DD (N files)`, with no `log.md` entry. |
+| G8 | Eleven stdlib `unittest` tests on fake exports in temporary folders. |
+| G9 | Claude builds everything; Neon only reviews. Only `conversations.json` is read. |
