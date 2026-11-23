@@ -2,6 +2,8 @@
 
 Lantern is a personal second brain in the style of an LLM wiki: original material goes into `vault/raw/`, and an AI maintains a linked, fully cited wiki built from it in `vault/wiki/`. The rules the AI follows are in `AGENTS.md`.
 
+After cloning, run `sh tools/install-hooks.sh` once to turn on the hook that keeps `vault/raw/` files permanent.
+
 ## Folder Structure
 
 ```text
@@ -15,6 +17,9 @@ Lantern/
 ├── docs/
 │   ├── plan-phase1.md      # Phase 1 plan
 │   └── decisions.md        # review verdicts and decisions
+├── tools/
+│   ├── hooks/pre-commit    # rejects commits that modify or delete existing vault/raw/ files
+│   └── install-hooks.sh    # points git at tools/hooks/
 └── vault/
     ├── raw/                # your original material; read-only for the AI
     ├── wiki/               # AI-maintained pages
