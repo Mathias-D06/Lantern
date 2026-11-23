@@ -1,8 +1,8 @@
 # Lantern roadmap
 
-One phase at a time, run with `/lantern-next`. Status is `todo`, `in-progress` or `done`. Plans live in `docs/plans/phase-N.md`; decisions in `docs/decisions.md`.
+One phase at a time, run with `/lantern-next`. Status is `todo`, `in-progress` or `done YYYY-MM-DD` (the completion date). Plans live in `docs/plans/phase-N.md`; decisions in `docs/decisions.md`.
 
-- [x] **Phase 1 — Vault and rules** · `done`
+- [x] **Phase 1 — Vault and rules** · `done 2026-11-23`
   Vault folders, `AGENTS.md` rules, `raw/` protection (deny rules and pre-commit hook). Plan: `docs/plan-phase1.md`.
 
 - [ ] **Phase 2 — Claude export importer** · `todo`

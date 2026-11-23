@@ -33,7 +33,7 @@ N is the number of the first phase in `docs/roadmap.md` that isn't `done`.
    - Check `git status --ignored` to confirm Neon changed nothing else.
    - ACCEPT or REJECT each point, fix what you accept, re-run the tests, and log the verdicts in `docs/decisions.md`.
 9. **REPORT AND GATE 2**
-   - Mark the phase `done` in `docs/roadmap.md`, add a `log.md` entry and commit.
+   - Mark the phase `done` with today's date in `docs/roadmap.md` (`done 2026-11-23`), and commit with the message `Complete Phase N: <name>`. `vault/wiki/log.md` is wiki history only; phase completion stays out of it.
    - Report three lists: what was built, what was checked, and what wasn't checked.
    - STOP. Don't start the next phase until I run `/lantern-next` again.
 

@@ -20,3 +20,7 @@ Neon (Gemini 4 Neon via `agy`) reviewed [plan-phase1.md](plan-phase1.md) in revi
 | Q1 | Do short correction notes still get a `source-summary`? | ACCEPT | Yes: every raw file gets one, which keeps un-ingested detection working. |
 | Q2 | Who commits new raw files? | ACCEPT | The ingest commit includes the raw file being ingested if it isn't committed yet. |
 | Q3 | Does Neon read `AGENTS.md` automatically? | ACCEPT | The neon skill's brief will tell Neon to read and follow `AGENTS.md`, which works whether or not it loads automatically. |
+
+## 2026-11-23 — Where phase completion is recorded
+
+- `vault/wiki/log.md` is wiki history only (`ingest` and `edit` entries). Phase completion is recorded in `docs/roadmap.md` as `done YYYY-MM-DD` and in the commit message `Complete Phase N: <name>`. Changes step 9 of the `lantern-next` skill, which originally added a `log.md` entry.
