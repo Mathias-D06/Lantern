@@ -57,8 +57,10 @@ All nine recommendations accepted. Full detail in [plans/phase-2.md](plans/phase
 | D2 | Wider but tighter secret scan with line context | ACCEPT | Same as R2. |
 | D3 | ID tie-break; JSON-string header values | ACCEPT | Same as R3. |
 | D4 | Fall back to `text`; placeholder for unknown blocks | ACCEPT | Same as R4. |
-| Q1 | Add `--since` to skip old chats | REJECT | You review every import in the dry run, and a partial import would skip a chat's older messages permanently. **Open: you decide.** |
+| Q1 | Add `--since` to skip old chats | REJECT | You review every import in the dry run, and a partial import would skip a chat's older messages permanently. **You decided: no `--since`.** |
 | Q2 | Can a false-positive redaction be fixed after commit? | ACCEPT | No: the committed file is permanent. The plan now says the dry run is the checkpoint. |
 | Q3 | Remove or implement the hook reference? | REJECT | Same as M4: the hook is implemented. |
 
 Tests 12–14 were added for R1, R3 and the title round trip.
+
+At Gate 1 you also confirmed that file dates and folders use UTC, not local time.
