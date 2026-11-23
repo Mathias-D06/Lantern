@@ -64,3 +64,16 @@ All nine recommendations accepted. Full detail in [plans/phase-2.md](plans/phase
 Tests 12–14 were added for R1, R3 and the title round trip.
 
 At Gate 1 you also confirmed that file dates and folders use UTC, not local time.
+
+## 2026-11-23 — Neon's review of the Phase 2 code
+
+Neon reviewed `git diff 8073d2b..HEAD`. Each accepted bug was reproduced by a new failing test before it was fixed.
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| 1 | The newest file is chosen by timestamp, then by path order, so same-second continuations or a renamed chat can re-import messages forever | ACCEPT | Real bug, reproduced by test 15: the newest file is now the end of the `continues:` chain. |
+| 2 | Assignment redaction misses JSON-quoted keys; `Bearer\s+` can cross lines | ACCEPT | Real bug, reproduced by test 16: an optional quote is allowed after the key, and `Bearer` takes spaces or tabs only. |
+| 3 | The report hides the kind and the marker when a secret sits past column 100; multi-line titles break the report | ACCEPT | Reproduced by test 17: the snippet starts just before the redaction, and whitespace is collapsed. The note that literal `[REDACTED:` text could be over-reported is rejected: that can only over-report, never hide a secret. |
+| 4 | `--written` writes absolute paths, not the plan's vault paths | REJECT | Absolute paths worked end to end with `git add --pathspec-from-file` on Windows; the plan text now says absolute paths. |
+| 5 | Unexpected shapes crash with a traceback; the conversation id is unsanitized in filenames; the zip/folder lookup is arbitrary | ACCEPT | Tests 20–21: shape errors stop the run naming the conversation (still before any write), `id8` keeps only letters and digits, and the shallowest `conversations.json` wins with `__MACOSX/` skipped. Coercing message ids to strings is rejected: the JSON header keeps their type, so comparisons already match. |
+| T | Missing tests | ACCEPT | Tests 15–21 added. Nested zips are rejected: Claude exports aren't nested. |

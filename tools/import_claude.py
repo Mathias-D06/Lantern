@@ -28,12 +28,12 @@ SECRETS = [
     ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("google-api-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
     ("slack-token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
-    ("bearer", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{20,}")),
+    ("bearer", re.compile(r"\bBearer[ \t]+[A-Za-z0-9._~+/=-]{20,}")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}")),
 ]
 ASSIGNMENT = re.compile(
     r"(?i)\b(password|passwd|api_key|apikey|access_token|secret_key|client_secret)"
-    r"(\s*[:=]\s*)([\"']?)(?!\[REDACTED)[^\s\"']{8,}\3"
+    r"([\"']?\s*[:=]\s*)([\"']?)(?!\[REDACTED)[^\s\"']{8,}\3"  # optional quote after the key: JSON's "api_key": "..."
 )
 
 
@@ -66,17 +66,23 @@ def slugify(title):
     return slug or "untitled"
 
 
+def shallowest(paths):
+    """The conversations.json nearest the top, ignoring macOS zip metadata."""
+    candidates = [p for p in paths if not p.startswith("__MACOSX/")]
+    return min(candidates, key=lambda p: (p.count("/"), p), default=None)
+
+
 def read_export(src):
     src = Path(src)
     try:
         if src.is_dir():
-            found = next(src.rglob("conversations.json"), None)
+            found = shallowest(p.relative_to(src).as_posix() for p in src.rglob("conversations.json"))
             if found is None:
                 raise ExportError(f"{src}: no conversations.json in this folder")
-            raw = found.read_bytes()
+            raw = (src / found).read_bytes()
         elif zipfile.is_zipfile(src):
             with zipfile.ZipFile(src) as z:
-                name = next((n for n in z.namelist() if n.rsplit("/", 1)[-1] == "conversations.json"), None)
+                name = shallowest(n for n in z.namelist() if n.rsplit("/", 1)[-1] == "conversations.json")
                 if name is None:
                     raise ExportError(f"{src}: no conversations.json in this zip")
                 raw = z.read(name)
@@ -133,17 +139,27 @@ def read_header(path):
 
 
 def existing_state(vault):
-    """Newest imported file per conversation, read from the raw files themselves."""
-    newest = {}
+    """Newest imported file per conversation, read from the raw files themselves.
+
+    The newest file is the end of the conversation's continues: chain, so files ending in the same
+    second, or renamed chats whose names sort differently, can't be mistaken for it.
+    """
+    by_conversation = {}
     root = vault / "raw" / "claude"
     for path in sorted(root.rglob("*.md")) if root.is_dir() else []:
         header = read_header(path)
-        if not header or header.get("source") != "claude-export" or not header.get("conversation_id"):
-            continue
-        at = parse_time(header.get("last_message_at"), str(path))
-        current = newest.get(header["conversation_id"])
-        if current is None or at > current["at"]:
-            newest[header["conversation_id"]] = {"at": at, "last_id": header.get("last_message_id"), "path": path}
+        if header and header.get("source") == "claude-export" and header.get("conversation_id"):
+            by_conversation.setdefault(header["conversation_id"], []).append((path, header))
+    newest = {}
+    for conversation_id, files in by_conversation.items():
+        continued = {header.get("continues") for _, header in files}
+        tips = [(p, h) for p, h in files if p.relative_to(vault).as_posix() not in continued] or files
+        path, header = max(tips, key=lambda f: parse_time(f[1].get("last_message_at"), str(f[0])))
+        newest[conversation_id] = {
+            "at": parse_time(header.get("last_message_at"), str(path)),
+            "last_id": header.get("last_message_id"),
+            "path": path,
+        }
     return newest
 
 
@@ -199,7 +215,8 @@ def plan_file(conversation, messages, previous, vault, taken):
     title = redact(conversation["title"])
     first_dt = messages[0][0]
     folder = vault / "raw" / "claude" / f"{first_dt:%Y}" / f"{first_dt:%m}"
-    base = f"{first_dt:%Y-%m-%d}-{slugify(title)}-{conversation['id'][:8]}"
+    id8 = re.sub(r"[^A-Za-z0-9]", "", conversation["id"])[:8] or "noid"  # the id comes from the export: keep it a plain name
+    base = f"{first_dt:%Y-%m-%d}-{slugify(title)}-{id8}"
     path, n = folder / f"{base}.md", 1
     while path.exists() or path in taken:  # same-day continuation or id8 clash: suffix, never overwrite
         n += 1
@@ -224,9 +241,15 @@ def plan_file(conversation, messages, previous, vault, taken):
         "text": f"---\n{header}---\n\n{body}",
         "kind": "continues" if previous else "new",
         "count": len(messages),
-        "title": title,
-        "redactions": [line[:CONTEXT_MAX] for line in flagged],
+        "title": " ".join(title.split()),
+        "redactions": [around_redaction(" ".join(line.split())) for line in flagged],
     }
+
+
+def around_redaction(line):
+    """Up to CONTEXT_MAX characters of the line, starting just before its first redaction."""
+    start = max(0, line.index("[REDACTED:") - 30)
+    return ("…" if start else "") + line[start:start + CONTEXT_MAX]
 
 
 def main(argv=None):
@@ -249,7 +272,11 @@ def main(argv=None):
         previous = state.get(conversation["id"])
         messages = new_messages(conversation, previous)
         if messages:
-            planned.append(plan_file(conversation, messages, previous, args.vault, taken))
+            try:
+                planned.append(plan_file(conversation, messages, previous, args.vault, taken))
+            except (AttributeError, TypeError, KeyError) as e:  # an export shape we don't know; nothing is written yet
+                print(f"error: conversation {conversation['id']}: unexpected structure ({e!r})", file=sys.stderr)
+                return 1
         elif previous:
             unchanged += 1
         else:

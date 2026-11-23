@@ -39,7 +39,7 @@ Validation: before writing anything, the whole export is parsed and every messag
 Path: `vault/raw/claude/<YYYY>/<MM>/<YYYY-MM-DD>-<slug>-<id8>.md` (G3).
 - Date, year and month come from the file's first message, in UTC.
 - `slug` is the redacted conversation title lowercased, non-alphanumeric runs replaced by `-`, trimmed to 60 characters; `untitled` when empty.
-- `id8` is the first 8 characters of the conversation `uuid`.
+- `id8` is the first 8 letters or digits of the conversation `uuid` (other characters are dropped, so an export can't steer a path outside the folder).
 - If that path is taken (a continuation on the same day as its previous file), add `-2`, `-3`, … before `.md`. An existing file is never overwritten.
 
 Header values are written as JSON strings, which are valid YAML double-quoted strings, and read back with `json.loads`, so titles with colons, quotes or newlines round-trip exactly.
@@ -81,6 +81,7 @@ Content rules (G2):
 ## Re-runs and continuations (G4)
 
 - Existing state is read from the headers of the files already in `vault/raw/claude/`; there is no separate state file.
+- The newest existing file for a conversation is the end of its `continues:` chain: the file no other file continues. Timestamps only break a tie if the chain is broken.
 - For each conversation, messages are sorted by `created_at`, then by their order in the export. New messages are those after the message whose `uuid` is the newest existing file's `last_message_id`. If that ID is no longer in the export, new messages are those with `created_at` after `last_message_at`.
 - Edited or branched messages carry a later date, so they land in the continuation in time order.
 - New messages go into a new file dated by its own first message, with the current title and a `continues:` path to the previous file. No new messages, no file.
@@ -101,11 +102,11 @@ Redaction runs over everything that reaches the file: the title, message text, a
 | `private-key` | `-----BEGIN … PRIVATE KEY-----` through the matching `END` line |
 | `assignment` | `password`, `passwd`, `api_key`, `apikey`, `access_token`, `secret_key` or `client_secret`, then `:` or `=`, then a single value of 8+ non-space characters |
 
-Bare words like "token" or "secret" in prose never match; only the shapes above do. The dry run lists each redaction with the conversation title, the kind, and the line it was on with the secret already replaced (cut to 100 characters). The secret itself is never printed.
+Bare words like "token" or "secret" in prose never match; only the shapes above do. The dry run lists each redaction with the conversation title and the line it was on, with the secret already replaced by `[REDACTED:<kind>]`, which names the kind. The line is cut to 100 characters starting just before the first redaction, so the marker is always visible. The secret itself is never printed.
 
 ## Report
 
-Dry run and real run print the same report: one line per file (`new` or `continues`, path, message count), then each redaction, then totals for new files, continuation files, unchanged conversations and skipped empty conversations. A real run then writes the files and writes their vault paths, one per line, to the file given by `--written <file>` (G5).
+Dry run and real run print the same report: one line per file (`new` or `continues`, path, message count), then each redaction, then totals for new files, continuation files, unchanged conversations and skipped empty conversations. A real run then writes the files and writes their absolute paths, one per line, to the file given by `--written <file>` (G5). An export whose messages have a shape the importer doesn't expect stops the run, naming the conversation, before anything is written.
 
 ## Committing an import (G7)
 
@@ -140,13 +141,23 @@ After you approve a dry run, Claude runs the real import with `--written`, then 
 13. A new message with the same `created_at` as the last imported one is not dropped.
 14. A title with a colon, quotes and a newline survives the header round trip.
 
+Added after Neon's code review:
+
+15. Re-runs after several same-second continuations, and after a rename, write nothing.
+16. JSON-quoted assignments (`"api_key": "…"`) are redacted in text and tool inputs.
+17. A redaction late in a long line is visible in the report.
+18. When `last_message_id` is gone from a later export, the timestamp fallback finds the new messages.
+19. A timestamp with a UTC offset is filed by its UTC date.
+20. An unexpected message structure stops the run with nothing written.
+21. Notes without an importer header in `raw/claude/` are ignored, and a hostile conversation id can't escape the folder.
+
 ## Neon (G9)
 
 Neon builds nothing in this phase. It reviews this plan (step 4) and the finished diff (step 8).
 
 ## Done means
 
-- All 14 tests pass.
+- All 21 tests pass.
 - A dry run and a real run against a fake export into a temporary vault behave as the report describes.
 - If you have a real export: its dry run has been shown to you, and the real import runs and is committed only after your yes. If you don't have one yet, the real import waits and the phase can still close.
 - Neon's code review is done, accepted points are fixed, and the tests pass again.

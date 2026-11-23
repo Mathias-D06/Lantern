@@ -282,6 +282,75 @@ class ImporterTest(unittest.TestCase):
         _, out, _ = self.run_import(export)
         self.assertIn("0 new, 0 continuations, 1 unchanged", out)
 
+    # Added after Neon's code review (docs/decisions.md).
+    # 15
+    def test_newest_file_is_end_of_continues_chain(self):
+        same = [msg(f"q{i}", "human", "2026-11-20T09:00:05Z", f"same {i}") for i in range(4)]
+        for i in range(4):
+            self.run_import(self.export([conv(CID, "Tie", *same[:i + 1])]))
+        before = self.files()
+        _, out, _ = self.run_import(self.export([conv(CID, "Tie", *same)]))
+        self.assertEqual(self.files(), before)
+        self.assertIn("0 new, 0 continuations, 1 unchanged", out)
+        # A renamed chat's continuation sorts before the original path; it must still be found as the newest.
+        self.run_import(self.export([conv(CID, "Aardvark", *same, msg("q4", "human", "2026-11-20T09:00:05Z", "renamed"))]))
+        before = self.files()
+        _, out, _ = self.run_import(self.export([conv(CID, "Aardvark", *same, msg("q4", "human", "2026-11-20T09:00:05Z", "renamed"))]))
+        self.assertEqual(self.files(), before)
+
+    # 16
+    def test_quoted_assignments_redacted(self):
+        secret = "hunter2" * 2
+        self.run_import(self.export([conv(CID, "Json", msg("j1", "human", "2026-11-20T09:00:00Z",
+            f'config: {{"api_key": "{secret}"}}', content=[
+                {"type": "text", "text": f'{{"password": "{secret}"}}'},
+                {"type": "tool_use", "name": "login", "input": {"client_secret": secret}}]))]))
+        (data,) = self.files().values()
+        text = data.decode("utf-8")
+        self.assertNotIn(secret, text)
+        self.assertEqual(text.count("[REDACTED:assignment]"), 2)
+
+    # 17
+    def test_report_shows_redaction_late_in_long_line(self):
+        line = "x" * 150 + " key " + SECRETS[0][1]
+        _, out, _ = self.run_import(self.export([conv(CID, "Long", msg("l1", "human", "2026-11-20T09:00:00Z", line))]))
+        reported = next(l for l in out.splitlines() if l.startswith("redacted"))
+        self.assertIn("[REDACTED:api-key]", reported)
+
+    # 18
+    def test_timestamp_fallback_when_last_message_id_is_gone(self):
+        self.run_import(self.export([sleep_chat()]))
+        later = conv(CID, "Sleep schedule ideas", msg("m1", "human", "2026-11-20T09:14:00Z", "How should I sleep?"),
+                     msg("m5", "human", "2026-11-24T09:00:00Z", "After a branch"))
+        self.run_import(self.export([later]))
+        cont = "raw/claude/2026/11/2026-11-24-sleep-schedule-ideas-a1b2c3d4.md"
+        self.assertEqual(self.header(cont)["first_message_id"], "m5")
+        self.assertNotIn("How should I sleep?", self.text(cont))
+
+    # 19
+    def test_offset_timestamps_are_filed_by_utc_date(self):
+        self.run_import(self.export([conv(CID, "Late", msg("u1", "human", "2026-11-30T23:30:00-02:00", "late"))]))
+        path = "raw/claude/2026/12/2026-12-01-late-a1b2c3d4.md"
+        self.assertEqual(list(self.files()), [path])
+        self.assertEqual(self.header(path)["first_message_at"], "2026-12-01T01:30:00Z")
+
+    # 20
+    def test_unexpected_structure_aborts_without_writing(self):
+        bad = msg("b1", "human", "2026-11-20T10:00:00Z", "x", attachments=["not a dict"])
+        code, _, err = self.run_import(self.export([sleep_chat(), conv(CID2, "Odd", bad)]))
+        self.assertEqual(code, 1)
+        self.assertIn(CID2, err)
+        self.assertEqual(self.files(), {})
+
+    # 21
+    def test_user_notes_ignored_and_ids_cannot_escape_the_folder(self):
+        note = self.vault / "raw" / "claude" / "my-note.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("# My own note\n\nNo header here.\n", encoding="utf-8")
+        code, _, _ = self.run_import(self.export([conv("../../evil", "Escape", msg("e1", "human", "2026-11-20T09:00:00Z", "x"))]))
+        self.assertEqual(code, 0)
+        self.assertEqual(sorted(self.files()), ["raw/claude/2026/11/2026-11-20-escape-evil.md", "raw/claude/my-note.md"])
+
 
 if __name__ == "__main__":
     unittest.main()
