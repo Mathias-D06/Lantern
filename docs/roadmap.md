@@ -5,7 +5,7 @@ One phase at a time, run with `/lantern-next`. Status is `todo`, `in-progress` o
 - [x] **Phase 1 — Vault and rules** · `done 2026-11-23`
   Vault folders, `AGENTS.md` rules, `raw/` protection (deny rules and pre-commit hook). Plan: `docs/plan-phase1.md`.
 
-- [ ] **Phase 2 — Claude export importer** · `in-progress`
+- [x] **Phase 2 — Claude export importer** · `done 2026-11-23`
   `tools/import_claude.py`, standard library only. One file per conversation in `vault/raw/claude/YYYY/MM/`. Re-runs are append-only: a continued chat gets a new dated file, never an edit. `--dry-run` flag. Tests run against a fake export.
 
 - [ ] **Phase 3 — /ingest and /lint skills** · `todo`
