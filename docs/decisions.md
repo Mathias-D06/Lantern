@@ -40,3 +40,25 @@ All nine recommendations accepted. Full detail in [plans/phase-2.md](plans/phase
 | G7 | An approved import is one commit of the reported files by explicit path, `import \| claude export YYYY-MM-DD (N files)`, with no `log.md` entry. |
 | G8 | Eleven stdlib `unittest` tests on fake exports in temporary folders. |
 | G9 | Claude builds everything; Neon only reviews. Only `conversations.json` is read. |
+
+## 2026-11-23 — Neon's review of the Phase 2 plan
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| R1 | A continuation on the same day as its previous file hits the same path and blocks every later import | ACCEPT | Real bug: a taken path now gets `-2`, `-3`, …; nothing is overwritten. |
+| R2 | Redaction misses titles, attachments and tool inputs; generic `token`/`secret` regexes hit prose; common key shapes missing; 4-character previews are useless | ACCEPT | Redaction covers all rendered text, the generic rule needs an assignment with an 8+ character value, five shapes added, and the dry run shows the redacted line. |
+| R3 | `created_at >` drops same-second messages; hand-parsed YAML breaks on odd titles | ACCEPT | Real bug: new messages start after `last_message_id` (timestamp only as fallback); header values are JSON strings read with `json.loads`. |
+| R4 | Empty `content` with real `text`, null `name`, other senders and unknown blocks are unhandled | ACCEPT | Each gets a defined fallback, so nothing is dropped silently. |
+| M1 | A bare filename in `continues:` breaks across folders and the path rule | ACCEPT | `continues:` is now a vault-relative path. |
+| M2 | `tool_use` input has no length or newline limit | ACCEPT | Compact one-line JSON, cut to 120 characters. |
+| M3 | Staging hundreds of paths can exceed Windows' command-length limit | ACCEPT | The importer writes its paths to a file; the commit uses `git add --pathspec-from-file`. |
+| M4 | The plan mentions a pre-commit hook that doesn't exist | REJECT | It exists: `tools/hooks/pre-commit`, installed via `core.hooksPath` (commit 526ed9b). The plan now names its path. |
+| D1 | Suffix same-day continuations; vault-relative `continues:` | ACCEPT | Same as R1 and M1. |
+| D2 | Wider but tighter secret scan with line context | ACCEPT | Same as R2. |
+| D3 | ID tie-break; JSON-string header values | ACCEPT | Same as R3. |
+| D4 | Fall back to `text`; placeholder for unknown blocks | ACCEPT | Same as R4. |
+| Q1 | Add `--since` to skip old chats | REJECT | You review every import in the dry run, and a partial import would skip a chat's older messages permanently. **Open: you decide.** |
+| Q2 | Can a false-positive redaction be fixed after commit? | ACCEPT | No: the committed file is permanent. The plan now says the dry run is the checkpoint. |
+| Q3 | Remove or implement the hook reference? | REJECT | Same as M4: the hook is implemented. |
+
+Tests 12–14 were added for R1, R3 and the title round trip.
