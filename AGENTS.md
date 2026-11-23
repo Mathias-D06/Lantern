@@ -5,6 +5,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 ## Vault
 
 - `vault/raw/` holds the user's originals, as text files in any layout and with any names. You read, cite and `git add` them; their content, names and locations stay exactly as the user left them. Once a file has been ingested, it is permanent for the user too: a change arrives as a new file.
+- Importers are the one other way files reach `vault/raw/`. `tools/import_claude.py` adds conversations under `vault/raw/claude/`, and it runs for real only after the user has seen its `--dry-run` report and said yes; what it writes counts as the user's material. Commit an approved import as its own commit (`import | claude export YYYY-MM-DD (N files)`), staging exactly the files it lists with `--written`. Every other raw file is the user's own work; you write none by hand.
 - `vault/wiki/` holds your pages, in one flat folder. You are its only writer. When the user wants to correct or add something, they write a raw note and you ingest it.
 - `vault/outputs/` holds query answers worth keeping, named `YYYY-MM-DD-slug.md`.
 - `vault/graph/` and `app/` are reserved for the viewer; leave them as they are.
