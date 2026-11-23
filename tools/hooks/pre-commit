@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuse commits that modify, delete or rename files already in vault/raw/; ingested raw files are permanent (AGENTS.md). New files pass.
+changed=$(git diff --cached --no-renames --name-only --diff-filter=DMT -- vault/raw/)
+[ -z "$changed" ] && exit 0
+echo "pre-commit: files in vault/raw/ are permanent. This commit modifies or deletes:" >&2
+printf '%s\n' "$changed" | sed 's/^/  /' >&2
+echo "Add a new raw file instead. Unstage with: git restore --staged <path>" >&2
+exit 1

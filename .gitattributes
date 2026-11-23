@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Hooks and shell scripts must keep LF or their #! line breaks
+tools/hooks/* text eol=lf
+*.sh text eol=lf
