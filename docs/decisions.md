@@ -77,3 +77,18 @@ Neon reviewed `git diff 8073d2b..HEAD`. Each accepted bug was reproduced by a ne
 | 4 | `--written` writes absolute paths, not the plan's vault paths | REJECT | Absolute paths worked end to end with `git add --pathspec-from-file` on Windows; the plan text now says absolute paths. |
 | 5 | Unexpected shapes crash with a traceback; the conversation id is unsanitized in filenames; the zip/folder lookup is arbitrary | ACCEPT | Tests 20–21: shape errors stop the run naming the conversation (still before any write), `id8` keeps only letters and digits, and the shallowest `conversations.json` wins with `__MACOSX/` skipped. Coercing message ids to strings is rejected: the JSON header keeps their type, so comparisons already match. |
 | T | Missing tests | ACCEPT | Tests 15–21 added. Nested zips are rejected: Claude exports aren't nested. |
+
+## 2026-11-27 — Phase 3 grill
+
+All eight recommendations accepted. Full detail in [plans/phase-3.md](plans/phase-3.md).
+
+| # | Decision |
+|---|---|
+| H1 | The six mechanical lint checks live in a tested `tools/lint_wiki.py`; `/lint` runs it and does the conflict-settlement check by reading. |
+| H2 | The pre-commit hook runs lint on commits that touch `vault/wiki/` and refuses errors; warnings (un-ingested raw files, orphans) never block. |
+| H3 | Every `source-summary` ends with `## Fed into`, linking the pages it fed; summaries are exempt from the orphan check, and links from index, log and overview don't count as inbound. |
+| H4 | In multi-speaker sources, the user's words are facts about the user and every other speaker, Claude included, is attributed. |
+| H5 | `/ingest` takes a path, nothing (oldest un-ingested) or a count; one lint-checked commit per file; stops on the first failure; only the user can start it. |
+| H6 | `/lint` reports errors, warnings and settleable conflicts, proposes fixes, and applies only approved fixes as one `edit` commit; Claude may run the report unprompted. |
+| H7 | Tests: unittest for the lint script, hook cases in a throwaway clone, and an end-to-end ingest and lint in a throwaway clone. |
+| H8 | Neon only reviews, plus one cross-check ingest that must pass lint. |
