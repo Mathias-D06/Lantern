@@ -8,7 +8,7 @@ One phase at a time, run with `/lantern-next`. Status is `todo`, `in-progress` o
 - [x] **Phase 2 — Claude export importer** · `done 2026-11-23`
   `tools/import_claude.py`, standard library only. One file per conversation in `vault/raw/claude/YYYY/MM/`. Re-runs are append-only: a continued chat gets a new dated file, never an edit. `--dry-run` flag. Tests run against a fake export.
 
-- [ ] **Phase 3 — /ingest and /lint skills** · `todo`
+- [ ] **Phase 3 — /ingest and /lint skills** · `in-progress`
   Skills that turn raw files into wiki pages following `AGENTS.md`, keep `index.md`, `log.md` and `overview.md` up to date, and run the lint checks.
 
 - [ ] **Phase 4 — Graph builder** · `todo`

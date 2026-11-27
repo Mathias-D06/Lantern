@@ -39,7 +39,7 @@ Output is one line per finding, `error   <page>: <check>: <detail>` or `warning 
 | Check | Rule |
 |---|---|
 | `uningested` | A raw file (dotfiles like `.gitkeep` excluded) that no `source-summary` lists. |
-| `orphan` | A typed page, other than a `source-summary`, that no other non-summary typed page links to. Links from `index.md`, `log.md`, `overview.md` and from summaries' `## Fed into` don't count. **Pending your decision at Gate 1: this reverses H3's rule that `## Fed into` links count.** |
+| `orphan` | A typed page, other than a `source-summary`, that no other non-summary typed page links to. Links from `index.md`, `log.md`, `overview.md` and from summaries' `## Fed into` don't count. Approved at Gate 1; replaces H3's orphan rule. |
 
 **Oldest first** for `--uningested`: by the `YYYY-MM-DD` in the file's name, else the date of the file's first commit (`git log --diff-filter=A`), else its modification date for an uncommitted file. Ties sort by path with the extension removed, so a chat's file comes before its `-2` continuation.
 
@@ -96,7 +96,7 @@ May be run by Claude unprompted, since the report changes nothing.
 8. Summary faults are errors: a wrong name, two sources, two summaries for one raw file, and `## Fed into` missing a citing page or listing a non-citing one. The path-form name is accepted when the stem form is taken.
 9. Layout faults are errors: a subfolder, a non-`.md` file, an uppercase filename.
 10. Un-ingested raw files are warnings, `.gitkeep` is ignored, and `--uningested` orders by name date, first-commit date, then path, with a base file before its `-2` continuation.
-11. Orphans follow the rule as decided at Gate 1, and summaries are never orphans.
+11. A page linked only from `index.md` or a summary's `## Fed into` is an orphan warning; a link from another content page clears it; summaries are never orphans.
 12. Warnings alone exit 0; any error exits 1; CRLF files lint the same as LF files.
 
 **Hook:** in a throwaway clone with the hook installed: a wiki commit with a lint error is refused; one with only warnings goes through; one with unstaged or untracked wiki changes is refused; a commit outside the wiki skips lint; the raw/ protection still holds.
