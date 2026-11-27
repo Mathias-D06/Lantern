@@ -6,7 +6,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 - `vault/raw/` holds the user's originals, as text files in any layout and with any names. You read, cite and `git add` them; their content, names and locations stay exactly as the user left them. Once a file has been ingested, it is permanent for the user too: a change arrives as a new file.
 - Importers are the one other way files reach `vault/raw/`. `tools/import_claude.py` adds conversations under `vault/raw/claude/`, and it runs for real only after the user has seen its `--dry-run` report and said yes; what it writes counts as the user's material. Commit an approved import as its own commit (`import | claude export YYYY-MM-DD (N files)`), staging exactly the files it lists with `--written`. Every other raw file is the user's own work; you write none by hand.
-- `vault/wiki/` holds your pages, in one flat folder. You are its only writer. When the user wants to correct or add something, they write a raw note and you ingest it.
+- `vault/wiki/` holds your pages, in one flat folder of lowercase kebab-case `.md` files. You are its only writer. When the user wants to correct or add something, they write a raw note and you ingest it.
 - `vault/outputs/` holds query answers worth keeping, named `YYYY-MM-DD-slug.md`.
 - `vault/graph/` and `app/` are reserved for the viewer; leave them as they are.
 
@@ -40,14 +40,14 @@ group: health
 ```
 
 - `created` and `updated` are ISO dates; set `updated` on every edit.
-- `sources` lists every raw file the page's footnotes cite, and only those.
+- `sources` lists every raw file the page's footnotes cite, and only those, on one line as double-quoted paths. Every page has at least one.
 - `group` is one free-text label for clustering the graph. Reuse a label from the `Groups:` line in `index.md`; add a new one only when none fits.
 
 ### Slugs
 
 - A page's filename is its slug: lowercase kebab-case, `.md`.
 - People use their full name (`jane-doe`); add a qualifier on a clash (`jane-doe-school`).
-- A `source-summary` is `src-` plus the raw file's name without extension: `src-2026-11-23-sleep-notes`.
+- A `source-summary` is `src-` plus the raw file's name without extension, in slug form (lowercase, other characters turned into `-`): `raw/notes/Sleep Notes.md` becomes `src-sleep-notes`. If another raw file's summary already has that name, use the file's path under `raw/` instead: `src-notes-sleep-notes`.
 - Every slug is unique across all of `vault/`, including the basenames of files in `raw/` and `outputs/`, so a link can only resolve one way.
 - To rename a page, update every `[[link]]` to it in the same edit and log the rename.
 
@@ -56,6 +56,11 @@ group: health
 - Link wiki pages with `[[slug]]`, or `[[slug|shown text]]` for different text.
 - Wikilinks point only at wiki pages. Raw files are reached through footnotes.
 - Before linking, find the existing page or create it in the same pass. Every link resolves.
+
+### Summaries and orphans
+
+- Every `source-summary` ends with `## Fed into`: one `- [[slug]]` for each page whose `sources:` include its raw file. It is empty only when the file held nothing worth keeping.
+- A content page (any type except `source-summary`) is an **orphan** when no other content page links to it. Links from `index.md`, `log.md`, `overview.md` and summaries don't count. Link each new page from at least one related content page.
 
 ## Citations
 
@@ -68,8 +73,13 @@ Short naps cut the afternoon alertness dip.[^1]
 ```
 
 - Consecutive sentences from the same raw file may share one footnote. Each paragraph still carries its own.
+- Every footnote reference has a definition, every definition is referenced, and each definition is exactly one link to a raw file.
 - Only raw files are sources. Pages in `wiki/` and files in `outputs/` are never cited as evidence.
 - A claim you cannot trace to a raw file stays out of the wiki.
+
+## Speakers
+
+In a source with more than one speaker, such as an imported chat, only the user's own words become facts, and they are facts about the user: what they said, asked, decided, planned or reported. Everything another speaker says, Claude included, is attributed, with the same footnote: "Claude suggested magnesium for sleep (chat, 2026-11-20)." A decision page records the user's choice and attributes the reasoning to whoever gave it.
 
 ## Conflicts
 
@@ -92,9 +102,12 @@ Run an ingest only when the user asks. Un-ingested raw files are the ones no `so
 3. For every fact worth keeping, update the matching topic, project, person or decision page, or create one. Cite each claim. Record or settle conflicts.
 4. Update `index.md` (entries and the `Groups:` line) and, if the big picture changed, `overview.md`.
 5. Append the log entry.
-6. Commit: `git add` each wiki file you touched and the raw file, by explicit path, then commit with the log heading as the message (`ingest | raw/path.md`). Leave pushing to the user.
+6. Run `python tools/lint_wiki.py` and fix every error; the pre-commit hook refuses wiki commits that fail it.
+7. Commit: `git add` each wiki file you touched and the raw file, by explicit path, then commit with the log heading as the message (`ingest | raw/path.md`). Leave pushing to the user.
 
-The ingest is done when every page you touched has today's `updated`, its `sources:` matches its footnotes, every new page is in `index.md`, and the log entry and commit exist.
+The ingest is done when every page you touched has today's `updated`, lint reports no errors, and the log entry and commit exist.
+
+In Claude Code, the user runs this with `/ingest` (`.claude/skills/ingest/`).
 
 ## Edit
 
@@ -106,14 +119,8 @@ Answer from the wiki, linking the pages you used. When the wiki doesn't cover th
 
 ## Lint
 
-When asked to lint, check every item and report each failure with its page:
+`python tools/lint_wiki.py` checks the rules above mechanically. **Errors** (layout, frontmatter, footnotes, sources, links, slug clashes, index, summaries) must be fixed. **Warnings** (raw files not yet ingested, orphans) are work still to do. `--uningested` lists un-ingested raw files, oldest first.
 
-- Every typed page has all five frontmatter fields and a `type` from the table.
-- Each page's `sources:` equals the raw files its footnotes cite, and each cited raw file exists.
-- Every `[[link]]` resolves to a wiki page, and no slug matches another basename in `vault/`.
-- Orphans: pages with no inbound links, apart from the special pages.
-- Raw files with no `source-summary`.
-- Every page appears in `index.md`, and the `Groups:` line matches the labels in use.
-- Open conflicts whose settling note has already been ingested.
+One check needs reading: open `## Conflicts` entries whose settling note has already been ingested.
 
-Fix what the user approves, as an edit.
+When asked to lint, run the script, make that check, report each finding with its page, propose fixes, and apply only what the user approves, as an edit. In Claude Code this is `/lint` (`.claude/skills/lint/`).
