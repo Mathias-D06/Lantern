@@ -92,3 +92,22 @@ All eight recommendations accepted. Full detail in [plans/phase-3.md](plans/phas
 | H6 | `/lint` reports errors, warnings and settleable conflicts, proposes fixes, and applies only approved fixes as one `edit` commit; Claude may run the report unprompted. |
 | H7 | Tests: unittest for the lint script, hook cases in a throwaway clone, and an end-to-end ingest and lint in a throwaway clone. |
 | H8 | Neon only reviews, plus one cross-check ingest that must pass lint. |
+
+## 2026-11-27 — Neon's review of the Phase 3 plan
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| R1 | `src-<raw stem>` breaks on spaces, uppercase and duplicate stems across folders | ACCEPT | Real gap: summary names use the stem in slug form, falling back to the slugged path under `raw/` when taken. |
+| R2 | `--uningested` sorts a `-2` continuation before its base file and trusts `mtime` | ACCEPT | Real bug: ties sort by path without extension, and dateless files use their first-commit date before `mtime`. |
+| R3 | The hook can hit the Windows Store `python` alias, exits early when raw/ is untouched, and lints the working tree under partial staging | ACCEPT | The hook probes interpreters by running them, is restructured, and refuses wiki commits with unstaged or untracked wiki changes. |
+| R4 | Provenance gaps: dangling or unreferenced footnotes, linkless definitions, empty `sources`, path traversal, other percent-encodings | ACCEPT | New `footnotes` check; targets are fully decoded and must resolve inside `raw/`; `sources` needs at least one entry. |
+| M1 | `Groups: (none yet)` in the current index would fail lint | ACCEPT | Lint reads it as no groups. |
+| M2 | Link checks on special pages, code spans, `#heading\|text`, wiki subfolders and case clashes | ACCEPT | All link forms and pages are checked, code is ignored, and a new `layout` check covers subfolders, non-`.md` files and uppercase names. |
+| M3 | `/ingest` on a dirty wiki, and what happens when file *k* of a batch fails | ACCEPT | `/ingest` refuses a dirty wiki; on failure earlier files stay committed and file *k*'s changes wait for your fix-or-discard. |
+| M4 | Parse `sources` with JSON, validate dates, handle CRLF, check `## Fed into` against the citing pages | ACCEPT | All four added to the checks and tests. |
+| D1 | `## Fed into` links shouldn't clear the orphan warning | ACCEPT, **pending you** | With M4 making `## Fed into` list every citing page, H3's rule means no page can ever be an orphan. Neon's version warns on pages no other content page links to. **This reverses your H3 answer, so it waits for you at Gate 1.** |
+| D2 | Close the staged-vs-working-tree gap | ACCEPT | Same as R3. |
+| D3 | Order `--uningested` by continuation chain, drop `mtime` | ACCEPT | Same as R2; `mtime` stays only for uncommitted dateless files. |
+| Q1 | How do summary names handle odd or duplicate raw names? | ACCEPT | Answered by R1. |
+| Q2 | Refuse re-ingest by `sources:`, not by `src-` filename | ACCEPT | Matches AGENTS.md's definition of un-ingested. |
+| Q3 | Can `/lint` propose fixes for warnings? | ACCEPT | It proposes links for orphans and suggests `/ingest` for un-ingested files; fixes still need your yes. |
