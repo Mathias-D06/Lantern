@@ -111,3 +111,22 @@ All eight recommendations accepted. Full detail in [plans/phase-3.md](plans/phas
 | Q1 | How do summary names handle odd or duplicate raw names? | ACCEPT | Answered by R1. |
 | Q2 | Refuse re-ingest by `sources:`, not by `src-` filename | ACCEPT | Matches AGENTS.md's definition of un-ingested. |
 | Q3 | Can `/lint` propose fixes for warnings? | ACCEPT | It proposes links for orphans and suggests `/ingest` for un-ingested files; fixes still need your yes. |
+
+## 2026-11-27 — Neon's review of the Phase 3 code
+
+Neon reviewed `git diff 8237c64..HEAD`. Each accepted bug was reproduced by a new failing test before it was fixed.
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| 1 | `[^1]:` in prose is missed as a reference, so lint reports its definition as unused | ACCEPT | Real bug: references are found after definition lines are removed, with no `:` exclusion. |
+| 2 | A duplicate footnote label silently hides the first definition | ACCEPT | Duplicate labels are now an error. |
+| 3 | Absolute and backslash link targets pass `sources` | ACCEPT | Real bug: targets must be relative paths; a leading `/`, drive letter, backslash or URL scheme is an error. |
+| 4 | `sources: ["raw/"]` crashes the summary-name check | ACCEPT | Real crash: odd paths now give a "name should be" error. |
+| 5 | Frontmatter is scanned as markdown; footnote definitions should be stripped before link scanning | ACCEPT in part | Only the body is scanned now. Stripping definitions is rejected: link text in a definition only holds `[[` if a raw file is named that way, and it can be shortened. |
+| 6 | Slug clashes are case-sensitive; dot-folders in `outputs/` aren't skipped | ACCEPT | Stems compare lowercased, and `outputs/` uses the same dot-folder filter as `raw/`. |
+| 7 | An empty `## Fed into` at the very end of a file fails | ACCEPT | The heading may end the file. |
+| 8 | The hook lets a wiki commit cite an untracked raw file; it doesn't check for Python 3.9+ | ACCEPT | Real provenance gap: the hook refuses wiki commits citing untracked raw files, and the Python probe checks the version. |
+| 9a | Duplicate `sources:` entries pass | ACCEPT | Now a frontmatter error. |
+| 9b | `--uningested` uses OS paths and sorts `-10` before `-2` | ACCEPT | POSIX paths in natural order. |
+| 9c | `/lint` says "lint until 0 errors", which partial approval can't reach, and the hook blocks partial fixes | ACCEPT | The skill now says a fix commit must clear every error and asks how to handle what's left. |
+| T | Missing tests, including automated hook tests | ACCEPT | Ten lint tests added, and `tools/tests/test_hook.py` replaces the manual clone checks with six automated cases. |

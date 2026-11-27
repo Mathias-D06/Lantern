@@ -23,9 +23,10 @@ ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 FOOTNOTE_DEF = re.compile(r"^\[\^([^\]]+)\]:[ \t]*(.*)$", re.M)
-FOOTNOTE_REF = re.compile(r"\[\^([^\]]+)\](?!:)")
+FOOTNOTE_REF = re.compile(r"\[\^([^\]]+)\]")  # run after FOOTNOTE_DEF lines are removed
 ONE_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-FED_INTO = re.compile(r"^## Fed into[ \t]*\n(.*?)(?=^## |\Z)", re.M | re.S)
+NOT_RELATIVE = re.compile(r"^/|^[A-Za-z]:|\\|://")
+FED_INTO = re.compile(r"^## Fed into[ \t]*(?:\n|\Z)(.*?)(?=^## |\Z)", re.M | re.S)
 
 
 def slugify(text):
@@ -86,6 +87,8 @@ def check_frontmatter(raw):
             if not isinstance(sources, list) or not sources or not all(isinstance(s, str) and s for s in sources):
                 raise ValueError
             clean["sources"] = sources
+            for path in sorted({s for s in sources if sources.count(s) > 1}):
+                problems.append(f"sources: lists {path} twice")
         except ValueError:
             problems.append("sources must be a one-line list of at least one double-quoted path")
     if "group" in raw:
@@ -96,9 +99,9 @@ def check_frontmatter(raw):
     return clean, problems
 
 
-def raw_files(vault):
-    """Vault-relative paths of raw files, dotfiles and dot-folders excluded."""
-    root = vault / "raw"
+def visible_files(vault, folder):
+    """Vault-relative paths of the files in folder, dotfiles and dot-folders excluded."""
+    root = vault / folder
     if not root.is_dir():
         return []
     return sorted(
@@ -109,8 +112,14 @@ def raw_files(vault):
 
 
 def summary_names(raw_path):
-    """The two names AGENTS.md allows for a raw file's summary: stem form, then path form."""
-    under_raw = Path(raw_path).relative_to("raw").with_suffix("")
+    """The two names AGENTS.md allows for a raw file's summary (stem form, path form); empty if raw_path names no file."""
+    try:
+        under_raw = Path(raw_path).relative_to("raw")
+        if under_raw.name in ("", ".", ".."):
+            return set()
+        under_raw = under_raw.with_suffix("")
+    except ValueError:
+        return set()
     return {"src-" + slugify(under_raw.name), "src-" + slugify(under_raw.as_posix())}
 
 
@@ -137,8 +146,8 @@ def lint(vault):
                 error(name, "layout", "filename must be lowercase kebab-case")
             text = entry.read_text(encoding="utf-8").replace("\r\n", "\n")
             raw_fields, body = split_frontmatter(text)
-            pages[entry.stem] = {"file": name, "text": text, "body": body, "raw_fields": raw_fields,
-                                 "plain": CODE.sub("", text)}
+            pages[entry.stem] = {"file": name, "text": text, "raw_fields": raw_fields,
+                                 "plain": CODE.sub("", body)}  # frontmatter isn't markdown: paths in it can hold [[ or `
 
     typed = {slug: p for slug, p in pages.items() if slug not in SPECIAL}
     for slug, page in typed.items():
@@ -149,17 +158,23 @@ def lint(vault):
     raw_root = (vault / "raw").resolve()
     for slug, page in pages.items():
         plain = page["plain"]
-        defs = {m[1]: m[2].strip() for m in FOOTNOTE_DEF.finditer(plain)}
+        definitions = [(m[1], m[2].strip()) for m in FOOTNOTE_DEF.finditer(plain)]
+        defs = dict(definitions)
         refs = set(FOOTNOTE_REF.findall(FOOTNOTE_DEF.sub("", plain)))
+        for label in sorted({l for l, _ in definitions if [d for d, _ in definitions].count(l) > 1}):
+            error(page["file"], "footnotes", f"[^{label}] is defined more than once")
         for label in sorted(refs - defs.keys()):
             error(page["file"], "footnotes", f"[^{label}] has no definition")
         for label in sorted(defs.keys() - refs):
             error(page["file"], "footnotes", f"[^{label}] is defined but never referenced")
         cited = set()
-        for label, definition in sorted(defs.items()):
+        for label, definition in sorted(definitions):
             link = ONE_LINK.fullmatch(definition)
             if not link:
                 error(page["file"], "footnotes", f"[^{label}] must be exactly one link to a raw file")
+                continue
+            if NOT_RELATIVE.search(unquote(link[1])):
+                error(page["file"], "sources", f"[^{label}] must be a relative path like ../raw/…: {link[1]}")
                 continue
             target = (wiki / unquote(link[1])).resolve()
             if not target.is_relative_to(raw_root):
@@ -180,10 +195,8 @@ def lint(vault):
             if target not in pages:
                 error(page["file"], "links", f"[[{target}]] doesn't resolve to a wiki page")
 
-    other_stems = {Path(p).stem for p in raw_files(vault)}
-    outputs = vault / "outputs"
-    if outputs.is_dir():
-        other_stems |= {p.stem for p in outputs.rglob("*") if p.is_file() and not p.name.startswith(".")}
+    # Lowercased: on Windows and in Obsidian, raw/Naps.md and [[naps]] are the same name.
+    other_stems = {Path(p).stem.lower() for p in visible_files(vault, "raw") + visible_files(vault, "outputs")}
     for slug in sorted(pages.keys() & other_stems):
         error(pages[slug]["file"], "slug", "matches the name of a file in raw/ or outputs/")
 
@@ -213,8 +226,9 @@ def lint(vault):
             continue
         raw = sources[0]
         summarised.setdefault(raw, []).append(slug)
-        if not raw.startswith("raw/") or slug not in summary_names(raw):
-            error(page["file"], "summary", f"name should be one of {sorted(summary_names(raw)) if raw.startswith('raw/') else 'src-<raw name>'}")
+        names = summary_names(raw) if raw.startswith("raw/") else set()
+        if slug not in names:
+            error(page["file"], "summary", f"name should be one of {sorted(names)}" if names else "name should be src-<raw file name>")
         fed = FED_INTO.search(page["plain"])
         if not fed:
             error(page["file"], "summary", "no ## Fed into section")
@@ -230,7 +244,7 @@ def lint(vault):
             for slug in slugs:
                 error(summaries[slug]["file"], "summary", f"{raw} has more than one summary: {', '.join(sorted(slugs))}")
 
-    uningested = [p for p in raw_files(vault) if p not in summarised]
+    uningested = [p for p in visible_files(vault, "raw") if p not in summarised]
     for path in uningested:
         warning(path, "uningested", "no source-summary lists this raw file")
 
@@ -260,7 +274,9 @@ def oldest_first(vault, paths):
             except ValueError:
                 pass
         when = when or first_commit_date(vault, path) or datetime.fromtimestamp((vault / path).stat().st_mtime).date()
-        return when, str(Path(path).with_suffix(""))  # without the extension a base file sorts before its -2
+        # Natural order without the extension: a base file, then its -2, -3 … -10 continuations.
+        parts = re.split(r"(\d+)", Path(path).with_suffix("").as_posix())
+        return when, [int(p) if p.isdigit() else p for p in parts]
     return sorted(paths, key=key)
 
 

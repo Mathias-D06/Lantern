@@ -73,7 +73,7 @@ Short naps cut the afternoon alertness dip.[^1]
 ```
 
 - Consecutive sentences from the same raw file may share one footnote. Each paragraph still carries its own.
-- Every footnote reference has a definition, every definition is referenced, and each definition is exactly one link to a raw file.
+- Every footnote reference has a definition, every definition is referenced once by label, and each definition is exactly one link to a raw file, written as a relative path (`../raw/…`).
 - Only raw files are sources. Pages in `wiki/` and files in `outputs/` are never cited as evidence.
 - A claim you cannot trace to a raw file stays out of the wiki.
 

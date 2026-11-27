@@ -254,6 +254,87 @@ class LintTest(unittest.TestCase):
         code, _, _, _ = self.run_lint(files)
         self.assertEqual(code, 1)
 
+    # Added after Neon's code review (docs/decisions.md).
+    def test_footnote_edge_cases(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW],
+            f"Three reasons[^1]: see [[sleep-habits]]. `[^9]` in code\n\n```\n[^8]\n```\n\n{FOOT}\n[^1]: [again](../{RAW})")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertFalse([e for e in errors if "never referenced" in e or "[^8]" in e or "[^9]" in e], errors)
+        self.assertError(errors, "naps.md", "footnotes", "[^1] is defined more than once")
+
+    def test_non_relative_targets_and_duplicate_sources(self):
+        files = clean_vault()
+        absolute = (self.vault / RAW).resolve().as_posix()
+        files["wiki/naps.md"] = page("topic", [RAW, RAW], f"A[^1] B[^2] C[^3] [[sleep-habits]]\n\n{FOOT}\n"
+                                     f"[^2]: [a]({absolute})\n[^3]: [b](..\\raw\\notes\\sleep.md)")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "sources", "[^2] must be a relative path")
+        self.assertError(errors, "naps.md", "sources", "[^3] must be a relative path")
+        self.assertError(errors, "naps.md", "frontmatter", f"lists {RAW} twice")
+
+    def test_odd_summary_source_does_not_crash(self):
+        files = clean_vault()
+        for i, odd in enumerate(["raw/", "raw/.", "raw/a/.."]):
+            files[f"wiki/src-odd-{i}.md"] = page("source-summary", [odd], "Odd.\n\n## Fed into\n")
+        code, errors, _, _ = self.run_lint(files)
+        self.assertEqual(code, 1)
+        for i in range(3):
+            self.assertError(errors, f"src-odd-{i}.md", "summary", "name should be")
+
+    def test_frontmatter_is_not_scanned_as_markdown(self):
+        files = clean_vault()
+        odd = "raw/notes/[[x]] [^z] ```.md"
+        files[odd] = "odd name\n"
+        files["wiki/src-x-z.md"] = page("source-summary", [odd],
+            "Odd.[^1]\n\n## Fed into\n\n[^1]: [o](../raw/notes/%5B%5Bx%5D%5D%20%5B%5Ez%5D%20%60%60%60.md)")
+        files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "src-x-z")
+        code, errors, _, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+
+    def test_slug_clash_ignores_case_and_dot_folders(self):
+        files = clean_vault()
+        files["raw/Naps.md"] = "mixed case\n"
+        files["outputs/.drafts/sleep-habits.md"] = "hidden draft\n"
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "slug")
+        self.assertFalse([e for e in errors if "sleep-habits.md: slug" in e], errors)
+
+    def test_empty_fed_into_at_end_of_file(self):
+        files = clean_vault()
+        files["raw/notes/empty.md"] = "nothing worth keeping\n"
+        files["wiki/src-empty.md"] = page("source-summary", ["raw/notes/empty.md"],
+            "Nothing to keep.[^1]\n\n[^1]: [e](../raw/notes/empty.md)\n\n## Fed into").rstrip("\n")
+        files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "src-empty")
+        code, errors, _, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+
+    def test_self_links_and_special_page_links_do_not_clear_orphans(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW], f"Naps.[^1] Also [[naps]].\n\n{FOOT}")
+        files["wiki/sleep-habits.md"] = page("topic", [RAW], f"Habits.[^1] Self: [[sleep-habits]].\n\n{FOOT}")
+        files["wiki/overview.md"] = "# Overview\n\n[[naps]] and [[sleep-habits]].\n"
+        files["wiki/log.md"] += "- Touched [[naps]].\n"
+        _, _, warnings, _ = self.run_lint(files)
+        self.assertEqual(sorted(w.split(":")[0] for w in warnings), ["warning naps.md", "warning sleep-habits.md"])
+
+    def test_missing_index_or_groups_line(self):
+        files = clean_vault()
+        files["wiki/index.md"] = "# Index\n\n" + "".join(f"- [[{s}]]\n" for s in ("src-sleep", "sleep-habits", "naps"))
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "index.md", "index", "no Groups: line")
+        (self.vault / "wiki/index.md").unlink()
+        _, errors, _, _ = self.run_lint()
+        self.assertError(errors, "index.md", "index", "missing")
+
+    def test_uningested_natural_order_for_long_chains(self):
+        files = clean_vault()
+        base = "raw/claude/2026/11/2026-11-20-chat-a1b2c3d4"
+        for suffix in ("", "-2", "-10", "-3"):
+            files[f"{base}{suffix}.md"] = "c\n"
+        _, _, _, lines = self.run_lint(files, "--uningested")
+        self.assertEqual(lines, [f"{base}.md", f"{base}-2.md", f"{base}-3.md", f"{base}-10.md"])
+
     def test_special_pages_are_not_typed_pages(self):
         files = clean_vault()
         files["wiki/overview.md"] = "# Overview\n\nNo frontmatter, never in the index, links [[naps]].\n"

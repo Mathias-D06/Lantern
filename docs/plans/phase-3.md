@@ -24,11 +24,11 @@ Output is one line per finding, `error   <page>: <check>: <detail>` or `warning 
 | Check | Rule |
 |---|---|
 | `layout` | `wiki/` holds only `.md` files and no subfolders. Every filename is lowercase kebab-case, which also rules out case-only clashes on Windows. |
-| `frontmatter` | Every page except `index.md`, `log.md` and `overview.md` starts with frontmatter holding all five fields: `type` from the table in `AGENTS.md`; `created` and `updated` as valid `YYYY-MM-DD` dates with `updated` not before `created`; `sources` as a one-line JSON list (parsed with `json.loads`) of at least one vault-relative path; and a non-empty `group`. |
-| `footnotes` | Every `[^n]` reference has a definition and every definition is referenced. Each definition is exactly one markdown link. |
-| `sources` | Each link target is percent-decoded and resolved against `wiki/`. It must land inside `raw/` (so `../raw/../wiki/x.md` fails) and the file must exist. The page's `sources:` equals the set of raw files its footnotes cite. |
+| `frontmatter` | Every page except `index.md`, `log.md` and `overview.md` starts with frontmatter holding all five fields: `type` from the table in `AGENTS.md`; `created` and `updated` as valid `YYYY-MM-DD` dates with `updated` not before `created`; `sources` as a one-line JSON list (parsed with `json.loads`) of at least one vault-relative path, none listed twice; and a non-empty `group`. Frontmatter is never scanned as markdown. |
+| `footnotes` | Every `[^n]` reference has a definition, every definition is referenced, and no label is defined twice. Each definition is exactly one markdown link. |
+| `sources` | Each link target is a relative path (no leading `/`, drive letter, backslash or URL scheme), percent-decoded and resolved against `wiki/`. It must land inside `raw/` (so `../raw/../wiki/x.md` fails) and the file must exist. The page's `sources:` equals the set of raw files its footnotes cite. |
 | `links` | Every `[[slug]]`, `[[slug\|text]]`, `[[slug#heading]]` or `[[slug#heading\|text]]` on every page, special pages included, resolves to `wiki/<slug>.md`. Links inside code spans and fenced code are ignored. |
-| `slug` | No wiki slug matches the stem of any file in `raw/` or `outputs/`. |
+| `slug` | No wiki slug matches, ignoring case, the stem of any file in `raw/` or `outputs/` (dot-folders excluded). |
 | `index` | Every typed page is linked from `index.md`, and its `Groups:` line lists exactly the `group` values in use. `Groups: (none yet)` means no groups. |
 | `summary` | A `source-summary` lists exactly one raw file, is named per the summary-name rule, and is the only summary for that raw file. Its `## Fed into` section lists exactly the typed pages whose `sources:` include that raw file. |
 
@@ -41,15 +41,16 @@ Output is one line per finding, `error   <page>: <check>: <detail>` or `warning 
 | `uningested` | A raw file (dotfiles like `.gitkeep` excluded) that no `source-summary` lists. |
 | `orphan` | A typed page, other than a `source-summary`, that no other non-summary typed page links to. Links from `index.md`, `log.md`, `overview.md` and from summaries' `## Fed into` don't count. Approved at Gate 1; replaces H3's orphan rule. |
 
-**Oldest first** for `--uningested`: by the `YYYY-MM-DD` in the file's name, else the date of the file's first commit (`git log --diff-filter=A`), else its modification date for an uncommitted file. Ties sort by path with the extension removed, so a chat's file comes before its `-2` continuation.
+**Oldest first** for `--uningested`: by the `YYYY-MM-DD` in the file's name, else the date of the file's first commit (`git log --diff-filter=A`), else its modification date for an uncommitted file. Ties sort by path with the extension removed, in natural order, so a chat's file comes before its `-2`, and `-2` before `-10`.
 
 ## The hook (H2)
 
 When any staged path is under `vault/wiki/`, the pre-commit hook:
 
 1. Refuses the commit if `vault/wiki/` has unstaged changes or untracked files, since lint reads the working tree and those would make it check something other than what's being committed.
-2. Finds Python by actually running `python3 --version`, `python --version` or `py -3 --version`, in that order. This skips the Windows Store alias that exists but doesn't run. If none works, it refuses wiki commits and says why.
-3. Runs `tools/lint_wiki.py` and refuses the commit if it exits 1, printing the errors. Warnings print but never block.
+2. Refuses the commit if a raw file the wiki cites is untracked, since the commit would cite a file the repo doesn't have.
+3. Finds Python 3.9+ by actually running a version check with `python3`, `python` or `py -3`, in that order. This skips the Windows Store alias that exists but doesn't run. If none works, it refuses wiki commits and says why.
+4. Runs `tools/lint_wiki.py` and refuses the commit if it exits 1, printing the errors. Warnings print but never block.
 
 Commits that touch no wiki file skip lint. The raw/ check keeps running first and no longer ends the hook early when raw/ is untouched. `--no-verify` still skips everything.
 
@@ -80,7 +81,7 @@ May be run by Claude unprompted, since the report changes nothing.
 1. Run `tools/lint_wiki.py`, then read each page's `## Conflicts` and check whether an ingested note explicitly settles a claim there.
 2. Report errors, warnings and conflicts ready to settle, each with page and rule.
 3. Propose a fix for each error, each settleable conflict and each orphan (a link from a page where it belongs); for un-ingested files, suggest `/ingest`. Then stop.
-4. Apply only the approved fixes as one `edit | lint fixes` commit with a log entry, then re-run lint and show the result.
+4. Apply only the approved fixes as one `edit | lint fixes` commit with a log entry, then re-run lint and show the result. Since the hook refuses wiki commits with errors, a fix commit has to clear every error; if approved fixes leave some, ask whether to fix those too or leave the changes uncommitted.
 
 ## Tests (H7)
 
@@ -99,7 +100,9 @@ May be run by Claude unprompted, since the report changes nothing.
 11. A page linked only from `index.md` or a summary's `## Fed into` is an orphan warning; a link from another content page clears it; summaries are never orphans.
 12. Warnings alone exit 0; any error exits 1; CRLF files lint the same as LF files.
 
-**Hook:** in a throwaway clone with the hook installed: a wiki commit with a lint error is refused; one with only warnings goes through; one with unstaged or untracked wiki changes is refused; a commit outside the wiki skips lint; the raw/ protection still holds.
+Added after Neon's code review: a footnote before a colon, duplicate footnote labels, footnotes in code; absolute and backslash targets, duplicate `sources:` entries, odd summary sources (`raw/`, `raw/.`) that must not crash; frontmatter holding `[[`, `[^` or backticks; case-insensitive slug clashes and dot-folders in `outputs/`; an empty `## Fed into` at end of file; self-links and special-page links never clearing orphans; a missing `index.md` or `Groups:` line; natural order for `-10` continuations.
+
+**Hook:** `tools/tests/test_hook.py` runs each case in a throwaway git repo: a wiki commit with a lint error is refused; one with only warnings goes through; one with unstaged or untracked wiki changes is refused; one citing an uncommitted raw file is refused; a commit outside the wiki skips lint; the raw/ protection still holds.
 
 **Skills, end to end:** in a throwaway clone, never the real vault: add a plain raw note and a chat made by running the importer on a fake export, `/ingest` each, then `/lint`. Pass when lint is clean, there is one commit per file, every `## Fed into` is filled, and Claude's statements in the chat are attributed rather than stated as fact.
 

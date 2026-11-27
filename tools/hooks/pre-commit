@@ -15,13 +15,24 @@ if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-
   echo "pre-commit: vault/wiki/ has unstaged or untracked changes. Stage or stash them so lint checks exactly this commit." >&2
   exit 1
 fi
-# Run each candidate rather than just finding it: Windows' Store alias "python" exists but doesn't run.
+# Raw files the wiki cites must be in this commit too, or the commit would cite files the repo doesn't have.
+# shortcut: paths git still quotes (with " or \ in the name) aren't matched; fine for normal file names.
+missing=$(git -c core.quotePath=false ls-files --others --exclude-standard -- vault/raw/ | while IFS= read -r f; do
+  grep -rqF -- "\"${f#vault/}\"" vault/wiki/ && printf '  %s\n' "$f"
+done)
+if [ -n "$missing" ]; then
+  echo "pre-commit: the wiki cites raw files that aren't in this commit:" >&2
+  printf '%s\n' "$missing" >&2
+  echo "Stage them with git add." >&2
+  exit 1
+fi
+# Run each candidate rather than just finding it: Windows' Store alias "python" exists but doesn't run. 3.9+ for is_relative_to.
 for py in python3 python "py -3"; do
-  if $py --version >/dev/null 2>&1; then
+  if $py -c "import sys; sys.exit(sys.version_info < (3, 9))" >/dev/null 2>&1; then
     $py tools/lint_wiki.py && exit 0
     echo "pre-commit: lint errors above. Fix them before committing the wiki." >&2
     exit 1
   fi
 done
-echo "pre-commit: no working Python found (tried python3, python, py -3), so the wiki can't be linted. Commit refused." >&2
+echo "pre-commit: no working Python 3.9+ found (tried python3, python, py -3), so the wiki can't be linted. Commit refused." >&2
 exit 1
