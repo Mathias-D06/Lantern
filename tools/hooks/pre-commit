@@ -1,8 +1,27 @@
 #!/bin/sh
-# Refuse commits that modify, delete or rename files already in vault/raw/; ingested raw files are permanent (AGENTS.md). New files pass.
+# 1. Files already in vault/raw/ are permanent (AGENTS.md): refuse commits that modify, delete or rename them. New files pass.
 changed=$(git diff --cached --no-renames --name-only --diff-filter=DMT -- vault/raw/)
-[ -z "$changed" ] && exit 0
-echo "pre-commit: files in vault/raw/ are permanent. This commit modifies or deletes:" >&2
-printf '%s\n' "$changed" | sed 's/^/  /' >&2
-echo "Add a new raw file instead. Unstage with: git restore --staged <path>" >&2
+if [ -n "$changed" ]; then
+  echo "pre-commit: files in vault/raw/ are permanent. This commit modifies or deletes:" >&2
+  printf '%s\n' "$changed" | sed 's/^/  /' >&2
+  echo "Add a new raw file instead. Unstage with: git restore --staged <path>" >&2
+  exit 1
+fi
+
+# 2. A commit that touches vault/wiki/ must pass lint (docs/plans/phase-3.md); other commits skip it.
+git diff --cached --quiet -- vault/wiki/ && exit 0
+# Lint reads the working tree, so it only checks what is being committed when nothing in the wiki is left out.
+if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-standard -- vault/wiki/)" ]; then
+  echo "pre-commit: vault/wiki/ has unstaged or untracked changes. Stage or stash them so lint checks exactly this commit." >&2
+  exit 1
+fi
+# Run each candidate rather than just finding it: Windows' Store alias "python" exists but doesn't run.
+for py in python3 python "py -3"; do
+  if $py --version >/dev/null 2>&1; then
+    $py tools/lint_wiki.py && exit 0
+    echo "pre-commit: lint errors above. Fix them before committing the wiki." >&2
+    exit 1
+  fi
+done
+echo "pre-commit: no working Python found (tried python3, python, py -3), so the wiki can't be linted. Commit refused." >&2
 exit 1
