@@ -1,0 +1,265 @@
+"""Tests for tools/lint_wiki.py. Run: python -m unittest discover tools/tests"""
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lint_wiki as lw  # noqa: E402
+
+RAW = "raw/notes/sleep.md"
+FOOT = f"[^1]: [{RAW}](../{RAW})"
+
+
+def page(type_, sources, body, group="health", created="2026-11-27", updated="2026-11-27"):
+    return (f"---\ntype: {type_}\ncreated: {created}\nupdated: {updated}\n"
+            f"sources: {json.dumps(sources)}\ngroup: {group}\n---\n\n{body}\n")
+
+
+def index(*slugs, groups="health"):
+    return f"# Index\n\nGroups: {groups}\n\n" + "".join(f"- [[{s}]] — x\n" for s in slugs)
+
+
+def clean_vault():
+    """One raw note, its summary, and two topics that link each other: no errors, no warnings."""
+    return {
+        RAW: "Naps after lunch helped.\n",
+        "raw/.gitkeep": "",
+        "wiki/index.md": index("src-sleep", "sleep-habits", "naps"),
+        "wiki/log.md": "# Log\n\n## [2026-11-27] edit | vault created\n- Created [[index]].\n",
+        "wiki/overview.md": "# Overview\n\nOne note so far.\n",
+        "wiki/src-sleep.md": page("source-summary", [RAW],
+                                  f"A note on naps.[^1]\n\n## Fed into\n\n- [[sleep-habits]]\n- [[naps]]\n\n{FOOT}"),
+        "wiki/sleep-habits.md": page("topic", [RAW], f"Naps help; see [[naps]].[^1]\n\n{FOOT}"),
+        "wiki/naps.md": page("topic", [RAW], f"Naps after lunch.[^1] Part of [[sleep-habits]].\n\n{FOOT}"),
+    }
+
+
+class LintTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.vault = Path(tmp.name) / "vault"
+
+    def write(self, files):
+        for rel, text in files.items():
+            path = self.vault / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="")
+        (self.vault / "wiki").mkdir(parents=True, exist_ok=True)
+
+    def run_lint(self, files=None, *flags):
+        if files is not None:
+            self.write(files)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = lw.main(["--vault", str(self.vault), *flags])
+        lines = out.getvalue().splitlines()
+        return code, [l for l in lines if l.startswith("error")], [l for l in lines if l.startswith("warning")], lines
+
+    def assertError(self, errors, page, check, fragment=""):
+        hits = [e for e in errors if f" {page}: {check}: " in e and fragment in e]
+        self.assertTrue(hits, f"no {check} error on {page} containing {fragment!r} in {errors}")
+
+    # 1
+    def test_empty_and_clean_vaults_pass(self):
+        code, errors, warnings, lines = self.run_lint({
+            "wiki/index.md": "# Index\n\nGroups: (none yet)\n\n## Topics\n",
+            "wiki/log.md": "# Log\n\n## [2026-11-23] edit | vault created\n- Created [[index]], [[log]] and [[overview]].\n",
+            "wiki/overview.md": "# Overview\n",
+            "raw/.gitkeep": "",
+        })
+        self.assertEqual((code, errors, warnings), (0, [], []))
+        self.assertEqual(lines[-1], "Lint: 0 errors, 0 warnings")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.vault = Path(tmp.name) / "vault"
+        code, errors, warnings, _ = self.run_lint(clean_vault())
+        self.assertEqual((code, errors, warnings), (0, [], []))
+
+    # 2
+    def test_frontmatter_faults(self):
+        cases = {
+            "missing group": page("topic", [RAW], f"x[^1]\n\n{FOOT}").replace("group: health\n", ""),
+            "unknown type": page("essay", [RAW], f"x[^1]\n\n{FOOT}"),
+            "not a YYYY-MM-DD": page("topic", [RAW], f"x[^1]\n\n{FOOT}", created="2026-13-01"),
+            "before created": page("topic", [RAW], f"x[^1]\n\n{FOOT}", created="2026-11-27", updated="2026-11-01"),
+            "at least one": page("topic", [], "No claims."),
+            "group is empty": page("topic", [RAW], f"x[^1]\n\n{FOOT}", group='""'),
+            "no frontmatter": f"Just text.[^1]\n\n{FOOT}\n",
+        }
+        files = clean_vault()
+        for i, text in enumerate(cases.values()):
+            files[f"wiki/case-{i}.md"] = text
+        files["wiki/case-bad-sources.md"] = page("topic", [RAW], f"x[^1]\n\n{FOOT}").replace(
+            f'sources: ["{RAW}"]', f"sources: [{RAW}]")
+        _, errors, _, _ = self.run_lint(files)
+        for i, fragment in enumerate(cases):
+            self.assertError(errors, f"case-{i}.md", "frontmatter", fragment)
+        self.assertError(errors, "case-bad-sources.md", "frontmatter", "one-line list")
+
+    # 3
+    def test_footnote_faults(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW], f"A[^1] B[^2]. See [[sleep-habits]].\n\n{FOOT}\n[^3]: [{RAW}](../{RAW})")
+        files["wiki/sleep-habits.md"] = page("topic", [RAW], f"x[^1] [[naps]]\n\n[^1]: see {RAW} and [a](../{RAW})")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "footnotes", "[^2] has no definition")
+        self.assertError(errors, "naps.md", "footnotes", "[^3] is defined but never referenced")
+        self.assertError(errors, "sleep-habits.md", "footnotes", "exactly one link")
+
+    # 4
+    def test_source_faults_and_encoded_targets(self):
+        files = clean_vault()
+        files["raw/notes/my notes.md"] = "spaced\n"
+        files["raw/notes/other.md"] = "other\n"
+        files["wiki/naps.md"] = page("topic", [RAW, "raw/notes/my notes.md"],
+            f"A.[^1] B.[^2] [[sleep-habits]]\n\n{FOOT}\n[^2]: [spaced](../raw/notes/my%20notes.md)")
+        files["wiki/sleep-habits.md"] = page("topic", [RAW, "raw/notes/other.md"],
+            f"A.[^1] C.[^2] D.[^3] E.[^4] [[naps]]\n\n{FOOT}\n[^2]: [x](../raw/notes/gone.md)\n"
+            f"[^3]: [x](../outputs/answer.md)\n[^4]: [x](../raw/../wiki/naps.md)")
+        files["wiki/src-other.md"] = page("source-summary", ["raw/notes/other.md"],
+            "Other.[^1]\n\n## Fed into\n\n- [[sleep-habits]]\n\n[^1]: [o](../raw/notes/other.md)")
+        files["wiki/src-my-notes.md"] = page("source-summary", ["raw/notes/my notes.md"],
+            "Spaced.[^1]\n\n## Fed into\n\n- [[naps]]\n\n[^1]: [s](../raw/notes/my%20notes.md)")
+        files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "src-other", "src-my-notes")
+        files["wiki/src-sleep.md"] = files["wiki/src-sleep.md"]
+        _, errors, _, _ = self.run_lint(files)
+        self.assertFalse([e for e in errors if " naps.md: " in e], errors)  # %20 target resolved and matched
+        self.assertError(errors, "sleep-habits.md", "sources", "missing raw file")
+        self.assertError(errors, "sleep-habits.md", "sources", "[^3] points outside raw/")
+        self.assertError(errors, "sleep-habits.md", "sources", "[^4] points outside raw/")
+        self.assertError(errors, "sleep-habits.md", "sources", "lists raw/notes/other.md but no footnote cites it")
+        files["wiki/naps.md"] = page("topic", [RAW], f"A.[^1] B.[^2] [[sleep-habits]]\n\n{FOOT}\n[^2]: [spaced](../raw/notes/my%20notes.md)")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "sources", "cites raw/notes/my notes.md but sources: doesn't list it")
+
+    # 5
+    def test_links_on_every_page_and_code_ignored(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW], f"[[sleep-habits|habits]] [[sleep-habits#Naps]] "
+                                     f"[[sleep-habits#Naps|n]] `[[not-a-page]]`\n\n```\n[[also-not]]\n```\n[^1]\n\n{FOOT}")
+        files["wiki/log.md"] += "- Touched [[ghost]].\n"
+        code, errors, _, _ = self.run_lint(files)
+        self.assertEqual(code, 1)
+        self.assertEqual([e for e in errors if "links" in e], ["error   log.md: links: [[ghost]] doesn't resolve to a wiki page"])
+
+    # 6
+    def test_slug_matching_raw_or_output_stem(self):
+        files = clean_vault()
+        files["raw/naps.md"] = "a raw file named naps\n"
+        files["outputs/sleep-habits.md"] = "an output\n"
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "slug")
+        self.assertError(errors, "sleep-habits.md", "slug")
+
+    # 7
+    def test_index_coverage_and_groups(self):
+        files = clean_vault()
+        files["wiki/index.md"] = index("src-sleep", "sleep-habits", groups="health, work")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "index", "not listed")
+        self.assertError(errors, "index.md", "index", "Groups: lists ['health', 'work'] but pages use ['health']")
+
+    # 8
+    def test_summary_faults(self):
+        files = clean_vault()
+        files["raw/a/notes.md"] = "a\n"
+        files["raw/b/notes.md"] = "b\n"
+        foot_a, foot_b = "[^1]: [a](../raw/a/notes.md)", "[^1]: [b](../raw/b/notes.md)"
+        files["wiki/src-notes.md"] = page("source-summary", ["raw/a/notes.md"], f"A.[^1]\n\n## Fed into\n\n{foot_a}")
+        files["wiki/src-b-notes.md"] = page("source-summary", ["raw/b/notes.md"], f"B.[^1]\n\n## Fed into\n\n{foot_b}")
+        files["wiki/src-wrong.md"] = page("source-summary", [RAW], f"W.[^1]\n\n## Fed into\n\n{FOOT}")
+        files["wiki/src-two.md"] = page("source-summary", [RAW, "raw/a/notes.md"], f"T.[^1][^2]\n\n{FOOT}\n[^2]: [a](../raw/a/notes.md)")
+        files["wiki/src-sleep.md"] = page("source-summary", [RAW], f"S.[^1]\n\n## Fed into\n\n- [[naps]]\n- [[src-notes]]\n\n{FOOT}")
+        files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "src-notes", "src-b-notes", "src-wrong", "src-two")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertFalse([e for e in errors if "src-notes.md" in e or "src-b-notes.md" in e], errors)  # both name forms accepted
+        self.assertError(errors, "src-wrong.md", "summary", "name should be")
+        self.assertError(errors, "src-two.md", "summary", "exactly one raw file")
+        self.assertError(errors, "src-sleep.md", "summary", "more than one summary")
+        self.assertError(errors, "src-sleep.md", "summary", "missing [[sleep-habits]]")
+        self.assertError(errors, "src-sleep.md", "summary", "lists [[src-notes]]")
+        files["wiki/src-wrong.md"] = page("source-summary", ["raw/a/notes.md"], f"No section.[^1]\n\n{foot_a}")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "src-wrong.md", "summary", "no ## Fed into")
+
+    # 9
+    def test_layout_faults(self):
+        files = clean_vault()
+        files["wiki/sub/page.md"] = "x\n"
+        files["wiki/picture.png"] = "x"
+        files["wiki/Naps-Two.md"] = page("topic", [RAW], f"[[naps]][^1]\n\n{FOOT}")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "sub", "layout", "subfolders")
+        self.assertError(errors, "picture.png", "layout", "only .md")
+        self.assertError(errors, "Naps-Two.md", "layout", "kebab-case")
+
+    # 10
+    def test_uningested_warnings_and_order(self):
+        files = clean_vault()
+        files["raw/claude/2026/11/2026-11-20-chat-a1b2c3d4-2.md"] = "c2\n"
+        files["raw/claude/2026/11/2026-11-20-chat-a1b2c3d4.md"] = "c1\n"
+        files["raw/claude/2026/11/2026-11-19-older-e5f6a7b8.md"] = "old\n"
+        files["raw/notes/undated.md"] = "u\n"
+        files["raw/.obsidian/x.md"] = "ignored\n"
+        self.write(files)
+        undated = self.vault / "raw/notes/undated.md"
+        os.utime(undated, (1700000000, 1700000000))  # 2023-11-14, before every dated file
+        code, errors, warnings, _ = self.run_lint()
+        self.assertEqual((code, errors), (0, []))
+        self.assertEqual(sum("uningested" in w for w in warnings), 4)
+        self.assertFalse([w for w in warnings if ".gitkeep" in w or ".obsidian" in w])
+        _, _, _, lines = self.run_lint(None, "--uningested")
+        self.assertEqual(lines, [
+            "raw/notes/undated.md",
+            "raw/claude/2026/11/2026-11-19-older-e5f6a7b8.md",
+            "raw/claude/2026/11/2026-11-20-chat-a1b2c3d4.md",
+            "raw/claude/2026/11/2026-11-20-chat-a1b2c3d4-2.md",
+        ])
+
+    def test_uningested_uses_first_commit_date_over_mtime(self):
+        files = clean_vault()
+        files["raw/notes/undated.md"] = "u\n"
+        files["raw/claude/2026/11/2026-11-20-chat-a1b2c3d4.md"] = "c1\n"
+        self.write(files)
+        env = {**os.environ, "GIT_AUTHOR_DATE": "2026-11-25T12:00:00Z", "GIT_COMMITTER_DATE": "2026-11-25T12:00:00Z"}
+        git = lambda *a: subprocess.run(["git", *a], cwd=self.vault, check=True, capture_output=True, env=env)
+        git("init", "-q")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", "add", "raw/notes/undated.md")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "add")
+        os.utime(self.vault / "raw/notes/undated.md", (1700000000, 1700000000))  # mtime says 2023; the commit says 2026-11-25
+        _, _, _, lines = self.run_lint(None, "--uningested")
+        self.assertEqual(lines, ["raw/claude/2026/11/2026-11-20-chat-a1b2c3d4.md", "raw/notes/undated.md"])
+
+    # 11
+    def test_orphans(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW], f"Naps after lunch.[^1]\n\n{FOOT}")  # no longer links sleep-habits
+        code, errors, warnings, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+        self.assertEqual(warnings, ["warning sleep-habits.md: orphan: no other content page links here"])  # index and Fed into don't count
+
+    # 12
+    def test_exit_codes_and_crlf(self):
+        files = {k: v.replace("\n", "\r\n") for k, v in clean_vault().items()}
+        code, errors, warnings, _ = self.run_lint(files)
+        self.assertEqual((code, errors, warnings), (0, [], []))
+        files["wiki/naps.md"] = files["wiki/naps.md"].replace("[[sleep-habits]]", "[[nowhere]]")
+        code, _, _, _ = self.run_lint(files)
+        self.assertEqual(code, 1)
+
+    def test_special_pages_are_not_typed_pages(self):
+        files = clean_vault()
+        files["wiki/overview.md"] = "# Overview\n\nNo frontmatter, never in the index, links [[naps]].\n"
+        code, errors, _, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+
+
+if __name__ == "__main__":
+    unittest.main()
