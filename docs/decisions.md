@@ -130,3 +130,9 @@ Neon reviewed `git diff 8237c64..HEAD`. Each accepted bug was reproduced by a ne
 | 9b | `--uningested` uses OS paths and sorts `-10` before `-2` | ACCEPT | POSIX paths in natural order. |
 | 9c | `/lint` says "lint until 0 errors", which partial approval can't reach, and the hook blocks partial fixes | ACCEPT | The skill now says a fix commit must clear every error and asks how to handle what's left. |
 | T | Missing tests, including automated hook tests | ACCEPT | Ten lint tests added, and `tools/tests/test_hook.py` replaces the manual clone checks with six automated cases. |
+
+## 2026-11-27 — Phase 3b added before any real imports
+
+- You added Phase 3b (full input support, tested on fake data only) between Phase 3 and Phase 4, before any real material is imported.
+- **Changes Phase 1's decision** (round 1, Q1) that `raw/` holds text only and that PDFs, images and audio wait for a later phase: they are now in scope for 3b.
+- **Changes the Phase 6 scope:** the Notion and Gemini importers move from Phase 6 into Phase 3b.
