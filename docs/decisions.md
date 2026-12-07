@@ -136,3 +136,22 @@ Neon reviewed `git diff 8237c64..HEAD`. Each accepted bug was reproduced by a ne
 - You added Phase 3b (full input support, tested on fake data only) between Phase 3 and Phase 4, before any real material is imported.
 - **Changes Phase 1's decision** (round 1, Q1) that `raw/` holds text only and that PDFs, images and audio wait for a later phase: they are now in scope for 3b.
 - **Changes the Phase 6 scope:** the Notion and Gemini importers move from Phase 6 into Phase 3b.
+
+## 2026-12-07 — Phase 3b grill
+
+All twelve recommendations accepted. Full detail in [plans/phase-3b.md](plans/phase-3b.md).
+
+| # | Decision |
+|---|---|
+| J1 | Extraction targets this laptop (integrated Radeon 880M, Vulkan 1.4); the RX 9070 XT isn't attached. Paths to Whisper and its model are configuration, so a GPU change needs no code change. |
+| J2 | PDFs and images stay in git; audio and video are git-ignored and recorded by SHA-256 in their extracted header; lint checks the hash; the hook refuses files over 50 MB; you back up audio and video yourself. |
+| J3 | `vault/extracted/` mirrors `raw/`, is written only by `tools/extract.py`, is committed, and organises text by page, image or timestamped segment. |
+| J4 | Citations use `#page=N` for PDFs and `#t=S` for audio and video, required and range-checked by lint. |
+| J5 | Install FFmpeg, Tesseract, the official whisper.cpp CPU release and the `base` and `large-v3-turbo-q5_0` models; CPU transcription now, a Vulkan build as a measured follow-up. |
+| J6 | Scanned PDF pages are rendered with Poppler and read by Tesseract, marked `(OCR)`. |
+| J7 | A shared importer core and an extractor table; the Claude importer moves onto the core with its tests unchanged. |
+| J8 | Notion: one snapshot file per page keyed by its ID, dated by export day, `previous:` on change; databases as tables; links rewritten; attachments copied; nested zips read. |
+| J9 | Gemini: Takeout JSON only; one chat file per day; Gemini attributed like Claude; unknown shapes stop the run. |
+| J10 | Video yields its spoken audio only; language auto-detected and kept untranslated; `large-v3-turbo-q5_0` for real files, `base` for tests. |
+| J11 | Synthetic fixtures in `tests/fixtures/` made by a generator script with local tools; fuzzy word and timestamp checks; no skipped tests at done; the graph step moves to Phase 4's done criteria. |
+| J12 | Claude builds the core, extractors for PDF and audio/video, fixtures, rules and the end-to-end run; Neon builds the Notion and Gemini importers and the image extractor; Claude reviews and commits. |
