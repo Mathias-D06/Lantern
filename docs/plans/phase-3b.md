@@ -29,8 +29,10 @@ Extraction targets this laptop: Ryzen AI 9 365, integrated Radeon 880M, Vulkan 1
 
 - PDFs and images are committed like any raw file and get the same permanence protection.
 - Audio (`mp3 m4a wav ogg opus flac`) and video (`mp4 mov mkv webm`) under `vault/raw/` are git-ignored by extension. Their extracted transcript is committed, and its header records the original's SHA-256, size and duration.
-- Lint warns when a cited audio or video file is missing from disk or its hash no longer matches.
-- The pre-commit hook refuses any staged file over 50 MB.
+- Lint warns when a cited audio or video file is missing from disk or its hash no longer matches. A missing git-ignored file is a warning, not the "missing raw file" error, since another clone never has it.
+- The pre-commit hook refuses any staged file over 50 MB, measured on the staged blob (`git cat-file -s :path`).
+- `vault/raw/large/` is git-ignored too, for anything else over 50 MB, such as a huge PDF. Its files are extracted and hash-recorded like audio.
+- Ingest never `git add`s a git-ignored raw file; it commits the extracted file instead.
 - You back up audio and video originals yourself, for example with OneDrive; GitHub doesn't hold them.
 
 ## Extracted text (J3)
@@ -39,19 +41,21 @@ Extraction targets this laptop: Ryzen AI 9 365, integrated Radeon 880M, Vulkan 1
 - Only `tools/extract.py` writes there. Files can be regenerated, so the raw/ hook doesn't protect them; they are committed so ingest and lint work without re-running Whisper.
 - Header, as JSON values like the importer headers: `source` (the raw path), `sha256`, `size`, `extractor`, `tool_version`, `model` (audio and video), `language` (audio and video), `extracted_at`, and `pages` or `duration`.
 - Body: PDFs `## Page 1`, `## Page 2 (OCR)` …; images `## Text`; audio and video one line per segment, `[00:01:23] text`. A recording with no speech says so in its body.
-- `python tools/extract.py [--vault DIR] [--dry-run] [raw paths…]` extracts every raw PDF, image, audio or video file whose extraction is missing or whose hash has changed, and prints what it wrote. You approve extraction of real files the same way as imports, after a dry run; an approved run is committed as `extract | N files`.
+- `python tools/extract.py [--vault DIR] [--dry-run] [--written FILE] [raw paths…]` extracts every raw PDF, image, audio or video file whose extraction is missing or whose hash has changed, prints what it wrote, and lists the written files in `--written` for `git add --pathspec-from-file`. You approve extraction of real files the same way as imports, after a dry run; an approved run is committed as `extract | N files`.
 
 ## Citations (J4)
 
 - PDF: `[^1]: [raw/docs/report.pdf, p. 4](../raw/docs/report.pdf#page=4)`.
 - Audio and video: `[^2]: [raw/audio/memo.m4a, 01:23](../raw/audio/memo.m4a#t=83)`, seconds from the cited segment's start.
 - Images and text files: no locator.
+- **Pending your decision at Gate 1** (changes your Q4 answer): a `source-summary` may also cite a PDF, audio or video file without a locator, for claims about the whole file ("a 40-minute recording of the weekly call"). Content pages always need locators. This is what lets a silent recording, which has no segment to point at, still get its required summary.
+- `#t=S` must lie within the recording's duration (error); a time that doesn't fall on a transcript segment is a warning, so regenerating a transcript with another Whisper model can't break existing citations.
 - `sources:` lists files without the fragment. Each different page or time is its own footnote.
 - Ingest reads a media file's extracted text and cites the raw file with the locator.
 
 ## PDFs (J6), images, audio and video (J10)
 
-- **PDF:** `pdftotext -f N -l N` per page. A page with no text is rendered with `pdftoppm` and read by Tesseract, and marked `(OCR)`.
+- **PDF:** page count from Poppler's `pdfinfo`, then `pdftotext -f N -l N` per page. A page with fewer than 20 non-whitespace characters (blank, or only a header, page number or watermark) is rendered with `pdftoppm` and read by Tesseract, and marked `(OCR)`.
 - **Image:** Tesseract over `png jpg jpeg webp tif tiff bmp`.
 - **Audio:** FFmpeg to 16 kHz mono WAV, then whisper.cpp with timestamps; language auto-detected and recorded, never translated.
 - **Video:** the same on the soundtrack only. On-screen text is not extracted.
@@ -69,17 +73,19 @@ def read(export_path) -> list[Item] # raises ExportError on any unexpected shape
 ```python
 Entry(id: str, at: datetime, speaker: str | None, text: str)
 Item(id: str, title: str, kind: "chat" | "document", entries: list[Entry],
-     header: dict = {}, attachments: list[tuple[str, bytes]] = [])
+     header: dict = {}, attachments: list[tuple[str, Callable[[], BinaryIO]]] = [])
 ```
 
 - `chat` items keep today's behaviour exactly: named by the first new entry's date, continuations hold only entries after the newest file's `last_message_id`, linked by `continues:`.
-- `document` items are snapshots: named by the export day, header `document_id`, `content_sha256` and, for a changed page, `previous:` (the earlier snapshot's path). An unchanged page writes nothing.
-- `header` adds importer-specific fields such as `notion_path`. `attachments` are written to `raw/<FOLDER>/YYYY/MM/<file-stem>/<name>`; audio and video among them are git-ignored by the J2 rules.
+- `document` items are snapshots with exactly one entry (`at` = export time, no speaker, the page's markdown): named by the export day, header `document_id`, `content_sha256` and, for a changed page, `previous:` (the earlier snapshot's path). An unchanged page writes nothing.
+- `header` adds importer-specific fields such as `notion_path`.
+- **Attachments** are opened only when written, so large files stream instead of sitting in memory. Only supported types are imported (text, PDF, image, audio, video); others are listed in the page's text and the report as "not imported". Each is stored once by content, at `raw/<FOLDER>/files/<sha8>-<name>`, so an unchanged attachment isn't copied again for each snapshot, and the hash prefix keeps its name from clashing with wiki slugs.
+- **Links between items** are emitted by `read()` as `lantern:<item id>` placeholders, and the core rewrites them to the final raw paths after naming, so suffixes and unchanged snapshots resolve correctly. Unresolved placeholders keep only their text; ordinary `https://` links are kept as they are.
 - `tools/import_claude.py` moves onto the core first, and its 21 existing tests must pass unchanged.
 
 ## Extractor interface (J7)
 
-`tools/extract.py` maps extensions to functions `extract(path) -> (meta: dict, sections: list[tuple[locator, str]])`, where a locator is a page number, `None` for images, or a start time in seconds. The shared code writes the extracted file and its header; an extractor never touches the vault.
+`tools/extract.py` maps extensions to functions `extract(path) -> (meta: dict, sections: list[Section])`, where `Section(locator, text, ocr=False)` and a locator is a page number, `None` for images, or a start time in seconds. The shared code writes the extracted file and its header; an extractor never touches the vault.
 
 ## Notion importer (J8)
 
@@ -87,34 +93,36 @@ From a "Markdown & CSV" export zip, with no API keys:
 
 - One `document` item per page; identity is the 32-hex ID suffix, stripped from the title. `notion_path: "Parent / Child / Page"` records the hierarchy.
 - Dated by the export day, taken from the zip entries' timestamps.
-- A database becomes one item whose body is its CSV as a markdown table; each row page is its own item with its properties.
-- Links to pages in the same export are rewritten to their raw files; other links keep only their text.
-- Attachments are copied alongside, as in the core.
-- Nested `Part-N.zip` files are read in place.
+- A database becomes one item whose body is its CSV as a markdown table; each row page is its own item with its properties. When both `Name <id>.csv` and `Name <id>_all.csv` exist, the `_all` file is used.
+- Links to pages in the same export become `lantern:` placeholders for the core; external `https://` links are kept; links to unexported Notion pages keep only their text.
+- Attachments go through the core's attachment rules.
+- Nested `Part-N.zip` files are read in place. An unzipped export folder is accepted too, dated by its newest file's modification time.
 
 ## Gemini importer (J9)
 
 From Google Takeout's "My Activity → Gemini Apps" in JSON format:
 
 - HTML exports are rejected with a message to re-export as JSON.
-- One `chat` item per UTC day, titled `gemini`; each turn becomes a **You** entry (the prompt) and a **Gemini** entry (the reply, HTML converted to plain markdown). Turn IDs are a hash of time and prompt.
-- Every entry's shape is checked; an unfamiliar one stops the run before anything is written. The layout comes from experience rather than published documentation, so your first real dry run confirms it.
+- One `chat` item per UTC day, with item ID `gemini-YYYY-MM-DD` and title `gemini`; each turn becomes a **You** entry (the prompt) and a **Gemini** entry (the reply, HTML converted to plain markdown). Turn IDs are a hash of time, prompt and position, so identical prompts in the same second stay distinct.
+- Rows that aren't a prompt with a reply (feedback, extension use and other activity) are skipped and counted in the report. The prompt is recognised by structure, not by the English "Prompted" prefix, so other interface languages work.
+- A row whose structure is unfamiliar stops the run before anything is written. The layout comes from experience rather than published documentation, so your first real dry run confirms it.
 
 ## AGENTS.md changes
 
 - **Vault:** `raw/` may hold PDFs, images, audio and video; audio and video stay out of git; `vault/extracted/` is written only by `tools/extract.py`; importers are `tools/import_*.py`, each run for real only after an approved dry run.
 - **Citations:** the locator rules above.
-- **Ingest:** for a media file, read its extracted text, then cite the raw file with locators; a file that isn't extracted yet is refused until it is.
+- **Ingest:** for a media file, read its extracted text, then cite the raw file with locators; a file that isn't extracted yet is refused until it is. Step 7 stages the extracted file instead of a git-ignored raw file.
+- **Summary names:** when two raw files share a stem (`x.pdf`, `x.md`) and the path form is taken too, the name includes the extension: `src-x-pdf`.
 - **Speakers:** Gemini is named as another speaker, like Claude.
 - **Lint:** the new checks below.
 
 ## Lint and hook changes
 
-New **errors:** a footnote to a PDF without `#page=N`, or to audio or video without `#t=S`; a page that doesn't exist; a time outside the recording or not on a transcript segment; a locator on any other file type.
+New **errors:** a content page's footnote to a PDF without `#page=N`, or to audio or video without `#t=S`; a page that doesn't exist; a time outside the recording; a locator on any other file type; a cited media file with no extracted file.
 
-New **warnings:** a raw PDF, image, audio or video file with no extracted file, or whose hash differs from its extracted header; a cited audio or video file missing from disk.
+New **warnings:** a raw PDF, image, audio or video file with no extracted file, or whose hash differs from its extracted header; a cited git-ignored file missing from disk; a `#t=S` that falls between transcript segments.
 
-**Hook:** refuses any staged file over 50 MB.
+**Hook:** refuses any staged file over 50 MB (staged blob size), and refuses a wiki commit that cites a media file whose extracted file is untracked, as it already does for untracked raw files.
 
 ## Fixtures and tests (J11)
 

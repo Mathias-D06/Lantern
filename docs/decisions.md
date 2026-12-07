@@ -155,3 +155,22 @@ All twelve recommendations accepted. Full detail in [plans/phase-3b.md](plans/ph
 | J10 | Video yields its spoken audio only; language auto-detected and kept untranslated; `large-v3-turbo-q5_0` for real files, `base` for tests. |
 | J11 | Synthetic fixtures in `tests/fixtures/` made by a generator script with local tools; fuzzy word and timestamp checks; no skipped tests at done; the graph step moves to Phase 4's done criteria. |
 | J12 | Claude builds the core, extractors for PDF and audio/video, fixtures, rules and the end-to-end run; Neon builds the Notion and Gemini importers and the image extractor; Claude reviews and commits. |
+
+## 2026-12-07 — Neon's review of the Phase 3b plan
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| R1 | A silent recording can't get a valid `#t=` citation, so its required summary can't pass lint; exact-segment checks break when transcripts are regenerated | ACCEPT, **pending you** | `#t=S` must be inside the recording (error) but off-segment is only a warning. Summaries may cite media without a locator for whole-file claims. **That second part changes your Q4 answer, so it waits for you at Gate 1.** |
+| R2 | Ingest's `git add` fails on git-ignored media; lint errors on media missing from another clone; the hook doesn't check that extracted files backing citations are committed | ACCEPT | Real gaps: ingest stages the extracted file instead, a missing ignored file is a warning, and the hook refuses citations whose extracted file is untracked. |
+| R3 | Notion attachments: unsupported binaries become permanent raw files, duplicate across snapshots, risk slug clashes, and sit in memory | ACCEPT | Only supported types are imported, others listed as not imported; attachments are stored once by content hash under `files/<sha8>-name` and streamed. |
+| R4 | OCR only on empty pages misses scans with headers or page numbers; Notion links can't be rewritten in `read()` | ACCEPT | OCR below 20 non-whitespace characters, page count from `pdfinfo`; links become `lantern:` placeholders the core resolves after naming. |
+| M1 | `x.pdf` and `x.md` get the same summary name | ACCEPT | A third name form includes the extension. |
+| M2 | Interface gaps: no per-page OCR flag, no `--written` for extraction, unspecified Gemini item ID, documents don't fit `Entry` | ACCEPT | `Section(locator, text, ocr)`, `extract.py --written`, `gemini-YYYY-MM-DD`, and a document is one entry. |
+| M3 | Gemini: other languages, non-chat rows, same-second turns; Notion: `_all.csv` duplicates, unzipped folders | ACCEPT | Prompts found by structure, non-chat rows skipped and counted, position added to turn IDs, `_all.csv` preferred, folder input dated by modification time. |
+| M4 | The 50 MB check should read staged blobs | ACCEPT | Uses `git cat-file -s :path`. |
+| D1 | Range-check `#t`, warn off-segment, allow locator-free whole-file citations | ACCEPT, **pending you** | Same as R1. |
+| D2 | Resolve Notion links in the core, stream attachments, keep external URLs | ACCEPT | Same as R3 and R4. |
+| D3 | OCR threshold and `pdfinfo` | ACCEPT | Same as R4. |
+| Q1 | Must Notion attachments be ingested individually? | ACCEPT | Supported ones are ordinary raw files and are ingested like any other; unsupported ones aren't imported. |
+| Q2 | Escape hatch for a PDF over 50 MB | ACCEPT | `vault/raw/large/` is git-ignored and hash-recorded like audio. |
+| Q3 | Keep external URLs in Notion pages? | ACCEPT | Yes; only links to unexported Notion pages lose their target. |
