@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Gate 1 for Phase 3b: the user approves `docs/plans/phase-3b.md`, including the Phase 3b verdicts R1 and D1 that wait on them (`docs/decisions.md`, section "2026-12-07 — Neon's review of the Phase 3b plan")
-- waiting: the user, for the gate `docs/plans/phase-3b approved`
+- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): set `status: building`, install the tools in `docs/plans/phase-3b.md`, then the importer core
+- waiting: nothing
 - updated: 2026-12-08
 
 ## Map

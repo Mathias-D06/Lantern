@@ -174,3 +174,10 @@ All twelve recommendations accepted. Full detail in [plans/phase-3b.md](plans/ph
 | Q1 | Must Notion attachments be ingested individually? | ACCEPT | Supported ones are ordinary raw files and are ingested like any other; unsupported ones aren't imported. |
 | Q2 | Escape hatch for a PDF over 50 MB | ACCEPT | `vault/raw/large/` is git-ignored and hash-recorded like audio. |
 | Q3 | Keep external URLs in Notion pages? | ACCEPT | Yes; only links to unexported Notion pages lose their target. |
+
+## 2026-12-08 — Gate 1 for Phase 3b
+
+You approved the plan ("Approve, yes to both").
+
+- **R1 and D1, second part: yes.** A `source-summary` may cite a PDF, audio or video file without a locator, for claims about the whole file. Content pages always need locators. **Changes your Q4 answer** (J4: locators required).
+- **Where the rule changes go: yes.** The plan predates the Waymark migration. Its "AGENTS.md changes" now go into `vault/GUIDE.md`. "`docs/roadmap.md` updated" in Done means is the record's `status: done`, because `roadmap.md` is generated.

@@ -1,5 +1,5 @@
 ---
-status: planned
+status: approved
 ---
 # Phase 3b — Full input support, tested on fake data only
 
@@ -51,7 +51,7 @@ Extraction targets this laptop: Ryzen AI 9 365, integrated Radeon 880M, Vulkan 1
 - PDF: `[^1]: [raw/docs/report.pdf, p. 4](../raw/docs/report.pdf#page=4)`.
 - Audio and video: `[^2]: [raw/audio/memo.m4a, 01:23](../raw/audio/memo.m4a#t=83)`, seconds from the cited segment's start.
 - Images and text files: no locator.
-- **Pending your decision at Gate 1** (changes your Q4 answer): a `source-summary` may also cite a PDF, audio or video file without a locator, for claims about the whole file ("a 40-minute recording of the weekly call"). Content pages always need locators. This is what lets a silent recording, which has no segment to point at, still get its required summary.
+- **Decided at Gate 1 (2026-12-08): yes** (changes your Q4 answer): a `source-summary` may also cite a PDF, audio or video file without a locator, for claims about the whole file ("a 40-minute recording of the weekly call"). Content pages always need locators. This is what lets a silent recording, which has no segment to point at, still get its required summary.
 - `#t=S` must lie within the recording's duration (error); a time that doesn't fall on a transcript segment is a warning, so regenerating a transcript with another Whisper model can't break existing citations.
 - `sources:` lists files without the fragment. Each different page or time is its own footnote.
 - Ingest reads a media file's extracted text and cites the raw file with the locator.

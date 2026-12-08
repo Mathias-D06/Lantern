@@ -6,7 +6,7 @@
 - [Phase 5 — Lantern app](plans/phase-5.md)
 - [Phase 6 — Extras](plans/phase-6.md)
 
-## planned
+## approved
 - [Phase 3b — Full input support, tested on fake data only](plans/phase-3b.md)
 
 ## done
