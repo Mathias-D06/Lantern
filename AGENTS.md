@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 3b step 9, GATE 2 (`docs/GUIDE.md`): on the user's approval, log the `done` gate, set `status: done`, commit `Complete Phase 3b: …`
-- waiting: the user, at Gate 2 for Phase 3b (step 9 report given)
+- next: Phase 4 when the user runs `/lantern-next` (`docs/GUIDE.md`); don't start it before then
+- waiting: nothing
 - updated: 2026-12-08
 
 ## Map
