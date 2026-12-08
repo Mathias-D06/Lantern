@@ -1,9 +1,25 @@
 ---
-name: lantern-next
-description: Run the next Lantern phase from docs/roadmap.md through grill, plan, Neon review, approval, build, verify and report.
+form: shelf
+records: "plans/*.md"
+index: roadmap.md
+statuses: ["todo", "planned", "approved", "building", "reviewing", "done"]
+gates: {"approved": "user", "done": "user"}
+extra: ["decisions.md"]
 ---
+# Lantern phases
 
-N is the number of the first phase in `docs/roadmap.md` that isn't `done`.
+One phase at a time, run with `/lantern-next`. Each phase is a record `docs/plans/phase-N.md` whose frontmatter `status:` is one of `todo`, `planned`, `approved`, `building`, `reviewing`, `done`. `docs/roadmap.md` is generated from the records by `python tools/waymark.py check --fix`; don't edit it by hand. Decisions in `docs/decisions.md`.
+
+- `todo`: the record holds only its roadmap entry. `planned`: the plan is written (step 3).
+- `approved` is Gate 1 and `done` is Gate 2. Before a record takes either status, the user's approval is in `LOG.md`:
+  `## <date> gate | docs/plans/phase-N approved approved by user` (or `done approved by user`).
+- `building` from step 6, `reviewing` from step 8.
+
+## Procedures
+
+### /lantern-next
+
+N is the number of the first phase in roadmap order (1, 2, 3, 3b, 4, …) whose record in `docs/plans/` isn't `done`. (`docs/roadmap.md` groups records by status, so read the number from the file names.)
 
 1. **ORIENT**
    - Read `AGENTS.md`, `docs/roadmap.md`, `docs/decisions.md` and the last five entries of `vault/wiki/log.md`.
@@ -13,29 +29,30 @@ N is the number of the first phase in `docs/roadmap.md` that isn't `done`.
    - Invoke the `grilling` skill (Skill tool) and follow it, except: ask one question at a time, each with your recommended answer.
    - Stop when we agree.
 3. **PLAN**
-   - Write `docs/plans/phase-N.md`: scope, files to create, tests, what "done" means, and which parts Neon builds (if any). Commit it.
+   - Write `docs/plans/phase-N.md`: scope, files to create, tests, what "done" means, and which parts Neon builds (if any). Keep its `## Roadmap entry` and set `status: planned`. Commit it.
 4. **NEON PLAN REVIEW**
-   - Use the neon skill, review only: pass this brief as written, without the skill's `neon-result.md` instruction. "Read AGENTS.md and docs/plans/phase-N.md. Modify nothing except .handoff/neon-plan-review-N.md. Write a ranked critique: risks, missing pieces, what you'd do differently, open questions. Max 400 words."
-   - Check `git status --ignored` to confirm Neon changed nothing else.
-   - Mark each point ACCEPT or REJECT with a one-line reason, update the plan, and log the verdicts in `docs/decisions.md`.
+   - Hand off to Neon, review only, as `handoffs/GUIDE.md` says: `python tools/waymark.py handoff new phase-N-plan-review --to neon`, `may_read` `AGENTS.md` and `docs/plans/phase-N.md`, `may_write` only the folder's `RESULT.md`. Goal: "Read AGENTS.md and docs/plans/phase-N.md. Write a ranked critique: risks, missing pieces, what you'd do differently, open questions. Max 400 words."
+   - Run `python tools/waymark.py handoff verify <folder>` to confirm Neon changed nothing else.
+   - Mark each point ACCEPT or REJECT with a one-line reason, update the plan, and log the verdicts in `docs/decisions.md`. The hand-off's `REVIEW.md` names that section; set the brief's `status: reviewed`.
 5. **GATE 1**
    - Show me the final plan summary and any unresolved disagreements.
-   - STOP and wait for my approval.
+   - STOP and wait for my approval. When I approve, log the `approved` gate in `LOG.md` and set `status: approved`.
 6. **BUILD**
-   - Mark the phase `in-progress` in the roadmap.
+   - Set the record's `status: building`.
    - Build in small commits, writing tests alongside the code.
-   - Delegate the parts the plan assigns to Neon using the neon skill, and review its diff each time.
+   - Delegate the parts the plan assigns to Neon as hand-offs (`handoffs/GUIDE.md`), and review its diff each time.
 7. **VERIFY**
    - Run all tests and any dry runs.
    - Never import my real data or write to `vault/raw/` without showing me a dry run and getting a yes.
 8. **NEON CODE REVIEW**
-   - Use the neon skill, review only, on the phase's full diff: everything since the parent of the commit that added `docs/plans/phase-N.md`. Brief, without the `neon-result.md` instruction: "Read AGENTS.md and docs/plans/phase-N.md, then review `git diff <base>..HEAD`. Modify nothing except .handoff/neon-code-review-N.md. Write a ranked critique: bugs, risks, missing tests, deviations from the plan. Max 400 words."
-   - Check `git status --ignored` to confirm Neon changed nothing else.
+   - Set the record's `status: reviewing`.
+   - Hand off to Neon, review only, on the phase's full diff: everything since the parent of the commit that added `docs/plans/phase-N.md`. Slug `phase-N-code-review`, same scope as step 4. Goal: "Read AGENTS.md and docs/plans/phase-N.md, then review `git diff <base>..HEAD`. Write a ranked critique: bugs, risks, missing tests, deviations from the plan. Max 400 words."
+   - Run `python tools/waymark.py handoff verify <folder>` to confirm Neon changed nothing else.
    - ACCEPT or REJECT each point, fix what you accept, re-run the tests, and log the verdicts in `docs/decisions.md`.
 9. **REPORT AND GATE 2**
-   - Mark the phase `done` with today's date in `docs/roadmap.md` (`done 2026-11-23`), and commit with the message `Complete Phase N: <name>`. `vault/wiki/log.md` is wiki history only; phase completion stays out of it.
    - Report three lists: what was built, what was checked, and what wasn't checked.
-   - STOP. Don't start the next phase until I run `/lantern-next` again.
+   - STOP and wait for my approval. When I approve, log the `done` gate in `LOG.md`, set `status: done`, and commit with the message `Complete Phase N: <name>`. `vault/wiki/log.md` is wiki history only; phase completion stays out of it.
+   - Don't start the next phase until I run `/lantern-next` again.
 
 ## Standing rules
 

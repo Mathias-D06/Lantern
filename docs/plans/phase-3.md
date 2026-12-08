@@ -1,3 +1,6 @@
+---
+status: done
+---
 # Phase 3 — /ingest and /lint
 
 Turn raw files into wiki pages that follow `AGENTS.md`, and check the wiki mechanically. Grill decisions are numbered H1–H8 and Neon's plan-review verdicts follow them in `docs/decisions.md`.
@@ -117,3 +120,8 @@ Neon builds nothing. It reviews this plan (step 4) and the finished diff (step 8
 - The end-to-end ingest and lint run passes in the throwaway clone, and Neon's cross-check ingest passes lint.
 - Neon's code review is done, accepted points are fixed, and the tests pass again.
 - `AGENTS.md`, `README.md` and `docs/roadmap.md` are updated; the real vault is untouched apart from rule files.
+
+## Roadmap entry
+
+- [x] **Phase 3 — /ingest and /lint skills** · `done 2026-11-27`
+  Skills that turn raw files into wiki pages following `AGENTS.md`, keep `index.md`, `log.md` and `overview.md` up to date, and run the lint checks.

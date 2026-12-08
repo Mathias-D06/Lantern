@@ -1,3 +1,6 @@
+---
+status: done
+---
 # Phase 2 — Claude export importer
 
 Turn a Claude.ai data export into one raw markdown file per conversation in `vault/raw/claude/YYYY/MM/`, append-only across re-runs. Decisions from the grill are numbered G1–G9, and Neon's plan-review verdicts are logged alongside them in `docs/decisions.md`.
@@ -162,3 +165,8 @@ Neon builds nothing in this phase. It reviews this plan (step 4) and the finishe
 - If you have a real export: its dry run has been shown to you, and the real import runs and is committed only after your yes. If you don't have one yet, the real import waits and the phase can still close.
 - Neon's code review is done, accepted points are fixed, and the tests pass again.
 - `AGENTS.md`, `README.md` and `docs/roadmap.md` are updated.
+
+## Roadmap entry
+
+- [x] **Phase 2 — Claude export importer** · `done 2026-11-23`
+  `tools/import_claude.py`, standard library only. One file per conversation in `vault/raw/claude/YYYY/MM/`. Re-runs are append-only: a continued chat gets a new dated file, never an edit. `--dry-run` flag. Tests run against a fake export.

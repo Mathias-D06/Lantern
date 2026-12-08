@@ -1,3 +1,6 @@
+---
+status: planned
+---
 # Phase 3b — Full input support, tested on fake data only
 
 PDFs, images, audio and video with page and timestamp citations, plus Notion and Gemini importers, all built and proven on synthetic data before any real material goes in. Grill decisions are numbered J1–J12 and logged in `docs/decisions.md`.
@@ -156,3 +159,8 @@ Phase 4 must re-run this fake-data run with the graph build added before it can 
 - The README has a short "how to add each type" guide.
 - `AGENTS.md`, `docs/roadmap.md` and `docs/decisions.md` are updated, and `vault/` holds no synthetic file.
 - Real material waits until you approve a dry run of each real export and of its extraction.
+
+## Roadmap entry
+
+- [ ] **Phase 3b — Full input support, tested on fake data only** · `todo`
+  PDFs, images, audio and video, with a regenerable extracted-text folder beside the untouched originals, page citations for PDFs and timestamp citations for audio and video, and `AGENTS.md`, ingest and lint support for both. All extraction runs locally on this PC (AMD RX 9070 XT, so no CUDA). Notion importer (export ZIP of Markdown and CSV, no API keys; nested pages, databases, ID-suffixed names) and Gemini importer (Google Takeout). A decision on how large media is stored in git. Claude designs the `AGENTS.md` changes and a shared importer interface; Neon builds both importers and at least one extractor against it. Tested only on synthetic fixtures in a throwaway vault; no real material goes in until each real export's dry run is approved.

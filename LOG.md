@@ -1,0 +1,23 @@
+# Log
+
+Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `vault/wiki/log.md`.
+
+## 2026-11-23 gate | docs/plans/phase-1 approved approved by user
+- Backfilled at the Waymark migration. Evidence: e9d1ef9 "Build Phase 1 vault and rules" followed the reviewed plan (024bce3).
+## 2026-11-23 gate | docs/plans/phase-1 done approved by user
+- Backfilled. Evidence: d147d93 added the roadmap with Phase 1 `done 2026-11-23`.
+## 2026-11-23 gate | docs/plans/phase-2 approved approved by user
+- Backfilled. Evidence: f68077c "Start Phase 2: record Gate 1 approvals".
+## 2026-11-23 gate | docs/plans/phase-2 done approved by user
+- Backfilled. Evidence: 8237c64 "Complete Phase 2: Claude export importer"; Phase 3 started on the user's `/lantern-next` (89bd1ce).
+## 2026-11-27 gate | docs/plans/phase-3 approved approved by user
+- Backfilled. Evidence: fc74407 "Start Phase 3: record Gate 1 approval of the orphan rule".
+## 2026-11-27 gate | docs/plans/phase-3 done approved by user
+- Backfilled. Evidence: 4455b81 "Complete Phase 3: /ingest and /lint skills"; Phase 3b added at the user's request (6b8801b).
+## 2026-12-08 handoff | 7 Neon runs moved from the git-ignored .handoff/ into handoffs/ (all reviewed; verdicts stay in docs/decisions.md)
+## 2026-12-08 migrate | Lantern restructured with Waymark v0.1.0
+- Approval: the user approved `Claude Folder Structure/03-plan/lantern-migration/plan.md`, including the six backfilled gates above: "Approve, apply it" (2026-12-08).
+- Moved (`git mv`): `AGENTS.md` → `vault/GUIDE.md` (vault rules, verbatim); `.claude/skills/lantern-next/SKILL.md` → `docs/GUIDE.md` (phase steps); `docs/plan-phase1.md` → `docs/plans/phase-1.md`.
+- Moved into files: the `/ingest` and `/lint` skill steps → `vault/GUIDE.md` Procedures; each `docs/roadmap.md` entry → its `docs/plans/phase-N.md` record (`## Roadmap entry`); the `neon` skill's steps → `handoffs/GUIDE.md` Delegates; `.handoff/*.md` → `handoffs/<date>-<slug>/`.
+- New: `AGENTS.md` (entry: purpose, Now, Map, Rules), `LOG.md`, `docs/plans/phase-{4,5,6}.md`, `handoffs/GUIDE.md`, `tools/waymark.py` (v0.1.0). `docs/roadmap.md` is now generated.
+- Skills `ingest`, `lint`, `lantern-next`, `neon` are now one-line launchers into the GUIDEs.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lint the Lantern wiki: the mechanical checks from AGENTS.md.
+"""Lint the Lantern wiki: the mechanical checks from vault/GUIDE.md.
 
 Errors fail (exit 1); warnings only report. Checks and decisions: docs/plans/phase-3.md.
 
@@ -112,7 +112,7 @@ def visible_files(vault, folder):
 
 
 def summary_names(raw_path):
-    """The two names AGENTS.md allows for a raw file's summary (stem form, path form); empty if raw_path names no file."""
+    """The two names vault/GUIDE.md allows for a raw file's summary (stem form, path form); empty if raw_path names no file."""
     try:
         under_raw = Path(raw_path).relative_to("raw")
         if under_raw.name in ("", ".", ".."):

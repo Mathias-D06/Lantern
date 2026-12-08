@@ -1,5 +1,5 @@
 #!/bin/sh
-# 1. Files already in vault/raw/ are permanent (AGENTS.md): refuse commits that modify, delete or rename them. New files pass.
+# 1. Files already in vault/raw/ are permanent (vault/GUIDE.md): refuse commits that modify, delete or rename them. New files pass.
 changed=$(git diff --cached --no-renames --name-only --diff-filter=DMT -- vault/raw/)
 if [ -n "$changed" ]; then
   echo "pre-commit: files in vault/raw/ are permanent. This commit modifies or deletes:" >&2

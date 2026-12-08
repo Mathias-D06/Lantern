@@ -2,7 +2,7 @@
 
 ## 2026-11-23 — Neon's review of the Phase 1 plan
 
-Neon (Gemini 4 Neon via `agy`) reviewed [plan-phase1.md](plan-phase1.md) in review-only mode. Each point, Claude's verdict and the reason:
+Neon (Gemini 4 Neon via `agy`) reviewed [plan-phase1.md](plans/phase-1.md) in review-only mode. Each point, Claude's verdict and the reason:
 
 | # | Neon's point | Verdict | Reason |
 |---|---|---|---|

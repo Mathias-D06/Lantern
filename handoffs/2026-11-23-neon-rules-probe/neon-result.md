@@ -1,0 +1,5 @@
+# Three Most Important Rules About `vault/raw/`
+
+1. **Read-only originals and permanence:** `vault/raw/` holds the user's original text files in any layout and with any names. You only read, cite, and `git add` them—never alter their content, names, or locations. Once ingested, a raw file is permanent even for the user; corrections or updates always arrive as a new raw file.
+2. **Exclusive source of provenance:** Only files in `vault/raw/` can be cited as evidence (never `vault/wiki/` or `vault/outputs/`). Every claim in the wiki must trace back to a raw file through a footnote (not a `[[wikilink]]`), and any claim that cannot be traced to a raw file stays out of the wiki. Paths in `sources:` are relative to `vault/` using `/` separators, with spaces encoded as `%20` in markdown links.
+3. **One-to-one ingestion and summaries:** Ingest raw files only when asked, processing each file as its own separate ingest and committing it by explicit path with the touched wiki files. Every raw file—however short—gets its own `source-summary` page (`src-<name>.md`) listing it in `sources:`.

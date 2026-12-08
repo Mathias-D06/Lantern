@@ -1,6 +1,6 @@
 # Lantern
 
-Lantern is a personal second brain in the style of an LLM wiki: original material goes into `vault/raw/`, and an AI maintains a linked, fully cited wiki built from it in `vault/wiki/`. The rules the AI follows are in `AGENTS.md`.
+Lantern is a personal second brain in the style of an LLM wiki: original material goes into `vault/raw/`, and an AI maintains a linked, fully cited wiki built from it in `vault/wiki/`. Agents start at `AGENTS.md`; the vault rules are in `vault/GUIDE.md`.
 
 After cloning, run `sh tools/install-hooks.sh` once to turn on the hook that keeps `vault/raw/` files permanent and lints wiki commits.
 
@@ -11,25 +11,29 @@ Lantern/
 ├── .claude/
 │   ├── settings.json       # allows `agy`; denies Claude's file tools on vault/raw/
 │   └── skills/
-│       ├── ingest/         # /ingest: raw files into wiki pages, one commit each
-│       ├── lantern-next/   # runs the next roadmap phase end to end
-│       ├── lint/           # /lint: report and fix wiki problems
-│       └── neon/           # delegates tasks to Gemini 4 Neon via `agy`
-├── AGENTS.md               # the vault rulebook
+│       ├── ingest/         # /ingest launcher: vault/GUIDE.md
+│       ├── lantern-next/   # launcher: docs/GUIDE.md, the phase steps
+│       ├── lint/           # /lint launcher: vault/GUIDE.md
+│       └── neon/           # launcher: handoffs/GUIDE.md, delegating to Gemini 4 Neon via `agy`
+├── AGENTS.md               # entry: purpose, Now, Map, rules
 ├── CLAUDE.md               # imports AGENTS.md
+├── LOG.md                  # build history: steps, gates, hand-offs
 ├── app/                    # the viewer (not built yet)
 ├── docs/
-│   ├── plan-phase1.md      # Phase 1 plan
+│   ├── GUIDE.md            # phase statuses, gates and the /lantern-next steps
 │   ├── decisions.md        # review verdicts and decisions
-│   ├── plans/              # one plan per phase
-│   └── roadmap.md          # phase checklist
+│   ├── plans/              # one record per phase: status + roadmap entry + plan
+│   └── roadmap.md          # phase index, generated from plans/
+├── handoffs/               # delegate briefs, results and reviews
 ├── tools/
 │   ├── hooks/pre-commit    # keeps vault/raw/ files permanent; lints wiki commits
 │   ├── import_claude.py    # imports a Claude.ai export into vault/raw/claude/
 │   ├── install-hooks.sh    # points git at tools/hooks/
-│   ├── lint_wiki.py        # mechanical wiki checks from AGENTS.md
-│   └── tests/              # run: python -m unittest discover tools/tests
+│   ├── lint_wiki.py        # mechanical wiki checks from vault/GUIDE.md
+│   ├── tests/              # run: python -m unittest discover tools/tests
+│   └── waymark.py          # Waymark checker: python tools/waymark.py check
 └── vault/
+    ├── GUIDE.md            # vault rules and the ingest, edit, query and lint procedures
     ├── raw/                # your original material; read-only for the AI
     ├── wiki/               # AI-maintained pages
     │   ├── index.md        # catalogue of every page

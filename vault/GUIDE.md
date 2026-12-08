@@ -1,6 +1,13 @@
-# Lantern
-
-Lantern is a personal second brain: the user's original material lives in `vault/raw/`, and you maintain a linked wiki built from it in `vault/wiki/`. The wiki's one non-negotiable property is **provenance**: every claim traces back to the raw file it came from. Design history is in `docs/plan-phase1.md` and `docs/decisions.md`.
+---
+form: pool
+inputs: raw/
+derived: wiki/
+log: wiki/log.md
+extra: ["outputs/", "graph/"]
+check: ["{python}", "tools/lint_wiki.py"]
+pending: ["{python}", "tools/lint_wiki.py", "--uningested"]
+---
+# Lantern vault
 
 ## Vault
 
@@ -124,3 +131,32 @@ Answer from the wiki, linking the pages you used. When the wiki doesn't cover th
 One check needs reading: open `## Conflicts` entries whose settling note has already been ingested.
 
 When asked to lint, run the script, make that check, report each finding with its page, propose fixes, and apply only what the user approves, as an edit. In Claude Code this is `/lint` (`.claude/skills/lint/`).
+
+## Procedures
+
+In Claude Code, `/ingest` and `/lint` launch these; any other agent follows them directly.
+
+### /ingest
+
+Each file is ingested exactly as the **Ingest** section above says; this procedure covers only what happens around it.
+
+1. **Clean wiki.** If `git status --porcelain -- vault/wiki/` prints anything, show it and stop.
+2. **Pick the files** from the argument:
+   - a path under `vault/raw/`: that file, unless a summary's `sources:` already lists it, in which case say it's already ingested and stop;
+   - nothing: the first line of `python tools/lint_wiki.py --uningested`;
+   - a number N: its first N lines, ingested one at a time in that order.
+
+   When nothing is un-ingested, say so and stop.
+3. **Ingest the file**, following this guide: Ingest, Pages, Summaries and orphans, Citations, Speakers, Conflicts. For an imported chat (`raw/claude/…`), every claim passes the Speakers rule: the user's words become facts about the user; Claude's are attributed.
+4. **Lint, then commit.** Run `python tools/lint_wiki.py` and fix every error, then commit as Ingest step 7 says. Lint is green when it reports `0 errors`.
+   - Still red after two rounds of fixes: stop. Files already committed stay committed. Show the errors, leave this file's changes uncommitted, and ask whether to fix them together or discard them.
+5. **Report** for each file: its summary page, the pages created and updated, any conflicts recorded, and lint's warnings.
+
+### /lint
+
+1. Run `python tools/lint_wiki.py`.
+2. For each page with a `## Conflicts` section, check whether an ingested raw note explicitly names one of its claims as settled (this guide, Conflicts).
+3. Report three lists, each item with its page and the rule it breaks: **errors**, **warnings**, and **conflicts ready to settle**. If all three are empty, say the wiki is clean and stop.
+4. Propose a fix for each error, each settleable conflict and each orphan (a link from a related content page). For un-ingested raw files, suggest `/ingest`. Then stop and wait for the user's approval.
+5. Apply only the approved fixes, following the **Edit** section above: append one `edit | lint fixes` log entry, run lint again, then commit the touched files by explicit path with the message `edit | lint fixes`. Show the final lint result.
+   - The pre-commit hook refuses any wiki commit while lint reports errors, so the commit needs every error fixed. If approved fixes leave errors behind, say which, and ask whether to fix those too or leave the approved changes uncommitted.

@@ -1,8 +1,11 @@
+---
+status: done
+---
 # Lantern — Phase 1 plan: the vault and its rules
 
 Lantern is a personal second brain in the style of Karpathy's LLM Wiki: you drop original material into `raw/`, and an AI maintains a linked wiki built from it. Phase 1 sets up the vault and the rules only.
 
-Changes after Neon's review are logged in [decisions.md](decisions.md).
+Changes after Neon's review are logged in [decisions.md](../decisions.md).
 
 ## Layout
 
@@ -106,3 +109,8 @@ Lantern/
 ## Not in Phase 1
 
 The importer, the viewer, PDF and audio sources, and what goes into `graph/`.
+
+## Roadmap entry
+
+- [x] **Phase 1 — Vault and rules** · `done 2026-11-23`
+  Vault folders, `AGENTS.md` rules, `raw/` protection (deny rules and pre-commit hook). Plan: `docs/plans/phase-1.md`.
