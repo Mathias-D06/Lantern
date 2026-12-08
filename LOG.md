@@ -28,3 +28,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-08 step | Phase 3b build: tools installed (FFmpeg, Tesseract, Poppler, whisper.cpp, base and large-v3-turbo-q5_0 models); importer core, extract.py, fixtures, lint, hook and vault/GUIDE.md rules committed
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-notion-importer to neon
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-notion-importer reviewed: ACCEPT (docs/decisions.md B1)
+## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-gemini-importer to neon
