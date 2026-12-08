@@ -38,3 +38,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Fixed in e2e.py: the summary sources regex read past its line.
 - No real data was imported or extracted; vault/raw/ still holds only .gitkeep.
 ## 2026-12-08 step | Phase 3b step 8 NEON CODE REVIEW started: docs/plans/phase-3b status reviewing
+## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review to neon (part A)
