@@ -25,6 +25,7 @@ FOLDER = "notion"
 NAME_ID_RE = re.compile(r"^(?:(.+?)\s+)?([0-9a-fA-F]{32})$")
 PART_ZIP_RE = re.compile(r"Part-\d+\.zip$", re.IGNORECASE)
 NOTION_URL_ID_RE = re.compile(r"(?:^|[-/])([0-9a-fA-F]{32})$")
+CODE_RE = re.compile(r"(```.*?```|`[^`\n]*`)", re.S)  # one capture group: split() keeps code at odd indexes
 MD_LINK_RE = re.compile(r"(!?)\[([^\]]*)\]\(((?:[^()\n]|\([^()\n]*\))+)\)")
 
 
@@ -69,7 +70,28 @@ def _normalize_path(raw: str) -> str:
     path = raw.replace("\\", "/")
     while path.startswith("./") or path.startswith("/"):
         path = path[2:] if path.startswith("./") else path[1:]
-    return path
+    return posixpath.normpath(path) if path else path
+
+
+def _is_page_text(norm_path: str) -> bool:
+    """A Notion page (.md) or database (.csv), as opposed to a .md or .csv file attached to a page.
+
+    Pages and databases carry a 32-hex id; an attachment in a page's folder keeps its own name.
+    Top-level files are always treated as pages, so an id-less one is still refused by read().
+    """
+    lower = norm_path.lower()
+    if not lower.endswith((".md", ".csv")):
+        return False
+    stem = posixpath.basename(norm_path).rsplit(".", 1)[0]
+    if lower.endswith(".csv") and stem.endswith("_all"):
+        stem = stem[:-4]
+    return bool(NAME_ID_RE.match(stem)) or "/" not in norm_path
+
+
+def _add_entry(entries: dict, norm: str, value, where: str):
+    if norm in entries:  # e.g. the same path in two Part-N.zip files
+        raise ExportError(f"{where}: {norm} appears twice in the export")
+    entries[norm] = value
 
 
 def _ignored(norm_path: str) -> bool:
@@ -122,16 +144,15 @@ def _read_zip_entries(zf: zipfile.ZipFile, zip_path: Path, chain: tuple, entries
             continue
 
         times.append(_zip_time(info, f"{label} ({norm})"))
-        lower = norm.lower()
-        if lower.endswith((".md", ".csv")):
+        if _is_page_text(norm):
             try:
                 raw = zf.read(info)
             except (zipfile.BadZipFile, OSError, RuntimeError) as e:
                 raise ExportError(f"{label} ({norm}): cannot read file ({e})") from None
-            entries[norm] = ("text", _decode_text(raw, f"{label} ({norm})"))
+            _add_entry(entries, norm, ("text", _decode_text(raw, f"{label} ({norm})")), label)
         else:
             full_chain = (*chain, info.filename)
-            entries[norm] = ("file", lambda p=zip_path, c=full_chain: _ZipChainStream(p, c))
+            _add_entry(entries, norm, ("file", lambda p=zip_path, c=full_chain: _ZipChainStream(p, c)), label)
 
 
 def _load_export(src: Path):
@@ -160,15 +181,14 @@ def _load_export(src: Path):
                     raise ExportError(f"{path}: cannot read zip ({e})") from None
                 continue
             times.append(datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc))
-            lower = norm.lower()
-            if lower.endswith((".md", ".csv")):
+            if _is_page_text(norm):
                 try:
                     raw = path.read_bytes()
                 except OSError as e:
                     raise ExportError(f"{path}: cannot read file ({e})") from None
-                entries[norm] = ("text", _decode_text(raw, norm))
+                _add_entry(entries, norm, ("text", _decode_text(raw, norm)), str(src))
             else:
-                entries[norm] = ("file", lambda p=path: open(p, "rb"))
+                _add_entry(entries, norm, ("file", lambda p=path: open(p, "rb")), str(src))
     elif src.is_file():
         try:
             with zipfile.ZipFile(src) as zf:
@@ -285,7 +305,10 @@ def _rewrite_links(text: str, page_dir: str, path_to_id: dict, files_map: dict):
 
         return m.group(0)
 
-    return MD_LINK_RE.sub(replace, text), attachments
+    # Links inside code blocks and inline code are the page's text, not links: leave them as written.
+    parts = CODE_RE.split(text)
+    out = [part if i % 2 else MD_LINK_RE.sub(replace, part) for i, part in enumerate(parts)]
+    return "".join(out), attachments
 
 
 def read(export_path):

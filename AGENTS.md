@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 3b step 8, NEON CODE REVIEW (`docs/GUIDE.md`): part A reviewed and fixed; hand off part B (`phase-3b-code-review-importers`)
-- waiting: `handoffs/2026-12-08-phase-3b-code-review-importers/` (Neon reviews part B of the Phase 3b code)
+- next: Phase 3b step 9, GATE 2 (`docs/GUIDE.md`): on the user's approval, log the `done` gate, set `status: done`, commit `Complete Phase 3b: …`
+- waiting: the user, at Gate 2 for Phase 3b (step 9 report given)
 - updated: 2026-12-08
 
 ## Map

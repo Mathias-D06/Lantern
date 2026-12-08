@@ -41,3 +41,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review to neon (part A)
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review reviewed: 7 ACCEPT, 1 split (A6), fixes and tests committed (docs/decisions.md A1-A8)
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review-importers to neon (part B)
+## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review-importers reviewed: 4 ACCEPT, 3 split (B-1, B-3, B-6), fixes and tests committed (docs/decisions.md)

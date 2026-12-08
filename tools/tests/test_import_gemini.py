@@ -308,6 +308,31 @@ class GeminiImporterTest(unittest.TestCase):
         self.assertIn("Only question", self.text(DAY1))
         self.assertIn("Only answer", self.text(DAY1))
 
+    # Added after Neon's code review (docs/decisions.md, rows B-1, B-3, B-6).
+    def test_words_every_prompt_starts_with_are_kept(self):
+        rows = [make_row("2026-11-20T10:00:00Z", "Explain tides", "<p>a</p>"),
+                make_row("2026-11-20T11:00:00Z", "Explain wicks", "<p>b</p>")]
+        self.run_import(self.write_takeout(rows))
+        text = self.text(DAY1)
+        self.assertIn("\n\nExplain tides\n", text)
+        self.assertIn("\n\nExplain wicks\n", text)
+
+    def test_activity_without_any_turn_is_refused(self):
+        rows = [{"header": "Search", "title": "Searched for lanterns", "time": "2026-11-20T10:00:00Z"}]
+        code, _, err = self.run_import(self.write_takeout(rows))
+        self.assertEqual(code, 1)
+        self.assertIn("no Gemini prompt with a reply", err)
+        self.assertEqual(self.files(), {})
+
+    def test_empty_prompt_and_table_cell_paragraphs(self):
+        rows = [make_row("2026-11-20T10:00:00Z", "", "<table><tr><td><p>one</p><p>two</p></td></tr></table>"),
+                make_row("2026-11-20T11:00:00Z", "Second", "<p>ok</p>")]
+        code, _, err = self.run_import(self.write_takeout(rows))
+        self.assertEqual(code, 0, err)
+        text = self.text(DAY1)
+        self.assertIn("(no text prompt)", text)
+        self.assertNotIn("onetwo", text)
+
     # Added in review: ids come from the raw title, so a prefix found only once a second turn exists
     # doesn't change the first turn's id, even within the same second.
     def test_ids_stable_when_prefix_detection_changes(self):

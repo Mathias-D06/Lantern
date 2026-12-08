@@ -174,6 +174,14 @@ class CoreTest(unittest.TestCase):
         later = self.text("raw/test/2026/11/2026-11-25-page-aaaaaaaa.md")
         self.assertIn(core.hashlib.sha256(b"two").hexdigest()[:8] + "-s.png", later)
 
+    def test_unreadable_attachment_stops_before_writing(self):
+        def broken():
+            raise core.zipfile.BadZipFile("Bad CRC-32")
+        code, _, err = self.run_import([doc(A, "Page", "[p](lantern-file:0)", attachments=[("scan.pdf", broken)])])
+        self.assertEqual(code, 1)
+        self.assertIn("attachment scan.pdf: cannot read it", err)
+        self.assertEqual(self.files(), {})
+
     def test_chats_keep_literal_placeholder_text(self):
         literal = "Write [x](lantern:abc) and [y](lantern-file:0) in the docs."
         self.run_import([Item(B, "Chat", "chat", [Entry("1", DAY1, "You", literal)])])

@@ -206,3 +206,13 @@ The phase's diff is too large for one Neon run (an earlier ~1,500-line review ti
 | A6 | `%23` is decoded before splitting off the locator; a missing non-media file in `raw/large/` is only a warning | ACCEPT the first, REJECT the second | The fragment is split before decoding (test added). A `raw/large/` file is git-ignored, so another clone legitimately lacks it: a warning is right. |
 | A7 | A video with no soundtrack fails; bad Whisper JSON escapes; a named file of an unsupported type is silently skipped; dot-folders are scanned | ACCEPT | ffprobe checks for an audio stream first (no stream gives "no speech detected"), Whisper output errors become `ExtractError`, named files must be extractable, and dot-folders are skipped. Tests added. |
 | A8 | Missing tests for the above | ACCEPT | Seven tests added; 108 pass, none skipped. |
+
+| # | Neon's point (part B) | Verdict | Reason |
+|---|---|---|---|
+| B-1 | Gemini prefix stripping cuts words every prompt starts with ("Prompted Explain …"); one other prefix disables stripping | ACCEPT the first, REJECT the second | The prefix now ends at its first colon, or after its first word, never at the longest shared run (test added). Mixed prefixes keep whole titles, which loses nothing, so no "dominant prefix" guessing. |
+| B-2 | Notion `.md` or `.csv` files attached to a page abort the import | ACCEPT | An id-less `.md` or `.csv` inside a page folder is an attachment now (any encoding); a top-level one is still refused. Test added. |
+| B-3 | Gemini: unfamiliar files exit 0 with nothing imported; empty prompts or replies become blank turns | ACCEPT in part | An activity file with rows but no prompt-and-reply now stops the run; empty prompts and replies are written as "(no text prompt)" and "(empty reply)". Tests added. REJECT refusing unknown row keys: Takeout adds fields over time, and that would break real exports for nothing. |
+| B-4 | Notion: the same path in two `Part-N.zip` files silently overwrites; `./` inside paths isn't normalised | ACCEPT | Duplicate paths stop the run; paths go through `normpath`. Test added. |
+| B-5 | Corrupt zip attachments crash with a traceback; links inside code are rewritten | ACCEPT | The core turns any unreadable attachment into an `ExportError` before writing, for every importer; Notion leaves links in code spans and blocks as written. Tests added. |
+| B-6 | Gemini HTML: unclosed `<li><p>` nests wrongly; table cells run paragraphs together | ACCEPT the second, REJECT the first | Cells now separate paragraphs with `<br>` (test added). Gemini's HTML is generated and closes its tags, so the unclosed case doesn't arise. |
+| B-7 | Missing tests | ACCEPT | Seven tests added across the importers and the core; 114 pass, none skipped. |

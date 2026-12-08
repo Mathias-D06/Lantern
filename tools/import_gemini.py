@@ -261,7 +261,7 @@ def _render_table(node: _Node) -> str:
                 continue
             if child.tag == "tr":
                 cells = [
-                    _render_inline(c.children).strip().replace("\n", "<br>").replace("|", "\\|")
+                    _render_blocks(c.children).strip().replace("\n", "<br>").replace("|", "\\|")
                     for c in child.children
                     if isinstance(c, _Node) and c.tag in ("td", "th")
                 ]
@@ -424,22 +424,20 @@ def _load_activity_json(src: Path):
 
 
 def _shared_title_prefix(titles: list) -> str:
-    """Find the leading prefix shared by every turn title, snapped to a delimiter boundary.
+    """The interface's prompt prefix ("Prompted "), found as the start of what every turn title shares.
 
-    Returns "" when fewer than two distinct titles exist (cannot tell prefix from prompt)
-    or when no delimiter-terminated prefix is shared.
+    Returns "" when fewer than two distinct titles exist (a prefix can't be told from the prompt)
+    or when the titles share no word.
     """
     unique = list(dict.fromkeys(titles))
     if len(unique) < 2:
         return ""
     lcp = os.path.commonprefix(unique)
-    if not lcp:
-        return ""
-    for k in range(len(lcp), 0, -1):
-        ch = lcp[k - 1]
-        if (ch.isspace() or ch in ":：") and all(t[k:].strip() for t in unique):
-            return lcp[:k]
-    return ""
+    # The UI's prefix ends at its first colon ("Requête envoyée : ", "プロンプト："), or, with no colon,
+    # after its first word ("Prompted "). Cutting there, not at the longest shared run, keeps words that
+    # every prompt happens to start with ("Prompted Explain …") in the prompt. Added after Neon's code review.
+    m = re.match(r"[^:：]*[:：]\s*", lcp) or re.match(r"\S+\s+", lcp)
+    return lcp[:m.end()] if m else ""  # a title that is only the prefix is an empty prompt: "(no text prompt)"
 
 
 def _turn_id(dt, prompt: str, position: int) -> str:
@@ -485,8 +483,11 @@ def read(export_path):
             rendered = html_to_markdown(part["html"])
             if rendered:
                 html_parts.append(rendered)
-        reply_md = "\n\n".join(html_parts)
+        reply_md = "\n\n".join(html_parts) or "(empty reply)"
         turns.append((dt, idx, title, reply_md))
+
+    if data and not turns:  # e.g. another product's MyActivity.json, or a reply field Takeout renamed
+        raise ExportError(f"{label}: no Gemini prompt with a reply in {len(data)} rows; is this the Gemini Apps activity?")
 
     # Takeout lists newest first; sorting by (dt, -idx) puts turns oldest first and keeps
     # earlier same-second rows ahead of newer ones when later exports prepend new rows.
@@ -497,7 +498,7 @@ def read(export_path):
     by_day = {}
     counts = {}
     for dt, _, title, reply_md in turns:
-        prompt = title[len(prefix):].strip() if prefix else title.strip()
+        prompt = (title[len(prefix):].strip() if prefix else title.strip()) or "(no text prompt)"
         # Hash the raw title, not the prompt: the stripped prefix can differ between exports, the title can't.
         key = (stamp(dt), title)
         pos = counts.get(key, 0)

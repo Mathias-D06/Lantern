@@ -281,6 +281,46 @@ class NotionImporterTest(unittest.TestCase):
             self.assertIn(expected_msg, err, f"{path.name}: unexpected stderr {err!r}")
             self.assertEqual(self.vault_files(), {}, f"{path.name}: wrote files on error")
 
+    # Added after Neon's code review (docs/decisions.md, rows B-2, B-4, B-5).
+    def zip_of(self, name, files):
+        path = self.tmp / name
+        with zipfile.ZipFile(path, "w") as z:
+            for rel, data in files.items():
+                z.writestr(zipfile.ZipInfo(rel, date_time=(2026, 11, 20, 9, 0, 0)), data)
+        return path
+
+    def test_md_and_csv_attachments_and_code_links(self):
+        pid = "dddd4444dddd4444dddd4444dddd4444"
+        page = (f"# Page\n\n[notes](Page%20{pid}/notes.md) [data](Page%20{pid}/data.csv)\n\n"
+                f"`[kept](Page%20{pid}/notes.md)`\n\n```\n[also kept](Page%20{pid}/data.csv)\n```\n")
+        export = self.zip_of("attach.zip", {
+            f"Page {pid}.md": page,
+            f"Page {pid}/notes.md": "caf\xe9 notes".encode("latin-1"),  # an attachment needn't be UTF-8
+            f"Page {pid}/data.csv": "a,b\n1,2\n",
+        })
+        code, out, err = self.run_cli(export)
+        self.assertEqual(code, 0, err)
+        files = self.vault_files()
+        self.assertTrue(any(f.endswith("-notes.md") and "/files/" in f for f in files), files)
+        self.assertTrue(any(f.endswith("-data.csv") and "/files/" in f for f in files), files)
+        text = self.vault_text("raw/notion/2026/11/2026-11-20-page-dddd4444.md")
+        self.assertIn(f"`[kept](Page%20{pid}/notes.md)`", text)
+        self.assertIn(f"[also kept](Page%20{pid}/data.csv)", text)
+        self.assertIn("[notes](../../files/", text)
+
+    def test_same_path_in_two_parts_is_refused(self):
+        pid = "eeee5555eeee5555eeee5555eeee5555"
+        parts = {}
+        for n in (1, 2):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr(f"Page {pid}.md", f"# Page version {n}\n")
+            parts[f"Export-Part-{n}.zip"] = buf.getvalue()
+        code, _, err = self.run_cli(self.zip_of("dup.zip", parts))
+        self.assertEqual(code, 1)
+        self.assertIn("appears twice", err)
+        self.assertEqual(self.vault_files(), {})
+
 
 if __name__ == "__main__":
     unittest.main()

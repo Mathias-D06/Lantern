@@ -23,6 +23,8 @@ import json
 import re
 import shutil
 import sys
+import zipfile
+import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -264,6 +266,14 @@ def plan_attachment(importer, vault, name, opener):
     ext = safe.rsplit(".", 1)[-1].lower() if "." in safe else ""
     if ext not in SUPPORTED:
         return None
+    try:
+        return _read_attachment(importer, vault, safe, ext, opener)
+    except (OSError, ValueError, RuntimeError, EOFError, zipfile.BadZipFile, zlib.error) as e:
+        # A corrupt or encrypted file inside an export zip: stop before anything is written. Added after Neon's review.
+        raise ExportError(f"attachment {name}: cannot read it ({e})") from None
+
+
+def _read_attachment(importer, vault, safe, ext, opener):
     digest, size, data, redacted = hashlib.sha256(), 0, None, False
     with opener() as f:  # streamed: a large video never sits in memory
         if ext in TEXT_TYPES:
