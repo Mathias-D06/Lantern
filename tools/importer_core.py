@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Shared core for the importers (tools/import_*.py): CLI, validation before any write, redaction,
+naming, JSON headers, link and attachment handling, never overwriting, and the report.
+
+An importer module provides:
+    SOURCE = "notion-export"             # header value
+    FOLDER = "notion"                    # files go to raw/<FOLDER>/YYYY/MM/
+    def read(export_path) -> list[Item]  # raises ExportError on any unexpected shape
+`read` may instead return (items, notes): notes are extra report lines, such as skipped rows.
+
+Item kinds:
+- "chat": entries are messages. A re-run writes only entries after the newest file's
+  last_message_id, into a continuation linked by `continues:`.
+- "document": a snapshot with exactly one entry (at = export time, speaker None, text = markdown).
+  An unchanged page writes nothing; a changed one writes a new snapshot with `previous:`.
+
+In entry text, `[label](lantern:<item id>)` links to another item and `[label](lantern-file:<n>)` to
+the item's n-th attachment; the core rewrites both after naming. Design: docs/plans/phase-3b.md.
+"""
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import BinaryIO, Callable, Optional
+
+REPO = Path(__file__).resolve().parent.parent
+CONTEXT_MAX = 100
+LARGE = 50 * 1024 * 1024  # the hook refuses staged files over this size
+TEXT_TYPES = {"md", "txt", "csv"}
+PDF_TYPES = {"pdf"}
+IMAGE_TYPES = {"png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp"}
+AUDIO_TYPES = {"mp3", "m4a", "wav", "ogg", "opus", "flac"}
+VIDEO_TYPES = {"mp4", "mov", "mkv", "webm"}
+SUPPORTED = TEXT_TYPES | PDF_TYPES | IMAGE_TYPES | AUDIO_TYPES | VIDEO_TYPES
+
+# Order matters: private keys span lines, and "Bearer eyJ..." should be one bearer redaction, not a jwt.
+SECRETS = [
+    ("private-key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)),
+    ("api-key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}|\bsk_(?:live|test)_[A-Za-z0-9]{20,}")),
+    ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
+    ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("google-api-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
+    ("slack-token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
+    ("bearer", re.compile(r"\bBearer[ \t]+[A-Za-z0-9._~+/=-]{20,}")),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}")),
+]
+ASSIGNMENT = re.compile(
+    r"(?i)\b(password|passwd|api_key|apikey|access_token|secret_key|client_secret)"
+    r"([\"']?\s*[:=]\s*)([\"']?)(?!\[REDACTED)[^\s\"']{8,}\3"  # optional quote after the key: JSON's "api_key": "..."
+)
+ITEM_LINK = re.compile(r"\[([^\]]*)\]\(lantern:([^)\s]+)\)")
+FILE_LINK = re.compile(r"(!?)\[([^\]]*)\]\(lantern-file:(\d+)\)")
+
+
+class ExportError(Exception):
+    pass
+
+
+@dataclass
+class Entry:
+    id: str
+    at: datetime
+    speaker: Optional[str]
+    text: str
+
+
+@dataclass
+class Item:
+    id: str
+    title: str
+    kind: str  # "chat" | "document"
+    entries: list
+    header: dict = field(default_factory=dict)
+    attachments: list = field(default_factory=list)  # [(name, opener)], opener() -> BinaryIO
+
+
+def redact(text):
+    """Idempotent: already-redacted text comes back unchanged."""
+    for kind, pattern in SECRETS:
+        text = pattern.sub(f"[REDACTED:{kind}]", text)
+    return ASSIGNMENT.sub(lambda m: f"{m[1]}{m[2]}{m[3]}[REDACTED:assignment]{m[3]}", text)
+
+
+def parse_time(value, where):
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        raise ExportError(f"{where}: bad timestamp {value!r}") from None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def stamp(dt):
+    return dt.isoformat().replace("+00:00", "Z")
+
+
+def slugify(title):
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60].strip("-")
+    return slug or "untitled"
+
+
+def read_header(path):
+    """Return the JSON-valued YAML header of an imported file, or None if it has none."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---":
+        return None
+    header = {}
+    for line in lines[1:]:
+        if line == "---":
+            return header
+        key, sep, value = line.partition(": ")
+        if not sep:
+            return None
+        try:
+            header[key] = json.loads(value)
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+def sha256(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def validate(items):
+    seen = set()
+    for item in items:
+        where = f"item {item.id!r}"
+        if not isinstance(item, Item) or not item.id or item.id in seen:
+            raise ExportError(f"{where}: missing or duplicate id")
+        seen.add(item.id)
+        if item.kind not in ("chat", "document"):
+            raise ExportError(f"{where}: kind must be chat or document, not {item.kind!r}")
+        if item.kind == "document" and len(item.entries) != 1:
+            raise ExportError(f"{where}: a document has exactly one entry")
+        for e in item.entries:
+            if not isinstance(e, Entry) or not e.id or not isinstance(e.at, datetime) or not isinstance(e.text, str):
+                raise ExportError(f"{where}: malformed entry")
+            if item.kind == "chat" and not e.speaker:
+                raise ExportError(f"{where}: chat entry {e.id!r} has no speaker")
+
+
+def existing_state(vault, importer):
+    """Newest file per item, read from the raw files themselves.
+
+    The newest file is the end of the item's continues:/previous: chain, so files ending in the same
+    second, or renamed items whose names sort differently, can't be mistaken for it.
+    """
+    by_item = {}
+    root = vault / "raw" / importer.FOLDER
+    for path in sorted(root.rglob("*.md")) if root.is_dir() else []:
+        header = read_header(path)
+        if not header or header.get("source") != importer.SOURCE:
+            continue
+        key = header.get("conversation_id") or header.get("document_id")
+        if key:
+            by_item.setdefault(key, []).append((path, header))
+    newest = {}
+    for key, files in by_item.items():
+        linked = {h.get("continues") or h.get("previous") for _, h in files}
+        tips = [(p, h) for p, h in files if p.relative_to(vault).as_posix() not in linked] or files
+        path, header = max(tips, key=lambda f: parse_time(f[1].get("last_message_at") or f[1].get("snapshot_at"), str(f[0])))
+        newest[key] = {
+            "at": parse_time(header.get("last_message_at") or header.get("snapshot_at"), str(path)),
+            "last_id": header.get("last_message_id"),
+            "sha": header.get("content_sha256"),
+            "path": path,
+        }
+    return newest
+
+
+def new_entries(entries, previous):
+    if previous is None:
+        return entries
+    ids = [e.id for e in entries]
+    if previous["last_id"] in ids:
+        return entries[ids.index(previous["last_id"]) + 1:]
+    return [e for e in entries if e.at > previous["at"]]
+
+
+def around_redaction(line):
+    """Up to CONTEXT_MAX characters of the line, starting just before its first redaction."""
+    start = max(0, line.index("[REDACTED:") - 30)
+    return ("…" if start else "") + line[start:start + CONTEXT_MAX]
+
+
+def plan_item(importer, item, previous, vault, taken):
+    """The file this item would write, or None if nothing changed. Link targets are resolved later."""
+    title = redact(item.title)
+    if item.kind == "chat":
+        entries = new_entries(item.entries, previous)
+        if not entries:
+            return None
+        body = "\n".join(f"## {redact(e.speaker)} · {e.at:%Y-%m-%d %H:%M} UTC\n\n{redact(e.text)}\n" for e in entries)
+        fields = {
+            "source": importer.SOURCE,
+            "title": title,
+            "conversation_id": item.id,
+            "first_message_id": entries[0].id,
+            "last_message_id": entries[-1].id,
+            "first_message_at": stamp(entries[0].at),
+            "last_message_at": stamp(entries[-1].at),
+        }
+        link = "continues"
+    else:
+        (entry,) = entries = item.entries
+        body = redact(entry.text).rstrip("\n") + "\n"
+        content = sha256(body)
+        if previous and previous["sha"] == content:
+            return None
+        fields = {"source": importer.SOURCE, "title": title, "document_id": item.id,
+                  "snapshot_at": stamp(entry.at), "content_sha256": content}
+        link = "previous"
+    if previous:
+        fields[link] = previous["path"].relative_to(vault).as_posix()
+    for key, value in item.header.items():
+        fields.setdefault(key, redact(value) if isinstance(value, str) else value)
+
+    first = entries[0].at
+    folder = vault / "raw" / importer.FOLDER / f"{first:%Y}" / f"{first:%m}"
+    id8 = re.sub(r"[^A-Za-z0-9]", "", item.id)[:8] or "noid"  # the id comes from the export: keep it a plain name
+    base = f"{first:%Y-%m-%d}-{slugify(title)}-{id8}"
+    path, n = folder / f"{base}.md", 1
+    while path.exists() or path in taken:  # same-day continuation or id8 clash: suffix, never overwrite
+        n += 1
+        path = folder / f"{base}-{n}.md"
+    taken.add(path)
+    if item.kind == "chat":
+        kind = "continues" if previous else "new"
+    else:
+        kind = "changed" if previous else "new"
+    return {"item": item, "path": path, "fields": fields, "body": body, "kind": kind,
+            "count": len(entries), "title": " ".join(title.split())}
+
+
+def plan_attachment(importer, vault, name, opener):
+    """(path, size) where the attachment is stored by content, or None if its type isn't supported."""
+    safe = re.sub(r"[^\w.-]+", "-", Path(name).name).strip("-.") or "file"
+    ext = safe.rsplit(".", 1)[-1].lower() if "." in safe else ""
+    if ext not in SUPPORTED:
+        return None
+    digest, size = hashlib.sha256(), 0
+    with opener() as f:  # streamed: a large video never sits in memory
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+            size += len(chunk)
+    large = size > LARGE and ext not in AUDIO_TYPES | VIDEO_TYPES  # audio and video are git-ignored anyway
+    root = vault / "raw" / ("large" if large else "") / importer.FOLDER / "files"
+    # shortcut: a same-name file whose sha256 shares the first 8 hex digits is taken as the same file; fine at personal scale.
+    return root / f"{digest.hexdigest()[:8]}-{safe}", size
+
+
+def relative(target, start):
+    parts_t, parts_s = target.parts, start.parts
+    common = 0
+    while common < min(len(parts_t), len(parts_s)) and parts_t[common] == parts_s[common]:
+        common += 1
+    return "/".join([".."] * (len(parts_s) - common) + list(parts_t[common:]))
+
+
+def render(plan, paths, attachment_paths):
+    """Resolve lantern: and lantern-file: links, then build the file's text."""
+    here = plan["path"].parent
+
+    def item_link(m):
+        target = paths.get(m[2])
+        return f"[{m[1]}]({relative(target, here)})" if target else m[1]
+
+    def file_link(m):
+        stored = attachment_paths.get(int(m[3]))
+        if stored is None:
+            return f"{m[2]} (not imported)"
+        return f"{m[1]}[{m[2]}]({relative(stored, here)})"
+
+    body = FILE_LINK.sub(file_link, ITEM_LINK.sub(item_link, plan["body"]))
+    header = "".join(f"{key}: {json.dumps(value, ensure_ascii=False)}\n" for key, value in plan["fields"].items())
+    return f"---\n{header}---\n\n{body}"
+
+
+def run(importer, argv=None, description=None):
+    parser = argparse.ArgumentParser(description=description or f"Import into vault/raw/{importer.FOLDER}/.")
+    parser.add_argument("export", help="the export file or folder")
+    parser.add_argument("--dry-run", action="store_true", help="report what would be written; write nothing")
+    parser.add_argument("--vault", type=Path, default=REPO / "vault", help="vault folder (default: the repo's vault/)")
+    parser.add_argument("--written", type=Path, help="after a real run, list the written files here, one per line")
+    args = parser.parse_args(argv)
+    vault = args.vault
+
+    try:
+        result = importer.read(args.export)
+        items, notes = result if isinstance(result, tuple) else (result, [])
+        validate(items)
+        state = existing_state(vault, importer)
+        planned, unchanged, empty, taken = [], 0, 0, set()
+        for item in items:
+            previous = state.get(item.id)
+            plan = plan_item(importer, item, previous, vault, taken)
+            if plan:
+                planned.append(plan)
+            elif previous:
+                unchanged += 1
+            else:
+                empty += 1
+        planned.sort(key=lambda p: p["path"])
+        paths = {key: s["path"] for key, s in state.items()}
+        paths.update({p["item"].id: p["path"] for p in planned})
+        copies, skipped = {}, []
+        for p in planned:
+            p["attachments"] = {}
+            for i, (name, opener) in enumerate(p["item"].attachments):
+                stored = plan_attachment(importer, vault, name, opener)
+                if stored is None:
+                    skipped.append(f'not imported "{p["title"]}": {name}')
+                    continue
+                p["attachments"][i] = stored[0]
+                if not stored[0].exists():
+                    copies.setdefault(stored[0], (opener, stored[1]))
+            p["text"] = render(p, paths, p["attachments"])
+    except ExportError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    except OSError as e:
+        print(f"error: cannot read export ({e})", file=sys.stderr)
+        return 1
+
+    for p in planned:
+        count = f"{p['count']} messages" if p["item"].kind == "chat" else "document"
+        print(f"{p['kind']:<10} {p['path'].relative_to(vault).as_posix()}  ({count})")
+    for path, (_, size) in sorted(copies.items()):
+        print(f"{'file':<10} {path.relative_to(vault).as_posix()}  ({size} bytes)")
+    for p in planned:
+        flagged = ([p["title"]] if "[REDACTED:" in p["title"] else []) + [l for l in p["text"].split("\n---\n\n", 1)[1].splitlines() if "[REDACTED:" in l]
+        for line in flagged:
+            print(f'redacted   "{p["title"]}": {around_redaction(" ".join(line.split()))}')
+    for line in skipped + list(notes):
+        print(line)
+    new = sum(p["kind"] == "new" for p in planned)
+    cont = sum(p["kind"] == "continues" for p in planned)
+    changed = sum(p["kind"] == "changed" for p in planned)
+    extra = "".join(f", {n} {label}" for n, label in ((changed, "changed"), (len(copies), "attachments"),
+                                                       (len(skipped), "not imported")) if n)
+    print(f"Totals: {new} new, {cont} continuations, {unchanged} unchanged, {empty} empty skipped{extra}")
+
+    if args.dry_run:
+        print("Dry run: nothing written.")
+        return 0
+    written = []
+    for path, (opener, _) in sorted(copies.items()):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with opener() as src, open(path, "xb") as out:
+            shutil.copyfileobj(src, out, 1 << 20)
+        written.append(path)
+    for p in planned:
+        p["path"].parent.mkdir(parents=True, exist_ok=True)
+        with open(p["path"], "x", encoding="utf-8", newline="\n") as out:
+            out.write(p["text"])
+        written.append(p["path"])
+    if args.written:
+        args.written.write_text("".join(f"{w.resolve().as_posix()}\n" for w in written), encoding="utf-8")
+    print(f"Wrote {len(written)} files.")
+    return 0

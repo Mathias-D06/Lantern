@@ -1,0 +1,160 @@
+"""Tests for tools/importer_core.py beyond what the Claude importer's tests cover:
+documents, links between items, attachments, notes and validation."""
+import contextlib
+import io
+import sys
+import tempfile
+import types
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import importer_core as core  # noqa: E402
+from importer_core import Entry, Item  # noqa: E402
+
+DAY1 = datetime(2026, 11, 20, 9, 0, tzinfo=timezone.utc)
+DAY2 = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
+A = "aaaaaaaa111111111111111111111111"
+B = "bbbbbbbb222222222222222222222222"
+
+
+def doc(item_id, title, text, at=DAY1, **kw):
+    return Item(item_id, title, "document", [Entry(item_id, at, None, text)], **kw)
+
+
+def opener(data):
+    return lambda: io.BytesIO(data)
+
+
+class CoreTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.vault = Path(tmp.name) / "vault"
+        self.tmp = Path(tmp.name)
+
+    def run_import(self, items, *flags):
+        importer = types.SimpleNamespace(SOURCE="test-export", FOLDER="test", read=lambda _: items)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = core.run(importer, ["unused", "--vault", str(self.vault), *flags])
+        return code, out.getvalue(), err.getvalue()
+
+    def files(self):
+        root = self.vault / "raw"
+        return {p.relative_to(self.vault).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()} \
+            if root.exists() else {}
+
+    def text(self, rel):
+        return (self.vault / rel).read_text(encoding="utf-8")
+
+    def test_document_snapshot_unchanged_and_changed(self):
+        page = "raw/test/2026/11/2026-11-20-plans-aaaaaaaa.md"
+        code, out, _ = self.run_import([doc(A, "Plans", "Version one", header={"notion_path": "Home / Plans"})])
+        self.assertEqual(code, 0)
+        self.assertEqual(list(self.files()), [page])
+        header = core.read_header(self.vault / page)
+        self.assertEqual(header["document_id"], A)
+        self.assertEqual(header["snapshot_at"], "2026-11-20T09:00:00Z")
+        self.assertEqual(header["content_sha256"], core.sha256("Version one\n"))
+        self.assertEqual(header["notion_path"], "Home / Plans")
+        self.assertTrue(self.text(page).endswith("---\n\nVersion one\n"))
+        self.assertIn(f"new        {page}  (document)", out)
+
+        code, out, _ = self.run_import([doc(A, "Plans", "Version one", at=DAY2)])
+        self.assertEqual(list(self.files()), [page])
+        self.assertIn("Totals: 0 new, 0 continuations, 1 unchanged, 0 empty skipped", out)
+
+        self.run_import([doc(A, "Plans", "Version two", at=DAY2)])
+        later = "raw/test/2026/11/2026-11-25-plans-aaaaaaaa.md"
+        self.assertEqual(sorted(self.files()), [page, later])
+        self.assertEqual(core.read_header(self.vault / later)["previous"], page)
+        # The chain's tip is the newest: a re-run of version two writes nothing.
+        _, out, _ = self.run_import([doc(A, "Plans", "Version two", at=DAY2)])
+        self.assertIn("1 unchanged", out)
+
+    def test_links_resolve_to_final_paths_and_unresolved_keep_text(self):
+        self.run_import([doc(B, "Child", "I am the child", at=DAY1)])
+        items = [doc(A, "Parent", "See [the child](lantern:%s), [gone](lantern:nope) and [web](https://x.org)." % B, at=DAY2)]
+        self.run_import(items)
+        text = self.text("raw/test/2026/11/2026-11-25-parent-aaaaaaaa.md")
+        self.assertIn("See [the child](2026-11-20-child-bbbbbbbb.md), gone and [web](https://x.org).", text)
+        # A link to an item written in the same run uses its new path, even across months.
+        self.run_import([doc(A, "Parent", "[c](lantern:%s)" % B, at=datetime(2026, 12, 2, tzinfo=timezone.utc)),
+                         doc(B, "Child", "Changed child", at=datetime(2026, 12, 2, tzinfo=timezone.utc))])
+        self.assertIn("[c](2026-12-02-child-bbbbbbbb.md)", self.text("raw/test/2026/12/2026-12-02-parent-aaaaaaaa.md"))
+
+    def test_attachments_stored_once_by_content_and_unsupported_listed(self):
+        pdf = b"%PDF-1.4 fake"
+        items = [doc(A, "Page", "![scan](lantern-file:0) [zip](lantern-file:1)",
+                     attachments=[("My Scan.pdf", opener(pdf)), ("tool.exe", opener(b"MZ"))])]
+        code, out, _ = self.run_import(items)
+        self.assertEqual(code, 0)
+        sha8 = core.hashlib.sha256(pdf).hexdigest()[:8]
+        stored = f"raw/test/files/{sha8}-My-Scan.pdf"
+        self.assertEqual(self.files()[stored], pdf)
+        text = self.text("raw/test/2026/11/2026-11-20-page-aaaaaaaa.md")
+        self.assertIn(f"![scan](../../files/{sha8}-My-Scan.pdf) zip (not imported)", text)
+        self.assertIn('not imported "Page": tool.exe', out)
+        self.assertIn("1 attachments, 1 not imported", out)
+        # A changed snapshot with the same attachment doesn't copy it again.
+        items = [doc(A, "Page", "edited ![scan](lantern-file:0)", at=DAY2, attachments=[("My Scan.pdf", opener(pdf))])]
+        _, out, _ = self.run_import(items)
+        self.assertNotIn("attachments", out.splitlines()[-2])
+        self.assertEqual(sum(1 for f in self.files() if "/files/" in f), 1)
+
+    def test_dry_run_and_written_list_include_attachments(self):
+        items = [doc(A, "Page", "[f](lantern-file:0)", attachments=[("a.txt", opener(b"hi"))])]
+        _, dry, _ = self.run_import(items, "--dry-run")
+        self.assertEqual(self.files(), {})
+        listing = self.tmp / "written.txt"
+        _, real, _ = self.run_import(items, "--written", str(listing))
+        self.assertEqual(dry.splitlines()[:-1], real.splitlines()[:-1])
+        self.assertEqual(sorted(Path(p) for p in listing.read_text(encoding="utf-8").splitlines()),
+                         sorted((self.vault / f).resolve() for f in self.files()))
+
+    def test_notes_and_redaction_reported(self):
+        importer = types.SimpleNamespace(SOURCE="test-export", FOLDER="test",
+                                         read=lambda _: ([doc(A, "Keys", "password = hunter2hunter2")], ["skipped 3 rows"]))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            core.run(importer, ["x", "--vault", str(self.vault)])
+        self.assertIn("skipped 3 rows", out.getvalue())
+        self.assertIn('redacted   "Keys": password = [REDACTED:assignment]', out.getvalue())
+        self.assertNotIn("hunter2", "".join(f.decode() for f in self.files().values()))
+
+    def test_invalid_items_abort_before_writing(self):
+        good = doc(A, "Fine", "ok")
+        for bad, message in [
+            (doc(A, "Dup", "x"), "duplicate id"),
+            (Item(B, "Two", "document", [Entry("1", DAY1, None, "a"), Entry("2", DAY1, None, "b")]), "exactly one entry"),
+            (Item(B, "Chat", "chat", [Entry("1", DAY1, None, "a")]), "no speaker"),
+            (Item(B, "Odd", "thing", []), "kind must be"),
+        ]:
+            code, _, err = self.run_import([good, bad])
+            self.assertEqual(code, 1, message)
+            self.assertIn(message, err)
+            self.assertEqual(self.files(), {})
+
+    def test_large_non_media_attachment_goes_to_raw_large(self):
+        class Big(io.RawIOBase):
+            def __init__(self):
+                self.left = core.LARGE + 1
+
+            def readable(self):
+                return True
+
+            def readinto(self, b):
+                n = min(len(b), self.left)
+                b[:n] = b"\0" * n
+                self.left -= n
+                return n
+
+        items = [doc(A, "Page", "[p](lantern-file:0)", attachments=[("huge.pdf", lambda: io.BufferedReader(Big()))])]
+        _, out, _ = self.run_import(items, "--dry-run")
+        self.assertIn("file       raw/large/test/files/", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
