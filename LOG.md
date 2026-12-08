@@ -48,3 +48,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - "Approve Gate 2", after the step 9 report: 114 tests pass with none skipped, the fake-data end-to-end run passed, both Neon code reviews resolved (docs/decisions.md).
 ## 2026-12-08 edit | tools/waymark.py updated to the unreleased v0.2 build (waymark 4048a82): isolated hand-offs; handoffs/GUIDE.md says to isolate every hand-off while vault/raw/ holds files
 - Adds `handoff new --isolate`, `handoff open`, `handoff land` and E304. The script still reports VERSION 0.1.0 until v0.2 is released, so `upgrade` will replace it then.
+## 2026-12-08 edit | tools/waymark.py upgraded to Waymark v0.2.0 (release of the isolate build plus fixes F1-F8)
+- New in Lantern's use: a failing vault lint is now error E208 (was warning W408), and closed shelf statuses no longer skip gates. check 0/0, 114 tests OK.

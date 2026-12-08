@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 LOG_KINDS = ("step", "gate", "handoff", "decision", "edit", "migrate")
 LOG_HEADING = re.compile(r"^## (\d{4}-\d{2}-\d{2}) (" + "|".join(LOG_KINDS) + r") \| (\S.*)$")
@@ -1148,7 +1148,6 @@ def check_shelf_status(ws) -> list:
             continue
         g = ws.guides[row.path][0]
         statuses = g.get("statuses") if isinstance(g.get("statuses"), list) else []
-        closed = set(g.get("closed") or [])
         gates = g.get("gates") if isinstance(g.get("gates"), dict) else {}
         for f, rec, problem in shelf_records(ws, row):
             rel = ws.rel(f)
@@ -1161,9 +1160,8 @@ def check_shelf_status(ws) -> list:
             for gated, who in gates.items():
                 if gated not in statuses:
                     continue  # E205
-                # A closed status reached without passing the gate (e.g. withdrawn) needs no approval.
-                past = status == gated or (pos > statuses.index(gated) and status not in closed)
-                if past and (norm_rel(rel), gated, who) not in given:
+                # Closed statuses get no exemption (F4): list one that skips a gate (e.g. withdrawn) before it.
+                if pos >= statuses.index(gated) and (norm_rel(rel), gated, who) not in given:
                     findings.append(error(rel, "E206", f"is '{status}' but no gate is logged for '{gated}'; "
                                           f"log '## <date> gate | {norm_rel(rel)} {gated} approved by {who}'"))
     return findings
@@ -1809,9 +1807,11 @@ def check_handoff(ws, h) -> list:
             findings.append(warning(h.rel, "W412", "open for more than 7 days with no RESULT.md"))
     private = [r.path for r in ws.agents.map if not r.delegate]
     named = path_list(h.brief.get("may_read")) + [norm_dir(p) for p in re.findall(r"`([^`\s]+/[^`\s]*)`", h.brief_body)]
+    isolated_brief = h.brief.get("isolate") == "true"
     for p in named:
         for priv in private:
-            if overlaps(p, priv):
+            # The snapshot of an isolated hand-off has no private paths, so granting their parent is safe (F7).
+            if (norm_dir(p).rstrip("/") + "/").startswith(priv) if isolated_brief else overlaps(p, priv):
                 findings.append(error(h.rel + "/BRIEF.md", "E303", f"'{p}' overlaps '{priv}', which the Map marks Delegate: no"))
     rec = isolation_record(h) if status == "open" else None
     if rec:
@@ -2090,6 +2090,8 @@ def _render_shelf_index(ws: Workspace, row: MapRow):
                     extra_set.add(clean)
 
     by_status = {s: [] for s in statuses}
+    closed = set(fields["closed"]) if isinstance(fields.get("closed"), list) else None
+    first_open = None  # first record in file order whose status isn't closed (F5)
     has_items = False
     for f in sorted(base.glob(_norm_rel_segment(pattern))):
         if not f.is_file():
@@ -2114,8 +2116,13 @@ def _render_shelf_index(ws: Workspace, row: MapRow):
         due_raw = rec.get("due")
         due = due_raw.strip() if isinstance(due_raw, str) and DATE.fullmatch(due_raw.strip()) else ""
         by_status[status].append((due, rel_in_area, title))
+        if closed is not None and first_open is None and status not in closed:
+            first_open = (rel_in_area, title)
 
     lines = [GENERATED_MARKER, "# Index"]
+    if first_open:
+        lines += ["", f"Next: [{first_open[1]}]({quote(first_open[0], safe='/')}) (first record in file order "
+                      "that isn't closed)"]
     for status in statuses:
         items = by_status[status]
         if not items:
@@ -2579,7 +2586,7 @@ def run_argv(ws, argv, timeout=300):
 
 
 def check_area_commands(ws) -> list:
-    """W408: an area's own check command exits non-zero (its last 20 output lines are shown)."""
+    """E208: an area's own check command exits non-zero (its last 20 output lines are shown)."""
     findings = []
     for row in ws.agents.map:
         if row.path not in ws.guides:
@@ -2592,7 +2599,7 @@ def check_area_commands(ws) -> list:
             code, out = run_argv(ws, argv)
             if code != 0:
                 tail = "".join("\n    " + line for line in out.strip().splitlines()[-20:])
-                findings.append(warning(guide, "W408", f"area check exited {code}{tail}"))
+                findings.append(error(guide, "E208", f"area check exited {code}{tail}"))
     return findings
 
 
@@ -2621,6 +2628,7 @@ MIGRATE_STAGE_RE = re.compile(r"^\d\d-[A-Za-z0-9][A-Za-z0-9_-]*$")
 MIGRATE_CODE_SUFFIXES = (".py", ".js", ".ts", ".rs", ".go", ".java")
 MIGRATE_PACKAGE_FILES = frozenset({"package.json", "pyproject.toml"})
 MIGRATE_POOL_INPUTS = frozenset({"raw", "inputs", "sources"})
+CHECKLIST_ITEM = re.compile(r"^\s*[-*] \[[ xX]\] ", re.M)
 MIGRATE_ENTRY_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md")
 
 
@@ -2672,7 +2680,15 @@ def _classify_migrate_folder(folder: Path) -> tuple[str, str]:
         if with_status * 2 >= len(md_files):
             return "shelf", f"{len(md_files)} .md files, {with_status} with status: frontmatter"
 
-    # Rule 5: fallback
+    # Rule 5: fallback; a markdown checklist hints at a shelf with one record per item (F1)
+    for p in md_files:
+        try:
+            items = len(CHECKLIST_ITEM.findall(read_text(p)))
+        except (OSError, UnicodeDecodeError):
+            continue
+        if items >= 3:
+            return "-", (f"unclear: decide; `{p.relative_to(folder).as_posix()}` has a {items}-item checklist, "
+                         "which could become a shelf with one record per item")
     return "-", "unclear: decide"
 
 
@@ -2701,6 +2717,9 @@ def _render_migration_plan(target: Path) -> str:
             continue  # built-in areas (handoffs/, tools/) never get a Map row (dogfood D8)
         form, reason = _classify_migrate_folder(d)
         rows.append((f"{d.name}/", form, reason.replace("|", "/")))
+        if form == "pool":  # inputs are usually the user's originals: propose keeping them from delegates (F1)
+            for sub in sorted(c.name for c in d.iterdir() if c.is_dir() and c.name.lower() in MIGRATE_POOL_INPUTS):
+                rows.append((f"{d.name}/{sub}/", "-", "pool inputs: readonly; Delegate no if they are private"))
 
     entry_lines = []
     for name in MIGRATE_ENTRY_FILES:
@@ -2722,7 +2741,10 @@ def _render_migration_plan(target: Path) -> str:
         today=today,
     )
     for path, form, reason in rows:
-        draft_agents = _append_map_row(draft_agents, f"| `{path}` | {form} | <what it holds> | yes |")
+        private = reason.startswith("pool inputs")
+        draft_agents = _append_map_row(draft_agents, f"| `{path}` | {form} | "
+                                       f"{'readonly: <what it holds>' if private else '<what it holds>'} | "
+                                       f"{'no' if private else 'yes'} |")
     if rows:  # dogfood D9: a draft with areas shouldn't still say "add the first area"
         draft_agents = draft_agents.replace(
             "- next: add the first area with `python tools/waymark.py new area <path> --form <form>`",
