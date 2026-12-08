@@ -42,3 +42,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review reviewed: 7 ACCEPT, 1 split (A6), fixes and tests committed (docs/decisions.md A1-A8)
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review-importers to neon (part B)
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-code-review-importers reviewed: 4 ACCEPT, 3 split (B-1, B-3, B-6), fixes and tests committed (docs/decisions.md)
+## 2026-12-08 step | Phase 3b step 8 NEON CODE REVIEW done: both parts resolved and logged; 114 tests pass, none skipped; end-to-end run re-passed on the final code (clone deleted)
+- Report given to the user for Gate 2; status stays `reviewing` until they approve.
