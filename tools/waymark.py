@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import io
 import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import tarfile
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -426,8 +429,8 @@ def _managed_guides(ws: Workspace) -> list:
 def check_e102(ws: Workspace) -> list[Finding]:
     findings = []
     for row in ws.agents.map:
-        if row.path == "":
-            continue
+        if row.path == "" or (is_isolated(ws) and not row.delegate):
+            continue  # an isolated snapshot leaves Delegate: no paths out on purpose
         target = ws.root / row.path.rstrip("/")
         if not target.exists():
             findings.append(error("AGENTS.md", "E102", f"Map path '{row.path}' does not exist"))
@@ -1639,6 +1642,11 @@ Start one with `python tools/waymark.py handoff new <slug> --to <agent>`, check 
 `python tools/waymark.py handoff verify <folder>`. While a hand-off is open, the lead commits nothing else.
 Raw run transcripts go in `<folder>/.runs/`, which git ignores.
 
+Isolated hand-offs (`handoff new <slug> --to <agent> --isolate`) run in a snapshot without the Map's
+`Delegate: no` paths: `handoff open <folder>` makes it, `handoff verify` checks it, `handoff land <folder>`
+copies the `may_write` files back. For agy, launch with the `--settings` file `open` prints; it denies reads
+of this checkout.
+
 ## Delegates
 For each agent you delegate to: how to launch it, and the quirks a brief should repeat.
 
@@ -1721,17 +1729,62 @@ def overlaps(a: str, b: str) -> bool:
     return a.startswith(b) or b.startswith(a)
 
 
-def changed_since_brief(ws, h) -> list:
-    """Files changed (committed, staged, unstaged or untracked) since the commit that added BRIEF.md."""
-    brief_rel = h.rel + "/BRIEF.md"
-    added = [x.strip() for x in git_lines(ws.root, "log", "--diff-filter=A", "--format=%H%x00", "--", brief_rel)
-             if x.strip()]
-    if not added:
-        return None  # brief never committed, or no git
-    since = added[-1]
-    changed = set(git_lines(ws.root, "diff", "--name-only", "-z", since))
-    changed |= set(git_lines(ws.root, "ls-files", "--others", "--exclude-standard", "-z"))
+def brief_commit(ws, h):
+    """The commit that added BRIEF.md, or None (never committed, or no git)."""
+    added = [x.strip() for x in git_lines(ws.root, "log", "--diff-filter=A", "--format=%H%x00", "--",
+                                          h.rel + "/BRIEF.md") if x.strip()]
+    return added[-1] if added else None
+
+
+def changes_since(root: Path, since: str) -> list:
+    """Files changed (committed, staged, unstaged or untracked) since a commit."""
+    changed = set(git_lines(root, "diff", "--name-only", "-z", since))
+    changed |= set(git_lines(root, "ls-files", "--others", "--exclude-standard", "-z"))
     return sorted(changed)
+
+
+def changed_since_brief(ws, h) -> list:
+    since = brief_commit(ws, h)
+    return None if since is None else changes_since(ws.root, since)
+
+
+# ---- isolated hand-offs (v0.2): a history-free snapshot without the Map's Delegate: no paths
+
+ISOLATED_MARKER = ".waymark-isolated"
+
+
+def is_isolated(ws) -> bool:
+    return (ws.root / ISOLATED_MARKER).is_file()
+
+
+def private_paths(ws) -> list:
+    return [r.path for r in ws.agents.map if not r.delegate]
+
+
+def isolation_record(h):
+    """The record `handoff open` wrote, or None."""
+    p = h.folder / ".runs" / "isolate.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def check_snapshot(ws, h, rec) -> list:
+    """E302 for snapshot changes outside may_write, E304 for a private path present in the snapshot."""
+    snap = Path(rec["snapshot"])
+    if not snap.is_dir():
+        return []  # removed after landing
+    findings, scopes = [], path_list(h.brief.get("may_write"))
+    for path in changes_since(snap, rec["snapshot_base"]):
+        if not allowed(path, scopes) and not path.startswith(h.rel + "/.runs/"):
+            findings.append(error(path, "E302", f"changed in the snapshot outside the may_write of {h.rel}"))
+    private = [p.lower() for p in private_paths(ws)]
+    for f in snap.rglob("*"):
+        rel = f.relative_to(snap).as_posix()
+        if rel.split("/")[0] != ".git" and any((rel + "/").lower().startswith(p) for p in private):
+            findings.append(error(rel, "E304", f"in the snapshot of {h.rel}, but the Map marks it Delegate: no"))
+    return findings
 
 
 def check_handoff(ws, h) -> list:
@@ -1760,7 +1813,10 @@ def check_handoff(ws, h) -> list:
         for priv in private:
             if overlaps(p, priv):
                 findings.append(error(h.rel + "/BRIEF.md", "E303", f"'{p}' overlaps '{priv}', which the Map marks Delegate: no"))
-    if status == "open":
+    rec = isolation_record(h) if status == "open" else None
+    if rec:
+        findings.extend(check_snapshot(ws, h, rec))
+    elif status == "open":
         changed = changed_since_brief(ws, h)
         if changed is None:
             findings.append(warning(h.rel, "W414", "write scope not verified: BRIEF.md is not committed, or there is no git"))
@@ -1782,7 +1838,7 @@ def check_handoffs(ws) -> list:
 CHECKS.append(check_handoffs)
 
 
-def handoff_new(root: Path, slug: str, agent: str, sender: str) -> int:
+def handoff_new(root: Path, slug: str, agent: str, sender: str, isolate: bool = False) -> int:
     import datetime
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
         print(f"waymark: slug must be lowercase kebab-case: {slug}", file=sys.stderr)
@@ -1806,25 +1862,37 @@ def handoff_new(root: Path, slug: str, agent: str, sender: str) -> int:
     rel = folder.relative_to(root).as_posix()
     (folder / "BRIEF.md").write_text(BRIEF_TEMPLATE.format(
         sender=sender, agent=agent, base=head[0].strip() if head else "none", folder=rel,
-        title=slug.replace("-", " ").capitalize()), encoding="utf-8", newline="\n")
+        title=slug.replace("-", " ").capitalize()).replace(
+            "status: open\n", "status: open\nisolate: true\n" if isolate else "status: open\n"),
+        encoding="utf-8", newline="\n")
     created.append(folder / "BRIEF.md")
     for p in created:
         print(p.relative_to(root).as_posix())
-    print(f"\nNext: fill in the brief, set Now's waiting to `{rel}/`, run check, and commit before starting {agent}.")
+    then = f", then `handoff open {folder.name}`" if isolate else ""
+    print(f"\nNext: fill in the brief, set Now's waiting to `{rel}/`, run check, and commit{then} before starting {agent}.")
     return 0
+
+
+def find_handoff(ws, name: str):
+    target = [h for h in handoffs(ws) if h.folder.name == Path(name).name or h.folder.name.endswith("-" + Path(name).name)]  # M5: slug alone works
+    if not target:
+        print(f"waymark: no hand-off named {name} under handoffs/", file=sys.stderr)
+    return target[0] if target else None
 
 
 def handoff_verify(root: Path, name: str) -> int:
     ws = Workspace(root)
     if ws.agents is None:
         return report(ws, ws.findings)
-    target = [h for h in handoffs(ws) if h.folder.name == Path(name).name or h.folder.name.endswith("-" + Path(name).name)]  # M5: slug alone works
-    if not target:
-        print(f"waymark: no hand-off named {name} under handoffs/", file=sys.stderr)
+    h = find_handoff(ws, name)
+    if h is None:
         return 2
-    h = target[0]
     findings = check_handoff(ws, h)
-    changed = changed_since_brief(ws, h) or []
+    rec = isolation_record(h)
+    if rec and Path(rec["snapshot"]).is_dir():
+        changed = changes_since(Path(rec["snapshot"]), rec["snapshot_base"])
+    else:
+        changed = changed_since_brief(ws, h) or []
     for f in findings:
         print(f.line())
     errors = sum(f.level == "error" for f in findings)
@@ -1834,6 +1902,117 @@ def handoff_verify(root: Path, name: str) -> int:
         for p in changed:
             print(f"  {p}")
     return 1 if errors else 0
+
+
+def _refuse(msg: str) -> int:
+    print(f"waymark: {msg}", file=sys.stderr)
+    return 2
+
+
+def _git(root: Path, *args, **kw):
+    return subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args],
+                          capture_output=True, check=True, **kw).stdout
+
+
+def handoff_open(root: Path, name: str, diff_base: str = None) -> int:
+    """Make the snapshot an isolated hand-off runs in: the brief's commit, minus every Delegate: no path,
+    as a new one-commit repo beside the workspace, so no private blob or file name reaches it."""
+    ws = Workspace(root)
+    if ws.agents is None:
+        return report(ws, ws.findings)
+    h = find_handoff(ws, name)
+    if h is None:
+        return 2
+    if h.brief.get("isolate") != "true":
+        return _refuse(f"{h.rel}/BRIEF.md does not set 'isolate: true'")
+    if h.brief.get("status") != "open":
+        return _refuse(f"{h.rel} is not open")
+    commit = brief_commit(ws, h)
+    if commit is None:
+        return _refuse(f"commit {h.rel}/BRIEF.md first")
+    if git_lines(root, "status", "--porcelain=v1", "-z"):
+        return _refuse("the working tree has uncommitted changes; commit them first")
+    private = private_paths(ws)
+    if "" in private:
+        return _refuse("the Map marks the whole workspace Delegate: no")
+    if isolation_record(h):
+        return _refuse(f"{h.rel} is already open; see {h.rel}/.runs/isolate.json")
+    snap = root.parent / ".waymark-isolated" / f"{root.name}-{h.folder.name}"
+    if snap.exists():
+        return _refuse(f"already exists: {snap}")
+    excludes = [f":(exclude,icase){p.rstrip('/')}" for p in private]
+    try:
+        tar = _git(root, "archive", "--format=tar", commit, "--", ".", *excludes)
+        diff = _git(root, "diff", f"{diff_base}..{commit}", "--", ".", *excludes) if diff_base else None
+    except (OSError, subprocess.CalledProcessError) as e:
+        return _refuse(f"git failed: {getattr(e, 'stderr', b'').decode('utf-8', 'replace').strip() or e}")
+    snap.mkdir(parents=True)
+    with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+        t.extractall(snap, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+    if diff is not None:
+        (snap / h.rel / "base.diff").write_bytes(diff)
+    (snap / ISOLATED_MARKER).write_text(f"snapshot of {commit} for {h.rel}\n", encoding="utf-8", newline="\n")
+    ident = ["-c", "user.name=waymark", "-c", "user.email=waymark@localhost", "-c", "commit.gpgsign=false"]
+    _git(snap, "init", "-q")
+    _git(snap, "add", "-A")
+    _git(snap, *ident, "commit", "-q", "-m", f"waymark snapshot of {commit[:12]} for {h.rel}")
+    base = _git(snap, "rev-parse", "HEAD").decode().strip()
+    runs = h.folder / ".runs"
+    runs.mkdir(exist_ok=True)
+    rec = {"snapshot": str(snap), "brief_commit": commit, "snapshot_base": base, "diff_base": diff_base}
+    (runs / "isolate.json").write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8", newline="\n")
+    settings = runs / "agy-settings.json"
+    settings.write_text(json.dumps({"permissions": {"deny": [f"read_file({root.as_posix()})"]}}) + "\n",
+                        encoding="utf-8", newline="\n")
+    print(f"Snapshot: {snap}")
+    print(f"  one commit of {commit[:12]}, without: {', '.join(private) or 'nothing (no Delegate: no rows)'}")
+    if diff is not None:
+        print(f"  with {h.rel}/base.diff ({diff_base}..{commit[:12]})")
+    print("Start the delegate with its working folder set to the snapshot.")
+    print(f'For agy, also pass --settings "{settings}" (denies reads of this checkout; needs --sandbox for terminal reads).')
+    print(f"Then: handoff verify {h.folder.name}, and handoff land {h.folder.name}.")
+    return 0
+
+
+def _force_remove(func, path, _exc):
+    os.chmod(path, stat.S_IWRITE)  # git marks its object files read-only on Windows
+    func(path)
+
+
+def handoff_land(root: Path, name: str, remove: bool = False) -> int:
+    """Copy the snapshot's changed files that are inside may_write back into this checkout."""
+    ws = Workspace(root)
+    if ws.agents is None:
+        return report(ws, ws.findings)
+    h = find_handoff(ws, name)
+    if h is None:
+        return 2
+    rec = isolation_record(h)
+    if not rec:
+        return _refuse(f"{h.rel} was not opened with 'handoff open'")
+    snap = Path(rec["snapshot"])
+    if not snap.is_dir():
+        return _refuse(f"snapshot not found: {snap}")
+    scopes, landed, left = path_list(h.brief.get("may_write")), [], []
+    for path in changes_since(snap, rec["snapshot_base"]):
+        src = snap / path
+        if allowed(path, scopes) and src.is_file():
+            dst = root / path
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            landed.append(path)
+        elif not path.startswith(h.rel + "/.runs/"):
+            left.append((path, "outside may_write" if not allowed(path, scopes) else "deleted in the snapshot"))
+    print(f"Landed {len(landed)} files from {snap}:")
+    for p in landed:
+        print(f"  {p}")
+    for p, why in left:
+        print(f"  not landed: {p} ({why})")
+    if remove:
+        shutil.rmtree(snap, **({"onexc": _force_remove} if sys.version_info >= (3, 12) else {"onerror": _force_remove}))
+        print("Snapshot removed.")
+    print("Review the landed files, then commit them.")
+    return 0
 
 
 # ---- fixes, upgrade, hook (N1)
@@ -2382,8 +2561,8 @@ LAUNCHER = re.compile(r"`([^`]*GUIDE\.md)`,?\s+section\s+`#*\s*([^`]+)`")
 def area_argv(ws, row, key):
     """(argv, problem) for a guide's command key; (None, None) when the key is absent."""
     value = ws.guides.get(row.path, ({}, ""))[0].get(key)
-    if value is None:
-        return None, None
+    if value is None or (is_isolated(ws) and any(p.startswith(row.path) for p in private_paths(ws))):
+        return None, None  # in a snapshot, an area holding private paths can't run its own commands
     if isinstance(value, list) and value and all(isinstance(a, str) and a for a in value):
         return [sys.executable if a == "{python}" else a for a in value], None
     return None, f"'{key}' must be a JSON list of strings, e.g. [\"{{python}}\", \"tools/lint.py\"]"
@@ -2656,7 +2835,16 @@ def main(argv=None) -> int:
     h_new.add_argument("slug")
     h_new.add_argument("--to", required=True, help="the delegate, e.g. neon")
     h_new.add_argument("--from", dest="sender", default="lead")
+    h_new.add_argument("--isolate", action="store_true", help="run it in a snapshot without the Delegate: no paths")
     h_new.add_argument("--workspace", default=".")
+    h_open = hsub.add_parser("open", help="make the snapshot an isolated hand-off runs in")
+    h_open.add_argument("name", help="the hand-off folder name")
+    h_open.add_argument("--diff-base", default=None, help="also write base.diff from this revision to the brief's commit")
+    h_open.add_argument("--workspace", default=".")
+    h_land = hsub.add_parser("land", help="copy an isolated hand-off's may_write files back into this checkout")
+    h_land.add_argument("name", help="the hand-off folder name")
+    h_land.add_argument("--remove", action="store_true", help="delete the snapshot afterwards")
+    h_land.add_argument("--workspace", default=".")
     h_ver = hsub.add_parser("verify", help="check one hand-off: result shape, write scope, private paths")
     h_ver.add_argument("name", help="the hand-off folder name")
     h_ver.add_argument("--workspace", default=".")
@@ -2677,9 +2865,13 @@ def main(argv=None) -> int:
         ws, findings = run_checks(root)
         return report(ws, findings, out=sys.stdout)
     if args.command == "handoff" and args.action == "new":
-        return handoff_new(root, args.slug, args.to, args.sender)
+        return handoff_new(root, args.slug, args.to, args.sender, args.isolate)
     if args.command == "handoff" and args.action == "verify":
         return handoff_verify(root, args.name)
+    if args.command == "handoff" and args.action == "open":
+        return handoff_open(root, args.name, args.diff_base)
+    if args.command == "handoff" and args.action == "land":
+        return handoff_land(root, args.name, args.remove)
     return 2
 
 

@@ -15,8 +15,12 @@ Folders dated up to 2026-12-07 were moved here from the old git-ignored `.handof
 migration. Their briefs are reconstructed, and the delegate's output keeps its original file name.
 
 Privacy: a brief never names `vault/raw/` (the Map marks it Delegate: no; `check` reports E303).
-Until `handoff new --isolate` exists, launch a delegate only while `vault/raw/` holds no files, or
-from a copy of the repo without them.
+While `vault/raw/` holds files, isolate every hand-off:
+1. `python tools/waymark.py handoff new <slug> --to neon --isolate`, fill in the brief, commit.
+2. `python tools/waymark.py handoff open <folder>` (add `--diff-base <rev>` for a code review). It prints
+   a snapshot folder without `vault/raw/` and a `--settings` file that denies reads of this checkout.
+3. Launch Neon from the snapshot folder, with `--settings "<that file>"` added to the line below.
+4. `handoff verify <folder>`, then `handoff land <folder> --remove`, which copies back only `may_write`.
 
 ## Delegates
 For each agent you delegate to: how to launch it, and the quirks a brief should repeat.

@@ -46,3 +46,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Report given to the user for Gate 2; status stays `reviewing` until they approve.
 ## 2026-12-08 gate | docs/plans/phase-3b done approved by user
 - "Approve Gate 2", after the step 9 report: 114 tests pass with none skipped, the fake-data end-to-end run passed, both Neon code reviews resolved (docs/decisions.md).
+## 2026-12-08 edit | tools/waymark.py updated to the unreleased v0.2 build (waymark 4048a82): isolated hand-offs; handoffs/GUIDE.md says to isolate every hand-off while vault/raw/ holds files
+- Adds `handoff new --isolate`, `handoff open`, `handoff land` and E304. The script still reports VERSION 0.1.0 until v0.2 is released, so `upgrade` will replace it then.
