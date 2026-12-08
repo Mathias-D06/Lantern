@@ -27,14 +27,19 @@ Lantern/
 ├── handoffs/               # delegate briefs, results and reviews
 ├── tools/
 │   ├── hooks/pre-commit    # keeps vault/raw/ files permanent; lints wiki commits
+│   ├── extract.py          # PDF, image, audio and video text into vault/extracted/
 │   ├── import_claude.py    # imports a Claude.ai export into vault/raw/claude/
+│   ├── import_gemini.py    # imports Google Takeout's Gemini activity into vault/raw/gemini/
+│   ├── import_notion.py    # imports a Notion export into vault/raw/notion/
+│   ├── importer_core.py    # what every importer shares
 │   ├── install-hooks.sh    # points git at tools/hooks/
 │   ├── lint_wiki.py        # mechanical wiki checks from vault/GUIDE.md
-│   ├── tests/              # run: python -m unittest discover tools/tests
+│   ├── tests/              # run: python -m unittest discover tools/tests; fixtures/ and e2e.py
 │   └── waymark.py          # Waymark checker: python tools/waymark.py check
 └── vault/
     ├── GUIDE.md            # vault rules and the ingest, edit, query and lint procedures
     ├── raw/                # your original material; read-only for the AI
+    ├── extracted/          # text of raw PDFs, images, audio and video; written by tools/extract.py
     ├── wiki/               # AI-maintained pages
     │   ├── index.md        # catalogue of every page
     │   ├── log.md          # append-only log of ingests and edits
@@ -43,13 +48,30 @@ Lantern/
     └── graph/              # reserved for the viewer
 ```
 
-## Importing Claude conversations
+## Adding each type of material
+
+Every import and every extraction of real material starts with `--dry-run`. Read the report, and run it for real only if it looks right. Nothing is uploaded: extraction runs on this PC.
+
+| Material | Put it in | Then |
+|---|---|---|
+| Notes, text files | `vault/raw/` | `/ingest` |
+| PDF | `vault/raw/` (over 50 MB: `vault/raw/large/`) | extract, then `/ingest` |
+| Image (`png jpg jpeg webp tif tiff bmp`) | `vault/raw/` | extract, then `/ingest` |
+| Audio (`mp3 m4a wav ogg opus flac`) or video (`mp4 mov mkv webm`) | `vault/raw/` (git-ignored: back these up yourself, e.g. OneDrive) | extract, then `/ingest` |
+| Claude.ai export | the zip, anywhere | `python tools/import_claude.py <zip> --dry-run` |
+| Notion export ("Markdown & CSV", with subpages) | the zip, anywhere | `python tools/import_notion.py <zip> --dry-run` |
+| Gemini (Google Takeout: My Activity → Gemini Apps, **JSON** format) | the Takeout folder or zip, anywhere | `python tools/import_gemini.py <folder> --dry-run` |
+
+Extract text from new PDFs, images, audio and video:
 
 ```bash
-python tools/import_claude.py path/to/claude-export.zip --dry-run
+python tools/extract.py --dry-run
+python tools/extract.py --written extracted.txt
 ```
 
-Check the report, then run it again without `--dry-run`. Re-runs only add files for new messages.
+The extracted text goes to `vault/extracted/`, beside your untouched originals. Wiki pages cite the original file with a page (`#page=4`) or a time in seconds (`#t=83`). Transcription uses whisper.cpp; `LANTERN_WHISPER` and `LANTERN_WHISPER_MODEL` choose the program and the model, which default to `%LOCALAPPDATA%\Lantern\`. The tools it needs: FFmpeg, Tesseract, Poppler and whisper.cpp (`docs/plans/phase-3b.md`, Machine and tools).
+
+To re-check everything on fake data in a throwaway clone: `python tools/tests/e2e.py setup <dir>`, ingest one file of each type there, then `python tools/tests/e2e.py check <dir>` and `clean <dir>`.
 
 ## Building the wiki
 
