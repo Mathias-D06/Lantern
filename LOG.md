@@ -21,3 +21,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Moved into files: the `/ingest` and `/lint` skill steps → `vault/GUIDE.md` Procedures; each `docs/roadmap.md` entry → its `docs/plans/phase-N.md` record (`## Roadmap entry`); the `neon` skill's steps → `handoffs/GUIDE.md` Delegates; `.handoff/*.md` → `handoffs/<date>-<slug>/`.
 - New: `AGENTS.md` (entry: purpose, Now, Map, Rules), `LOG.md`, `docs/plans/phase-{4,5,6}.md`, `handoffs/GUIDE.md`, `tools/waymark.py` (v0.1.0). `docs/roadmap.md` is now generated.
 - Skills `ingest`, `lint`, `lantern-next`, `neon` are now one-line launchers into the GUIDEs.
+## 2026-12-08 edit | Now names the Phase 3b section for verdicts R1 and D1 (unclear in the fresh-session read test)
