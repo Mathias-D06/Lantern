@@ -181,3 +181,11 @@ You approved the plan ("Approve, yes to both").
 
 - **R1 and D1, second part: yes.** A `source-summary` may cite a PDF, audio or video file without a locator, for claims about the whole file. Content pages always need locators. **Changes your Q4 answer** (J4: locators required).
 - **Where the rule changes go: yes.** The plan predates the Waymark migration. Its "AGENTS.md changes" now go into `vault/GUIDE.md`. "`docs/roadmap.md` updated" in Done means is the record's `status: done`, because `roadmap.md` is generated.
+
+## 2026-12-08 — Neon's Phase 3b builds
+
+Neon built three parts of Phase 3b against the importer core and fixtures (J12). Claude reviewed each diff, ran the full test suite and checked the output by hand.
+
+| # | Part | Verdict | Reason |
+|---|---|---|---|
+| B1 | Notion importer (`tools/import_notion.py`, 8 tests), round 1 | ACCEPT | Matches J8: one snapshot per page, row page and database (`_all.csv` preferred), `notion_path`, links to `lantern:` placeholders, attachments streamed lazily from nested zips, unknown shapes refused before writing. All 82 tests pass here; its hook-test failures were only Neon's sandbox. Files in the export that no page links to are dropped without a report line; acceptable, since Notion links every attachment it exports. |
