@@ -1,5 +1,6 @@
 """Tests for tools/lint_wiki.py. Run: python -m unittest discover tools/tests"""
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -340,6 +341,101 @@ class LintTest(unittest.TestCase):
         files["wiki/overview.md"] = "# Overview\n\nNo frontmatter, never in the index, links [[naps]].\n"
         code, errors, _, _ = self.run_lint(files)
         self.assertEqual((code, errors), (0, []))
+
+
+# Phase 3b: page and timestamp citations (docs/plans/phase-3b.md, Citations and Lint).
+PDF, AUDIO, IMAGE = "raw/docs/report.pdf", "raw/audio/memo.m4a", "raw/img/sign.png"
+DATA = {PDF: "%PDF fake", AUDIO: "fake audio", IMAGE: "fake png"}
+
+
+def extracted(raw, body, **fields):
+    header = {"source": raw, "sha256": hashlib.sha256(DATA[raw].encode()).hexdigest(), **fields}
+    return "---\n" + "".join(f"{k}: {json.dumps(v)}\n" for k, v in header.items()) + "---\n\n" + body
+
+
+def media_vault():
+    """A PDF, a recording and an image, each extracted, summarised and cited correctly: no errors, no warnings."""
+    files = clean_vault()
+    files.update({
+        PDF: DATA[PDF], AUDIO: DATA[AUDIO], IMAGE: DATA[IMAGE],
+        "extracted/docs/report.pdf.md": extracted(PDF, "## Page 1\n\na\n", pages=3),
+        "extracted/audio/memo.m4a.md": extracted(AUDIO, "[00:00:00] hello\n[00:01:23] later\n", duration=100.0),
+        "extracted/img/sign.png.md": extracted(IMAGE, "## Text\n\nOPEN\n"),
+        "wiki/lamps.md": page("topic", [PDF, AUDIO, IMAGE],
+            "Page two.[^1] Spoken.[^2] Signed.[^3] See [[naps]].\n\n"
+            f"[^1]: [p](../{PDF}#page=2)\n[^2]: [t](../{AUDIO}#t=83)\n[^3]: [i](../{IMAGE})"),
+        "wiki/src-report.md": page("source-summary", [PDF], f"A report.[^1]\n\n## Fed into\n\n- [[lamps]]\n\n[^1]: [r](../{PDF})"),
+        "wiki/src-memo.md": page("source-summary", [AUDIO], f"A memo.[^1]\n\n## Fed into\n\n- [[lamps]]\n\n[^1]: [m](../{AUDIO})"),
+        "wiki/src-sign-png.md": page("source-summary", [IMAGE], f"A sign.[^1]\n\n## Fed into\n\n- [[lamps]]\n\n[^1]: [s](../{IMAGE})"),
+    })
+    files["wiki/naps.md"] = files["wiki/naps.md"].replace("Part of", "Lit by [[lamps]]. Part of")
+    files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "lamps", "src-report", "src-memo", "src-sign-png")
+    return files
+
+
+class MediaLintTest(unittest.TestCase):
+    setUp, write, run_lint, assertError = LintTest.setUp, LintTest.write, LintTest.run_lint, LintTest.assertError
+
+    def lamps(self, *footnotes, sources=(PDF, AUDIO, IMAGE)):
+        refs = " ".join(f"x.[^{i}]" for i in range(1, len(footnotes) + 1))
+        defs = "\n".join(f"[^{i}]: [x](../{f})" for i, f in enumerate(footnotes, 1))
+        return page("topic", list(sources), f"{refs} See [[naps]].\n\n{defs}")
+
+    def test_media_vault_is_clean(self):
+        code, errors, warnings, _ = self.run_lint(media_vault())
+        self.assertEqual((code, errors, warnings), (0, [], []))
+
+    def test_locator_errors(self):
+        files = media_vault()
+        files["raw/notes/plain.md"] = "plain\n"
+        files["wiki/lamps.md"] = self.lamps(PDF, AUDIO, f"{PDF}#page=4", f"{AUDIO}#t=200", f"{PDF}#t=3",
+                                            f"{IMAGE}#page=1", "raw/notes/plain.md#page=1", f"{AUDIO}#t=x",
+                                            sources=(PDF, AUDIO, IMAGE, "raw/notes/plain.md"))
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "lamps.md", "locator", f"[^1] cites {PDF} without #page=")
+        self.assertError(errors, "lamps.md", "locator", f"[^2] cites {AUDIO} without #t=")
+        self.assertError(errors, "lamps.md", "locator", "[^3] page 4 doesn't exist")
+        self.assertError(errors, "lamps.md", "locator", "[^4] #t=200 is outside")
+        self.assertError(errors, "lamps.md", "locator", "[^5] locator must be #page=N")
+        self.assertError(errors, "lamps.md", "locator", "[^6] a locator on a file without pages or times")
+        self.assertError(errors, "lamps.md", "locator", "[^7] a locator on a file without pages or times")
+        self.assertError(errors, "lamps.md", "locator", "[^8] locator must be #t=S")
+        self.assertFalse([e for e in errors if "sources:" in e], errors)  # fragments don't count as different files
+
+    def test_off_segment_time_is_only_a_warning(self):
+        files = media_vault()
+        files["wiki/lamps.md"] = self.lamps(f"{PDF}#page=1", f"{AUDIO}#t=84.5", IMAGE)
+        code, errors, warnings, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+        self.assertTrue(any("#t=84.5 doesn't start a transcript segment" in w for w in warnings), warnings)
+
+    def test_missing_extraction_and_changed_hash(self):
+        files = media_vault()
+        del files["extracted/img/sign.png.md"]
+        files["raw/docs/new.pdf"] = "%PDF new"
+        files["extracted/audio/memo.m4a.md"] = extracted(AUDIO, "[00:01:23] later\n", duration=100.0).replace(
+            hashlib.sha256(DATA[AUDIO].encode()).hexdigest(), "0" * 64)
+        _, errors, warnings, _ = self.run_lint(files)
+        self.assertError(errors, "lamps.md", "locator", f"{IMAGE} has no extracted file")
+        self.assertTrue(any(f" {IMAGE}: extracted: no extracted text" in w for w in warnings), warnings)
+        self.assertTrue(any(" raw/docs/new.pdf: extracted: no extracted text" in w for w in warnings), warnings)
+        self.assertTrue(any(f" {AUDIO}: extracted: changed since it was extracted" in w for w in warnings), warnings)
+
+    def test_git_ignored_recording_missing_from_disk_is_a_warning(self):
+        files = media_vault()
+        del files[AUDIO]
+        code, errors, warnings, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+        self.assertTrue(any(f"cites {AUDIO}, which is git-ignored and missing from disk" in w for w in warnings), warnings)
+        files = media_vault()
+        del files[PDF]  # a PDF is committed, so missing means broken
+        self.vault = self.vault.with_name("vault2")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "lamps.md", "sources", "missing raw file")
+
+    def test_summary_name_with_extension(self):
+        self.assertEqual(lw.summary_names("raw/docs/x.pdf"),
+                         {"src-x", "src-docs-x", "src-x-pdf", "src-docs-x-pdf"})
 
 
 if __name__ == "__main__":

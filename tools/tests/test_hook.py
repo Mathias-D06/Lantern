@@ -21,6 +21,7 @@ class HookTest(unittest.TestCase):
         (self.repo / "tools" / "hooks").mkdir(parents=True)
         shutil.copy(TOOLS / "hooks" / "pre-commit", self.repo / "tools" / "hooks" / "pre-commit")
         shutil.copy(TOOLS / "lint_wiki.py", self.repo / "tools" / "lint_wiki.py")
+        shutil.copy(TOOLS / "importer_core.py", self.repo / "tools" / "importer_core.py")
         self.git("init", "-q")
         self.git("config", "core.hooksPath", "tools/hooks")
         self.git("config", "core.autocrlf", "false")
@@ -88,6 +89,31 @@ class HookTest(unittest.TestCase):
         self.assertIn("raw/notes/fresh.md", self.last)
         self.git("add", "vault/raw/notes/fresh.md")
         self.assertTrue(self.commit("with the raw file"), self.last)
+
+    def test_file_over_50_mb_is_refused_anywhere(self):
+        big = self.repo / "vault" / "raw" / "scan.pdf"
+        with open(big, "wb") as f:
+            f.truncate(50 * 1024 * 1024 + 1)
+        self.git("add", "vault/raw/scan.pdf")
+        self.assertFalse(self.commit("too big"))
+        self.assertIn("over 50 MB", self.last)
+        self.git("restore", "--staged", "vault/raw/scan.pdf")
+        with open(big, "wb") as f:
+            f.truncate(50 * 1024 * 1024)
+        self.git("add", "vault/raw/scan.pdf")
+        self.assertTrue(self.commit("exactly 50 MB"), self.last)
+
+    def test_wiki_citing_media_with_untracked_extracted_file_is_refused(self):
+        from test_lint_wiki import AUDIO, media_vault
+        files = media_vault()
+        (self.repo / ".gitignore").write_text("vault/raw/**/*.m4a\n", encoding="utf-8")
+        self.write(files)
+        self.git("add", ".gitignore", "vault/raw", "vault/wiki", "vault/extracted/docs", "vault/extracted/img")
+        self.assertFalse(self.commit("forgot the transcript"))
+        self.assertIn("vault/extracted/audio/memo.m4a.md", self.last)
+        self.assertNotIn(f"vault/{AUDIO}", self.last)  # the ignored original is never expected in git
+        self.git("add", "vault/extracted/audio")
+        self.assertTrue(self.commit("with the transcript"), self.last)
 
     def test_commit_outside_wiki_skips_lint(self):
         self.append("wiki/log.md", "- [[ghost]]\n")  # broken but not staged

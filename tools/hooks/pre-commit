@@ -8,7 +8,19 @@ if [ -n "$changed" ]; then
   exit 1
 fi
 
-# 2. A commit that touches vault/wiki/ must pass lint (docs/plans/phase-3.md); other commits skip it.
+# 2. No staged file over 50 MB (docs/plans/phase-3b.md), measured on the staged blob, not the working copy.
+big=$(git -c core.quotePath=false diff --cached --no-renames --name-only --diff-filter=AMT | while IFS= read -r f; do
+  size=$(git cat-file -s ":$f" 2>/dev/null) || continue
+  [ "$size" -gt 52428800 ] && printf '  %s (%s bytes)\n' "$f" "$size"
+done)
+if [ -n "$big" ]; then
+  echo "pre-commit: files over 50 MB can't be committed:" >&2
+  printf '%s\n' "$big" >&2
+  echo "Large originals belong in vault/raw/large/ (git-ignored). Unstage with: git restore --staged <path>" >&2
+  exit 1
+fi
+
+# 3. A commit that touches vault/wiki/ must pass lint (docs/plans/phase-3.md); other commits skip it.
 git diff --cached --quiet -- vault/wiki/ && exit 0
 # Lint reads the working tree, so it only checks what is being committed when nothing in the wiki is left out.
 if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-standard -- vault/wiki/)" ]; then
@@ -17,11 +29,16 @@ if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-
 fi
 # Raw files the wiki cites must be in this commit too, or the commit would cite files the repo doesn't have.
 # shortcut: paths git still quotes (with " or \ in the name) aren't matched; fine for normal file names.
-missing=$(git -c core.quotePath=false ls-files --others --exclude-standard -- vault/raw/ | while IFS= read -r f; do
-  grep -rqF -- "\"${f#vault/}\"" vault/wiki/ && printf '  %s\n' "$f"
+# A cited media file's extracted text counts too: for git-ignored audio and video it's the only committed copy.
+missing=$(git -c core.quotePath=false ls-files --others --exclude-standard -- vault/raw/ vault/extracted/ | while IFS= read -r f; do
+  case "$f" in
+    vault/extracted/*.md) cited="raw/${f#vault/extracted/}"; cited="${cited%.md}" ;;
+    *) cited="${f#vault/}" ;;
+  esac
+  grep -rqF -- "\"$cited\"" vault/wiki/ && printf '  %s\n' "$f"
 done)
 if [ -n "$missing" ]; then
-  echo "pre-commit: the wiki cites raw files that aren't in this commit:" >&2
+  echo "pre-commit: the wiki cites raw or extracted files that aren't in this commit:" >&2
   printf '%s\n' "$missing" >&2
   echo "Stage them with git add." >&2
   exit 1

@@ -6,6 +6,7 @@ Errors fail (exit 1); warnings only report. Checks and decisions: docs/plans/pha
 Usage: python tools/lint_wiki.py [--vault DIR] [--uningested]
 """
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -14,7 +15,10 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import unquote
 
+from importer_core import AUDIO_TYPES, IMAGE_TYPES, PDF_TYPES, VIDEO_TYPES, read_header
+
 REPO = Path(__file__).resolve().parent.parent
+SEGMENT = re.compile(r"^\[(\d{2,}):(\d{2}):(\d{2})\] ", re.M)
 SPECIAL = {"index", "log", "overview"}
 TYPES = {"topic", "project", "person", "decision", "source-summary"}
 FIELDS = ("type", "created", "updated", "sources", "group")
@@ -112,15 +116,81 @@ def visible_files(vault, folder):
 
 
 def summary_names(raw_path):
-    """The two names vault/GUIDE.md allows for a raw file's summary (stem form, path form); empty if raw_path names no file."""
+    """The names vault/GUIDE.md allows for a raw file's summary; empty if raw_path names no file."""
     try:
         under_raw = Path(raw_path).relative_to("raw")
         if under_raw.name in ("", ".", ".."):
             return set()
-        under_raw = under_raw.with_suffix("")
     except ValueError:
         return set()
-    return {"src-" + slugify(under_raw.name), "src-" + slugify(under_raw.as_posix())}
+    # Stem form, path form, and the same two with the extension for x.pdf beside x.md.
+    stem = under_raw.with_suffix("")
+    return {"src-" + slugify(p) for p in (stem.name, stem.as_posix(), under_raw.name, under_raw.as_posix())}
+
+
+def kind_of(raw_path):
+    ext = Path(raw_path).suffix.lower().lstrip(".")
+    if ext in PDF_TYPES:
+        return "pdf"
+    if ext in IMAGE_TYPES:
+        return "image"
+    return "timed" if ext in AUDIO_TYPES | VIDEO_TYPES else None
+
+
+def git_ignored(raw_path):
+    """Audio, video and raw/large/ stay out of git (.gitignore), so other clones don't have them."""
+    return kind_of(raw_path) == "timed" or raw_path.startswith("raw/large/")
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def read_extracted(vault, raw_path):
+    """{header, starts} from vault/extracted/<path>.md, or None. starts: the transcript's segment seconds."""
+    path = vault / "extracted" / f"{raw_path[len('raw/'):]}.md"
+    if not path.is_file():
+        return None
+    header = read_header(path) or {}
+    starts = {int(h) * 3600 + int(m) * 60 + int(s) for h, m, s in SEGMENT.findall(path.read_text(encoding="utf-8"))}
+    return {"header": header, "starts": starts}
+
+
+def locator_problems(raw_path, fragment, extracted, summary):
+    """[(level, detail)] for one citation's #page=N or #t=S."""
+    kind = kind_of(raw_path)
+    if kind in (None, "image"):
+        if fragment:
+            return [("error", f"a locator on a file without pages or times: #{fragment}")]
+        if kind is None:
+            return []
+    if extracted is None:
+        return [("error", f"{raw_path} has no extracted file; run python tools/extract.py")]
+    if kind == "image":
+        return []
+    want, number = ("page", r"\d+") if kind == "pdf" else ("t", r"\d+(?:\.\d+)?")
+    if not fragment:
+        # Gate 1 (2026-12-08): a summary may cite the whole file; content pages always point at a page or time.
+        return [] if summary else [("error", f"cites {raw_path} without #{want}=…")]
+    m = re.fullmatch(rf"{want}=({number})", fragment)
+    if not m:
+        return [("error", f"locator must be #{want}={'N' if kind == 'pdf' else 'S'}: #{fragment}")]
+    header = extracted["header"]
+    if kind == "pdf":
+        pages = header.get("pages")
+        if not isinstance(pages, int) or not 1 <= int(m[1]) <= pages:
+            return [("error", f"page {m[1]} doesn't exist in {raw_path} ({pages} pages)")]
+        return []
+    seconds, duration = float(m[1]), header.get("duration")
+    if not isinstance(duration, (int, float)) or seconds > duration:
+        return [("error", f"#t={m[1]} is outside {raw_path} ({duration} s)")]
+    if int(seconds) not in extracted["starts"]:
+        return [("warning", f"#t={m[1]} doesn't start a transcript segment of {raw_path}")]
+    return []
 
 
 def lint(vault):
@@ -167,22 +237,30 @@ def lint(vault):
             error(page["file"], "footnotes", f"[^{label}] has no definition")
         for label in sorted(defs.keys() - refs):
             error(page["file"], "footnotes", f"[^{label}] is defined but never referenced")
-        cited = set()
+        cited, locators = set(), []
+        page["locators"] = locators
         for label, definition in sorted(definitions):
             link = ONE_LINK.fullmatch(definition)
             if not link:
                 error(page["file"], "footnotes", f"[^{label}] must be exactly one link to a raw file")
                 continue
-            if NOT_RELATIVE.search(unquote(link[1])):
+            href, _, fragment = unquote(link[1]).partition("#")
+            if NOT_RELATIVE.search(href):
                 error(page["file"], "sources", f"[^{label}] must be a relative path like ../raw/…: {link[1]}")
                 continue
-            target = (wiki / unquote(link[1])).resolve()
+            target = (wiki / href).resolve()
             if not target.is_relative_to(raw_root):
                 error(page["file"], "sources", f"[^{label}] points outside raw/: {link[1]}")
-            elif not target.is_file():
-                error(page["file"], "sources", f"[^{label}] cites a missing raw file: {link[1]}")
-            else:
-                cited.add(target.relative_to(vault.resolve()).as_posix())
+                continue
+            rel = target.relative_to(vault.resolve()).as_posix()
+            if not target.is_file():
+                if not git_ignored(rel):
+                    error(page["file"], "sources", f"[^{label}] cites a missing raw file: {link[1]}")
+                    continue
+                # Another clone never has git-ignored audio and video; its committed extracted file still is.
+                warning(page["file"], "media", f"[^{label}] cites {rel}, which is git-ignored and missing from disk")
+            cited.add(rel)
+            locators.append((label, rel, fragment))
         page["cited"] = cited
         if slug in typed and "sources" in page["fm"]:
             listed = set(page["fm"]["sources"])
@@ -218,6 +296,22 @@ def lint(vault):
 
     summaries = {slug: p for slug, p in typed.items() if p["fm"].get("type") == "source-summary"}
     content = {slug: p for slug, p in typed.items() if slug not in summaries}
+
+    extracted = {}
+    for slug, page in pages.items():
+        for label, rel, fragment in page["locators"]:
+            if rel not in extracted:
+                extracted[rel] = read_extracted(vault, rel)
+            for level, detail in locator_problems(rel, fragment, extracted[rel], slug in summaries):
+                findings.append((level, page["file"], "locator", f"[^{label}] {detail}"))
+    for path in visible_files(vault, "raw"):
+        if kind_of(path) in ("pdf", "image", "timed"):
+            ex = extracted.get(path) or read_extracted(vault, path)
+            if ex is None:
+                warning(path, "extracted", "no extracted text yet; run python tools/extract.py")
+            # shortcut: every media file is hashed on every run; cache by size and mtime if lint gets slow.
+            elif ex["header"].get("sha256") != file_sha256(vault / path):
+                warning(path, "extracted", "changed since it was extracted; run python tools/extract.py")
     summarised = {}
     for slug, page in summaries.items():
         sources = page["fm"].get("sources", [])

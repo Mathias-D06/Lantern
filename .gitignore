@@ -1,1 +1,15 @@
 vault/.obsidian/
+
+# Phase 3b (docs/plans/phase-3b.md, J2): audio, video and anything in raw/large/ stay out of git.
+# Their extracted text in vault/extracted/ is committed and records each original's SHA-256.
+vault/raw/large/
+vault/raw/**/*.[mM][pP]3
+vault/raw/**/*.[mM]4[aA]
+vault/raw/**/*.[wW][aA][vV]
+vault/raw/**/*.[oO][gG][gG]
+vault/raw/**/*.[oO][pP][uU][sS]
+vault/raw/**/*.[fF][lL][aA][cC]
+vault/raw/**/*.[mM][pP]4
+vault/raw/**/*.[mM][oO][vV]
+vault/raw/**/*.[mM][kK][vV]
+vault/raw/**/*.[wW][eE][bB][mM]

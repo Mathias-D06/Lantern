@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Union
 
+from importer_core import AUDIO_TYPES, VIDEO_TYPES
+
 REPO = Path(__file__).resolve().parent.parent
 LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 OCR_MIN_CHARS = 20  # a PDF page with fewer non-whitespace characters is treated as a scan
@@ -148,8 +150,7 @@ def version_whisper(exe):
 
 
 EXTRACTORS = {"pdf": extract_pdf}
-EXTRACTORS.update({ext: extract_media for ext in ("mp3", "m4a", "wav", "ogg", "opus", "flac", "mp4", "mov", "mkv", "webm")})
-TIMED = {ext for ext, fn in EXTRACTORS.items() if fn is extract_media}
+EXTRACTORS.update({ext: extract_media for ext in AUDIO_TYPES | VIDEO_TYPES})
 
 
 def extract(path):
