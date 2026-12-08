@@ -24,3 +24,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-08 edit | Now names the Phase 3b section for verdicts R1 and D1 (unclear in the fresh-session read test)
 ## 2026-12-08 gate | docs/plans/phase-3b approved approved by user
 - "Approve, yes to both": locator-free whole-file citations in summaries (R1/D1); the plan's AGENTS.md changes go to vault/GUIDE.md. Recorded in docs/decisions.md.
+## 2026-12-08 step | Phase 3b step 6 BUILD started: docs/plans/phase-3b status building

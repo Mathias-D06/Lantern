@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): set `status: building`, install the tools in `docs/plans/phase-3b.md`, then the importer core
+- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): install the tools in `docs/plans/phase-3b.md` (ask first), then the importer core
 - waiting: nothing
 - updated: 2026-12-08
 
