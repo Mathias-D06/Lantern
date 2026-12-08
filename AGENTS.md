@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): the end-to-end script and README guide, then step 7 VERIFY (end-to-end run on fake data)
+- next: Phase 3b step 8, NEON CODE REVIEW (`docs/GUIDE.md`): set `status: reviewing`, hand off `phase-3b-code-review`
 - waiting: nothing
 - updated: 2026-12-08
 

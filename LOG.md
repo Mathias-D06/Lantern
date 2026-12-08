@@ -32,3 +32,8 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-gemini-importer reviewed: ACCEPT with one fix (docs/decisions.md B2)
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-image-extractor to neon
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-image-extractor reviewed: ACCEPT (docs/decisions.md B3)
+## 2026-12-08 step | Phase 3b step 7 VERIFY: 101 tests pass, none skipped; end-to-end run on fake data passed in a throwaway clone (since deleted)
+- tools/tests/e2e.py setup imported the fake Claude, Notion and Gemini exports and extracted 5 media files; one file of each of the 8 types was ingested; lint 0 errors; check confirmed 4 page and time citations against the extracted text and an 8-type summary set.
+- Negative check: moving the PDF claim to page 2 and the audio claim to t=10 made the check fail, as it should.
+- Fixed in e2e.py: the summary sources regex read past its line.
+- No real data was imported or extracted; vault/raw/ still holds only .gitkeep.

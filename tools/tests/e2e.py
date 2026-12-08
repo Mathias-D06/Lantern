@@ -113,7 +113,7 @@ def check(base):
     summarised, checked = set(), 0
     for page in sorted((vault / "wiki").glob("*.md")):
         text = page.read_text(encoding="utf-8")
-        m = re.search(r"^type: source-summary$.*?^sources: (\[.*\])$", text, re.M | re.S)
+        m = re.search(r"^type: source-summary$.*?^sources: (\[[^\n]*\])$", text, re.M | re.S)
         if m:
             summarised.update(json.loads(m[1]))
         for sentence, target in footnotes(text):
