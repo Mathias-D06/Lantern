@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 base: 8b0feee
 may_read: ["AGENTS.md", "docs/plans/phase-3b.md", "tools/importer_core.py", "tools/import_claude.py", "tools/import_notion.py", "tools/tests/test_importer_core.py", "tools/tests/test_import_claude.py", "tools/tests/make_fixtures.py", "tools/tests/fixtures/gemini-takeout/"]
 may_write: ["tools/import_gemini.py", "tools/tests/test_import_gemini.py", "handoffs/2026-12-08-phase-3b-gemini-importer/RESULT.md"]
