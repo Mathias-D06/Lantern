@@ -31,3 +31,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-gemini-importer to neon
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-gemini-importer reviewed: ACCEPT with one fix (docs/decisions.md B2)
 ## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-image-extractor to neon
+## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-image-extractor reviewed: ACCEPT (docs/decisions.md B3)

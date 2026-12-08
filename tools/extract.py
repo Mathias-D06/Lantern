@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Union
 
-from importer_core import AUDIO_TYPES, VIDEO_TYPES
+from importer_core import AUDIO_TYPES, IMAGE_TYPES, VIDEO_TYPES
 
 REPO = Path(__file__).resolve().parent.parent
 LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
@@ -149,7 +149,13 @@ def version_whisper(exe):
     return f"whisper.cpp {m[1]}" if m else "whisper.cpp"
 
 
+def extract_image(path):
+    text = ocr(path)
+    return {"extractor": "tesseract", "tool_version": version("tesseract", "--version")}, [Section(None, text)]
+
+
 EXTRACTORS = {"pdf": extract_pdf}
+EXTRACTORS.update({ext: extract_image for ext in IMAGE_TYPES})
 EXTRACTORS.update({ext: extract_media for ext in AUDIO_TYPES | VIDEO_TYPES})
 
 

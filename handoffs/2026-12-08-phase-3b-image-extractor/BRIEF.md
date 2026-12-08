@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 base: 5622b66
 may_read: ["AGENTS.md", "docs/plans/phase-3b.md", "tools/extract.py", "tools/importer_core.py", "tools/tests/test_extract.py", "tools/tests/make_fixtures.py", "tools/tests/fixtures/sign.png"]
 may_write: ["tools/extract.py", "tools/tests/test_extract_image.py", "handoffs/2026-12-08-phase-3b-image-extractor/RESULT.md"]

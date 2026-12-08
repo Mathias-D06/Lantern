@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): review Neon's image extractor, then the end-to-end run and the README guide
-- waiting: `handoffs/2026-12-08-phase-3b-image-extractor/` (Neon builds the image extractor)
+- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): the end-to-end script and README guide, then step 7 VERIFY (end-to-end run on fake data)
+- waiting: nothing
 - updated: 2026-12-08
 
 ## Map
