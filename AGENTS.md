@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): install the tools in `docs/plans/phase-3b.md` (ask first), then the importer core
-- waiting: nothing
+- next: Phase 3b step 6, BUILD (`docs/GUIDE.md`): review Neon's Notion importer, then hand off the Gemini importer and the image extractor
+- waiting: `handoffs/2026-12-08-phase-3b-notion-importer/` (Neon builds the Notion importer)
 - updated: 2026-12-08
 
 ## Map

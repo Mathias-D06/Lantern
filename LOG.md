@@ -25,3 +25,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-08 gate | docs/plans/phase-3b approved approved by user
 - "Approve, yes to both": locator-free whole-file citations in summaries (R1/D1); the plan's AGENTS.md changes go to vault/GUIDE.md. Recorded in docs/decisions.md.
 ## 2026-12-08 step | Phase 3b step 6 BUILD started: docs/plans/phase-3b status building
+## 2026-12-08 step | Phase 3b build: tools installed (FFmpeg, Tesseract, Poppler, whisper.cpp, base and large-v3-turbo-q5_0 models); importer core, extract.py, fixtures, lint, hook and vault/GUIDE.md rules committed
+## 2026-12-08 handoff | handoffs/2026-12-08-phase-3b-notion-importer to neon
