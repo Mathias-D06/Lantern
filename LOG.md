@@ -37,3 +37,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Negative check: moving the PDF claim to page 2 and the audio claim to t=10 made the check fail, as it should.
 - Fixed in e2e.py: the summary sources regex read past its line.
 - No real data was imported or extracted; vault/raw/ still holds only .gitkeep.
+## 2026-12-08 step | Phase 3b step 8 NEON CODE REVIEW started: docs/plans/phase-3b status reviewing
