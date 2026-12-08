@@ -27,6 +27,11 @@ if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-
   echo "pre-commit: vault/wiki/ has unstaged or untracked changes. Stage or stash them so lint checks exactly this commit." >&2
   exit 1
 fi
+# Lint checks page and time citations against vault/extracted/, so that must match the commit too.
+if ! git diff --quiet -- vault/extracted/; then
+  echo "pre-commit: vault/extracted/ has unstaged changes. Stage or stash them so lint checks exactly this commit." >&2
+  exit 1
+fi
 # Raw files the wiki cites must be in this commit too, or the commit would cite files the repo doesn't have.
 # shortcut: paths git still quotes (with " or \ in the name) aren't matched; fine for normal file names.
 # A cited media file's extracted text counts too: for git-ignored audio and video it's the only committed copy.

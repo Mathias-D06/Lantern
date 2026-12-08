@@ -244,7 +244,8 @@ def lint(vault):
             if not link:
                 error(page["file"], "footnotes", f"[^{label}] must be exactly one link to a raw file")
                 continue
-            href, _, fragment = unquote(link[1]).partition("#")
+            href, _, fragment = link[1].partition("#")  # split first: %23 is a # in a file name
+            href, fragment = unquote(href), unquote(fragment)
             if NOT_RELATIVE.search(href):
                 error(page["file"], "sources", f"[^{label}] must be a relative path like ../raw/…: {link[1]}")
                 continue

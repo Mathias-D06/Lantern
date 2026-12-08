@@ -102,6 +102,16 @@ class ExtractorTest(WhisperBase):
         self.assertEqual(sections, [])
         self.assertEqual(ex.render(meta, sections), "(no speech detected)\n")
 
+    @needs_whisper
+    def test_video_without_soundtrack_says_no_speech(self):  # added after Neon's code review
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "mute.mp4"
+            ex.run([ex.find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=2",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", path])
+            meta, sections = ex.extract(path)
+        self.assertEqual(sections, [])
+        self.assertAlmostEqual(meta["duration"], 2.0, delta=0.2)
+
     def test_render_formats(self):
         S = ex.Section
         self.assertEqual(ex.render({"pages": 2}, [S(1, "one\n"), S(2, "two", ocr=True)]),
@@ -186,6 +196,17 @@ class CliTest(WhisperBase):
         code, _, err = self.run_cli(self.tmp / "outside.pdf")
         self.assertEqual(code, 1)
         self.assertIn("not found", err)
+        # Added after Neon's code review: a named file of the wrong type is an error, and dot-folders are skipped.
+        code, _, err = self.run_cli(self.vault / "raw" / "notes.docx")
+        self.assertEqual(code, 1)
+        self.assertIn("no extractor for this file type", err)
+        bad.unlink()
+        hidden = self.vault / "raw" / ".trash" / "old.pdf"
+        hidden.parent.mkdir()
+        hidden.write_bytes(b"not a pdf either")
+        code, out, _ = self.run_cli("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("Totals: 0 to extract", out)
 
 
 if __name__ == "__main__":

@@ -130,16 +130,24 @@ def duration(path):
 def extract_media(path):
     """Audio, or a video's soundtrack: 16 kHz mono WAV, then whisper.cpp; language detected, never translated."""
     exe, model = whisper_paths()
+    meta = {"extractor": "whisper", "tool_version": version_whisper(exe), "model": Path(model).name,
+            "language": None, "duration": duration(path)}
+    streams = run([find_tool("ffprobe"), "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                   "-of", "csv=p=0", path], text=True).stdout
+    if not streams.strip():  # a video with no soundtrack has nothing to transcribe
+        return meta, []
     with tempfile.TemporaryDirectory() as tmp:
         wav, out = Path(tmp) / "audio.wav", Path(tmp) / "transcript"
         run([find_tool("ffmpeg"), "-nostdin", "-v", "error", "-i", path, "-vn", "-ac", 1, "-ar", 16000,
              "-c:a", "pcm_s16le", wav])
         run([exe, "-m", model, "-f", wav, "-l", "auto", "-oj", "-of", out, "-np"])
-        result = json.loads(Path(f"{out}.json").read_text(encoding="utf-8"))
-    sections = [Section(round(seg["offsets"]["from"] / 1000, 3), " ".join(seg["text"].split()))
-                for seg in result.get("transcription", []) if not NON_SPEECH.match(seg["text"])]
-    meta = {"extractor": "whisper", "tool_version": version_whisper(exe), "model": Path(model).name,
-            "language": result.get("result", {}).get("language"), "duration": duration(path)}
+        try:
+            result = json.loads(Path(f"{out}.json").read_text(encoding="utf-8"))
+            sections = [Section(round(seg["offsets"]["from"] / 1000, 3), " ".join(seg["text"].split()))
+                        for seg in result.get("transcription", []) if not NON_SPEECH.match(seg["text"])]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            raise ExtractError(f"{path}: unreadable whisper output ({e!r})") from None
+    meta["language"] = result.get("result", {}).get("language")
     return meta, sections
 
 
@@ -218,12 +226,15 @@ def extracted_path(vault, raw):
 
 
 def candidates(vault, paths):
-    if paths:
-        files = [Path(p) for p in paths]
-    else:
-        root = vault / "raw"
-        files = sorted(p for p in root.rglob("*") if p.is_file()) if root.is_dir() else []
-    return [p for p in files if p.suffix.lower().lstrip(".") in EXTRACTORS]
+    if paths:  # a path the user named must be extractable: a typo shouldn't pass silently
+        for p in paths:
+            if Path(p).suffix.lower().lstrip(".") not in EXTRACTORS:
+                raise ExtractError(f"{p}: no extractor for this file type")
+        return [Path(p) for p in paths]
+    root = vault / "raw"
+    files = sorted(p for p in root.rglob("*") if p.is_file()) if root.is_dir() else []
+    return [p for p in files if p.suffix.lower().lstrip(".") in EXTRACTORS
+            and not any(part.startswith(".") for part in p.relative_to(root).parts)]
 
 
 def main(argv=None):

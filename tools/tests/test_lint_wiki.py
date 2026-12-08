@@ -437,6 +437,15 @@ class MediaLintTest(unittest.TestCase):
         self.assertEqual(lw.summary_names("raw/docs/x.pdf"),
                          {"src-x", "src-docs-x", "src-x-pdf", "src-docs-x-pdf"})
 
+    def test_percent_23_is_part_of_the_file_name(self):  # added after Neon's code review
+        files = media_vault()
+        files["raw/notes/issue #4.md"] = "hash in name\n"
+        files["wiki/src-issue-4.md"] = page("source-summary", ["raw/notes/issue #4.md"],
+            "An issue.[^1]\n\n## Fed into\n\n[^1]: [i](../raw/notes/issue%20%234.md)")
+        files["wiki/index.md"] = files["wiki/index.md"] + "- [[src-issue-4]] — x\n"
+        code, errors, _, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+
 
 if __name__ == "__main__":
     unittest.main()

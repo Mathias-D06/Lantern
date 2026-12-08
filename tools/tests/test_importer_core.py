@@ -153,7 +153,45 @@ class CoreTest(unittest.TestCase):
 
         items = [doc(A, "Page", "[p](lantern-file:0)", attachments=[("huge.pdf", lambda: io.BufferedReader(Big()))])]
         _, out, _ = self.run_import(items, "--dry-run")
-        self.assertIn("file       raw/large/test/files/", out)
+        self.assertIn("ignored    raw/large/test/files/", out)
+        self.assertIn("git-ignored: back it up yourself", out)
+
+    # Added after Neon's code review (docs/decisions.md, Phase 3b code review).
+    def test_written_list_leaves_out_git_ignored_files(self):
+        items = [doc(A, "Page", "[a](lantern-file:0) [n](lantern-file:1)",
+                     attachments=[("memo.m4a", opener(b"audio")), ("note.txt", opener(b"text"))])]
+        listing = self.tmp / "written.txt"
+        self.run_import(items, "--written", str(listing))
+        listed = listing.read_text(encoding="utf-8")
+        self.assertNotIn("memo.m4a", listed)
+        self.assertIn("note.txt", listed)
+        self.assertTrue(any(f.endswith("-memo.m4a") for f in self.files()))
+
+    def test_replaced_attachment_makes_a_new_snapshot(self):
+        self.run_import([doc(A, "Page", "![s](lantern-file:0)", attachments=[("s.png", opener(b"one"))])])
+        _, out, _ = self.run_import([doc(A, "Page", "![s](lantern-file:0)", at=DAY2, attachments=[("s.png", opener(b"two"))])])
+        self.assertIn("1 changed", out)
+        later = self.text("raw/test/2026/11/2026-11-25-page-aaaaaaaa.md")
+        self.assertIn(core.hashlib.sha256(b"two").hexdigest()[:8] + "-s.png", later)
+
+    def test_chats_keep_literal_placeholder_text(self):
+        literal = "Write [x](lantern:abc) and [y](lantern-file:0) in the docs."
+        self.run_import([Item(B, "Chat", "chat", [Entry("1", DAY1, "You", literal)])])
+        (path,) = self.files()
+        self.assertIn(literal, self.text(path))
+
+    def test_text_attachments_redacted_and_odd_files_tolerated(self):
+        secret = "password = " + "hunter2" * 2
+        items = [doc(A, "Page", "[n](lantern-file:0) [b](lantern-file:1)",
+                     attachments=[("notes.md", opener(secret.encode())), ("latin.md", opener("caf\xe9".encode("latin-1")))])]
+        _, out, _ = self.run_import(items)
+        stored = {f: data for f, data in self.files().items() if "/files/" in f}
+        self.assertNotIn(b"hunter2", b"".join(stored.values()))
+        self.assertIn("redacted   attachment raw/test/files/", out)
+        # A non-UTF-8 .md under files/ is kept as it is and doesn't break the next run's state scan.
+        code, out, _ = self.run_import(items)
+        self.assertEqual(code, 0)
+        self.assertIn("1 unchanged", out)
 
 
 if __name__ == "__main__":

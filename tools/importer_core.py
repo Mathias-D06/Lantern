@@ -107,7 +107,10 @@ def slugify(title):
 
 def read_header(path):
     """Return the JSON-valued YAML header of an imported file, or None if it has none."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except UnicodeDecodeError:  # e.g. a non-UTF-8 text attachment under files/
+        return None
     if not lines or lines[0] != "---":
         return None
     header = {}
@@ -155,6 +158,8 @@ def existing_state(vault, importer):
     by_item = {}
     root = vault / "raw" / importer.FOLDER
     for path in sorted(root.rglob("*.md")) if root.is_dir() else []:
+        if path.relative_to(root).parts[0] == "files":  # attachments, not imported items
+            continue
         header = read_header(path)
         if not header or header.get("source") != importer.SOURCE:
             continue
@@ -190,8 +195,12 @@ def around_redaction(line):
     return ("…" if start else "") + line[start:start + CONTEXT_MAX]
 
 
-def plan_item(importer, item, previous, vault, taken):
-    """The file this item would write, or None if nothing changed. Link targets are resolved later."""
+def plan_item(importer, item, previous, vault, taken, attachment_names=()):
+    """The file this item would write, or None if nothing changed. Link targets are resolved later.
+
+    attachment_names: the stored names (content-hash prefixed) of the item's attachments, part of a
+    document's content hash so that a replaced attachment makes a new snapshot.
+    """
     title = redact(item.title)
     if item.kind == "chat":
         entries = new_entries(item.entries, previous)
@@ -211,7 +220,7 @@ def plan_item(importer, item, previous, vault, taken):
     else:
         (entry,) = entries = item.entries
         body = redact(entry.text).rstrip("\n") + "\n"
-        content = sha256(body)
+        content = sha256(body + "".join(f"\nattachment: {n}" for n in attachment_names))
         if previous and previous["sha"] == content:
             return None
         fields = {"source": importer.SOURCE, "title": title, "document_id": item.id,
@@ -239,21 +248,42 @@ def plan_item(importer, item, previous, vault, taken):
             "count": len(entries), "title": " ".join(title.split())}
 
 
+def git_ignored(path, vault):
+    """Audio, video and raw/large/ stay out of git (.gitignore), so --written never lists them."""
+    rel = path.relative_to(vault).as_posix()
+    return path.suffix.lower().lstrip(".") in AUDIO_TYPES | VIDEO_TYPES or rel.startswith("raw/large/")
+
+
 def plan_attachment(importer, vault, name, opener):
-    """(path, size) where the attachment is stored by content, or None if its type isn't supported."""
+    """Where the attachment is stored by content, or None if its type isn't supported.
+
+    Returns {"path", "size", "data", "redacted"}: text attachments are redacted like everything else that
+    enters raw/, so their (small) redacted bytes are kept in "data"; other files stream from opener later.
+    """
     safe = re.sub(r"[^\w.-]+", "-", Path(name).name).strip("-.") or "file"
     ext = safe.rsplit(".", 1)[-1].lower() if "." in safe else ""
     if ext not in SUPPORTED:
         return None
-    digest, size = hashlib.sha256(), 0
+    digest, size, data, redacted = hashlib.sha256(), 0, None, False
     with opener() as f:  # streamed: a large video never sits in memory
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-            size += len(chunk)
+        if ext in TEXT_TYPES:
+            raw = f.read()
+            digest.update(raw)
+            size = len(raw)
+            try:
+                text = raw.decode("utf-8")
+                data = redact(text).encode("utf-8")
+                redacted = data != raw
+            except UnicodeDecodeError:
+                data = raw  # not UTF-8 text: kept as it is
+        else:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                digest.update(chunk)
+                size += len(chunk)
     large = size > LARGE and ext not in AUDIO_TYPES | VIDEO_TYPES  # audio and video are git-ignored anyway
     root = vault / "raw" / ("large" if large else "") / importer.FOLDER / "files"
     # shortcut: a same-name file whose sha256 shares the first 8 hex digits is taken as the same file; fine at personal scale.
-    return root / f"{digest.hexdigest()[:8]}-{safe}", size
+    return {"path": root / f"{digest.hexdigest()[:8]}-{safe}", "size": size, "data": data, "redacted": redacted}
 
 
 def relative(target, start):
@@ -278,7 +308,11 @@ def render(plan, paths, attachment_paths):
             return f"{m[2]} (not imported)"
         return f"{m[1]}[{m[2]}]({relative(stored, here)})"
 
-    body = FILE_LINK.sub(file_link, ITEM_LINK.sub(item_link, plan["body"]))
+    body = plan["body"]
+    if plan["item"].kind == "document":  # chats never hold placeholders: a chat about lantern: links stays as written
+        body = ITEM_LINK.sub(item_link, body)
+    if plan["item"].attachments:
+        body = FILE_LINK.sub(file_link, body)
     header = "".join(f"{key}: {json.dumps(value, ensure_ascii=False)}\n" for key, value in plan["fields"].items())
     return f"---\n{header}---\n\n{body}"
 
@@ -300,8 +334,14 @@ def run(importer, argv=None, description=None):
         planned, unchanged, empty, taken = [], 0, 0, set()
         for item in items:
             previous = state.get(item.id)
-            plan = plan_item(importer, item, previous, vault, taken)
+            # Attachments are hashed first, so a replaced attachment changes its page's snapshot.
+            # shortcut: every attachment of every page is read on every run; fine at personal scale.
+            stored = {i: (plan_attachment(importer, vault, name, opener), name, opener)
+                      for i, (name, opener) in enumerate(item.attachments)}
+            plan = plan_item(importer, item, previous, vault, taken,
+                             [s["path"].name for s, _, _ in stored.values() if s])
             if plan:
+                plan["stored"] = stored
                 planned.append(plan)
             elif previous:
                 unchanged += 1
@@ -313,14 +353,13 @@ def run(importer, argv=None, description=None):
         copies, skipped = {}, []
         for p in planned:
             p["attachments"] = {}
-            for i, (name, opener) in enumerate(p["item"].attachments):
-                stored = plan_attachment(importer, vault, name, opener)
+            for i, (stored, name, opener) in p["stored"].items():
                 if stored is None:
                     skipped.append(f'not imported "{p["title"]}": {name}')
                     continue
-                p["attachments"][i] = stored[0]
-                if not stored[0].exists():
-                    copies.setdefault(stored[0], (opener, stored[1]))
+                p["attachments"][i] = stored["path"]
+                if not stored["path"].exists():
+                    copies.setdefault(stored["path"], (opener, stored))
             p["text"] = render(p, paths, p["attachments"])
     except ExportError as e:
         print(f"error: {e}", file=sys.stderr)
@@ -332,12 +371,18 @@ def run(importer, argv=None, description=None):
     for p in planned:
         count = f"{p['count']} messages" if p["item"].kind == "chat" else "document"
         print(f"{p['kind']:<10} {p['path'].relative_to(vault).as_posix()}  ({count})")
-    for path, (_, size) in sorted(copies.items()):
-        print(f"{'file':<10} {path.relative_to(vault).as_posix()}  ({size} bytes)")
+    for path, (_, stored) in sorted(copies.items()):
+        kind, note = ("ignored", ", git-ignored: back it up yourself") if git_ignored(path, vault) else ("file", "")
+        print(f"{kind:<10} {path.relative_to(vault).as_posix()}  ({stored['size']} bytes{note})")
     for p in planned:
-        flagged = ([p["title"]] if "[REDACTED:" in p["title"] else []) + [l for l in p["text"].split("\n---\n\n", 1)[1].splitlines() if "[REDACTED:" in l]
+        # The title is reported once; other header values (such as notion_path) and the body line by line.
+        lines = [l for l in p["text"].splitlines() if not l.startswith("title: ")]
+        flagged = ([p["title"]] if "[REDACTED:" in p["title"] else []) + [l for l in lines if "[REDACTED:" in l]
         for line in flagged:
             print(f'redacted   "{p["title"]}": {around_redaction(" ".join(line.split()))}')
+    for path, (_, stored) in sorted(copies.items()):
+        if stored["redacted"]:
+            print(f"redacted   attachment {path.relative_to(vault).as_posix()}")
     for line in skipped + list(notes):
         print(line)
     new = sum(p["kind"] == "new" for p in planned)
@@ -351,17 +396,22 @@ def run(importer, argv=None, description=None):
         print("Dry run: nothing written.")
         return 0
     written = []
-    for path, (opener, _) in sorted(copies.items()):
+    for path, (opener, stored) in sorted(copies.items()):
         path.parent.mkdir(parents=True, exist_ok=True)
-        with opener() as src, open(path, "xb") as out:
-            shutil.copyfileobj(src, out, 1 << 20)
+        with open(path, "xb") as out:
+            if stored["data"] is not None:
+                out.write(stored["data"])
+            else:
+                with opener() as src:
+                    shutil.copyfileobj(src, out, 1 << 20)
         written.append(path)
     for p in planned:
         p["path"].parent.mkdir(parents=True, exist_ok=True)
         with open(p["path"], "x", encoding="utf-8", newline="\n") as out:
             out.write(p["text"])
         written.append(p["path"])
-    if args.written:
-        args.written.write_text("".join(f"{w.resolve().as_posix()}\n" for w in written), encoding="utf-8")
+    if args.written:  # for git add --pathspec-from-file, which refuses git-ignored paths
+        args.written.write_text("".join(f"{w.resolve().as_posix()}\n" for w in written if not git_ignored(w, vault)),
+                                encoding="utf-8")
     print(f"Wrote {len(written)} files.")
     return 0

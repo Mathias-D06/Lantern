@@ -102,6 +102,24 @@ class HookTest(unittest.TestCase):
             f.truncate(50 * 1024 * 1024)
         self.git("add", "vault/raw/scan.pdf")
         self.assertTrue(self.commit("exactly 50 MB"), self.last)
+        # The staged blob counts, not the working copy (added after Neon's code review).
+        with open(self.repo / "vault" / "raw" / "scan2.pdf", "wb") as f:
+            f.truncate(50 * 1024 * 1024 + 1)
+        self.git("add", "vault/raw/scan2.pdf")
+        (self.repo / "vault" / "raw" / "scan2.pdf").write_bytes(b"small now")
+        self.assertFalse(self.commit("staged blob still too big"))
+        self.assertIn("scan2.pdf", self.last)
+
+    def test_unstaged_extracted_change_is_refused_on_wiki_commits(self):  # added after Neon's code review
+        from test_lint_wiki import media_vault
+        self.write(media_vault())
+        self.git("add", "-A")
+        self.assertTrue(self.commit("media"), self.last)
+        self.append("extracted/docs/report.pdf.md", "## Page 2\n\nb\n")
+        self.append("wiki/overview.md", "More.\n")
+        self.git("add", "vault/wiki")
+        self.assertFalse(self.commit("extracted left unstaged"))
+        self.assertIn("vault/extracted/ has unstaged changes", self.last)
 
     def test_wiki_citing_media_with_untracked_extracted_file_is_refused(self):
         from test_lint_wiki import AUDIO, media_vault
