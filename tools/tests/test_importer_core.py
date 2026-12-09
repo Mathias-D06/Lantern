@@ -212,6 +212,44 @@ class CoreTest(unittest.TestCase):
         self.assertIn("redacted   attachment raw/test/files/", out)
 
 
+    # Pre-Phase-4 audit B02: long names, partial files from an interrupted run, failed writes.
+    def test_long_attachment_name_is_capped_and_keeps_its_extension(self):
+        name = "x" * 250 + ".txt"
+        code, _, _ = self.run_import([doc(A, "Page", "[f](lantern-file:0)", attachments=[(name, opener(b"hi"))])])
+        self.assertEqual(code, 0)
+        (stored,) = [f for f in self.files() if "/files/" in f]
+        self.assertTrue(stored.endswith(".txt"))
+        self.assertLessEqual(len(Path(stored).name.split("-", 1)[1]), core.MAX_NAME)  # after the "<sha8>-" prefix
+
+    def test_partial_attachment_from_an_interrupted_run_stops_the_import(self):
+        items = [doc(A, "Page", "[f](lantern-file:0)", attachments=[("a.pdf", opener(b"%PDF-1.4 whole file"))])]
+        self.run_import(items)
+        (stored,) = [f for f in self.files() if "/files/" in f]
+        page = next(f for f in self.files() if "/files/" not in f)
+        (self.vault / stored).write_bytes(b"")  # what a crash mid-copy used to leave
+        (self.vault / page).unlink()
+        code, _, err = self.run_import(items)
+        self.assertEqual(code, 1)
+        self.assertIn("partial", err)
+        self.assertEqual((self.vault / stored).read_bytes(), b"")  # never overwritten: raw/ is permanent
+
+    def test_failed_write_leaves_no_partial_file(self):
+        class Broken(io.BytesIO):
+            def read(self, *a):
+                raise OSError("disk full")
+        # Planning streams the file too, so let planning succeed and the copy fail.
+        calls = {"n": 0}
+
+        def flaky():
+            calls["n"] += 1
+            return io.BytesIO(b"%PDF-1.4 data") if calls["n"] == 1 else Broken(b"x")
+        items = [doc(A, "Page", "[f](lantern-file:0)", attachments=[("a.pdf", flaky)])]
+        code, _, err = self.run_import(items)
+        self.assertEqual(code, 1)
+        self.assertIn("disk full", err)
+        self.assertEqual([f for f in self.files() if "/files/" in f], [])
+
+
 class RedactPatterns(unittest.TestCase):
     """Pre-Phase-4 audit S06: secrets the old patterns missed."""
 

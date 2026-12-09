@@ -63,3 +63,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - S03's launch-line part was fixed with L1 (the line now carries --settings).
 ## 2026-12-09 edit | pre-Phase-4 fix S06: redaction catches prefixed and hyphenated keys, quoted values with spaces and PGP private keys; UTF-16 text attachments are scanned; an undecodable one is reported as unscanned
 - 4 tests added; 118 pass.
+## 2026-12-09 edit | pre-Phase-4 fix B02: attachment names are capped at 80 characters (extension kept); every imported file is written through a .part file; a stored attachment of the wrong size stops the import instead of being skipped; a failed write lists what was completed
+- 3 tests added; 121 pass.

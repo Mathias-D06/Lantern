@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import re
+import os
 import shutil
 import sys
 import zipfile
@@ -39,6 +40,7 @@ IMAGE_TYPES = {"png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp"}
 AUDIO_TYPES = {"mp3", "m4a", "wav", "ogg", "opus", "flac"}
 VIDEO_TYPES = {"mp4", "mov", "mkv", "webm"}
 SUPPORTED = TEXT_TYPES | PDF_TYPES | IMAGE_TYPES | AUDIO_TYPES | VIDEO_TYPES
+MAX_NAME = 80  # characters in a stored attachment's name, after its "<sha8>-" prefix
 
 # Order matters: private keys span lines, and "Bearer eyJ..." should be one bearer redaction, not a jwt.
 SECRETS = [
@@ -268,6 +270,8 @@ def plan_attachment(importer, vault, name, opener):
     """
     safe = re.sub(r"[^\w.-]+", "-", Path(name).name).strip("-.") or "file"
     ext = safe.rsplit(".", 1)[-1].lower() if "." in safe else ""
+    if len(safe) > MAX_NAME:  # Windows' 260-character path limit; the extension decides the type, so it stays
+        safe = safe[:MAX_NAME - len(ext) - 1].rstrip("-.") + "." + ext if ext else safe[:MAX_NAME]
     if ext not in SUPPORTED:
         return None
     try:
@@ -302,6 +306,21 @@ def _read_attachment(importer, vault, safe, ext, opener):
     # shortcut: a same-name file whose sha256 shares the first 8 hex digits is taken as the same file; fine at personal scale.
     return {"path": root / f"{digest.hexdigest()[:8]}-{safe}", "size": size, "data": data, "redacted": redacted,
             "unscanned": unscanned}
+
+
+def write_new(path, write):
+    """Create path through a .part file, so an interrupted run leaves no partial file under its real name.
+    Like open(path, "x"), it refuses a path that already exists: raw/ files are permanent."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        raise FileExistsError(f"{path} already exists")
+    part = path.with_name(path.name + ".part")
+    try:
+        with open(part, "wb") as out:
+            write(out)
+        os.replace(part, path)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def relative(target, start):
@@ -378,6 +397,12 @@ def run(importer, argv=None, description=None):
                 p["attachments"][i] = stored["path"]
                 if not stored["path"].exists():
                     copies.setdefault(stored["path"], (opener, stored))
+                else:  # a stored attachment is permanent: never overwritten, but a wrong size isn't trusted either
+                    want = len(stored["data"]) if stored["data"] is not None else stored["size"]
+                    have = stored["path"].stat().st_size
+                    if have != want:
+                        raise ExportError(f"{stored['path'].relative_to(vault).as_posix()} has {have} bytes, not {want}: "
+                                          "a partial copy from an interrupted run? Check it, delete it, and re-run")
             p["text"] = render(p, paths, p["attachments"])
     except ExportError as e:
         print(f"error: {e}", file=sys.stderr)
@@ -417,20 +442,23 @@ def run(importer, argv=None, description=None):
         print("Dry run: nothing written.")
         return 0
     written = []
-    for path, (opener, stored) in sorted(copies.items()):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "xb") as out:
+    try:
+        for path, (opener, stored) in sorted(copies.items()):
             if stored["data"] is not None:
-                out.write(stored["data"])
+                write_new(path, lambda out, d=stored["data"]: out.write(d))
             else:
-                with opener() as src:
-                    shutil.copyfileobj(src, out, 1 << 20)
-        written.append(path)
-    for p in planned:
-        p["path"].parent.mkdir(parents=True, exist_ok=True)
-        with open(p["path"], "x", encoding="utf-8", newline="\n") as out:
-            out.write(p["text"])
-        written.append(p["path"])
+                def copy(out, opener=opener):
+                    with opener() as src:
+                        shutil.copyfileobj(src, out, 1 << 20)
+                write_new(path, copy)
+            written.append(path)
+        for p in planned:
+            write_new(p["path"], lambda out, t=p["text"]: out.write(t.encode("utf-8")))
+            written.append(p["path"])
+    except OSError as e:
+        done = "".join(f"\n  {w.relative_to(vault).as_posix()}" for w in written)
+        print(f"error: writing stopped ({e}). Already written, complete:{done or ' nothing'}", file=sys.stderr)
+        return 1
     if args.written:  # for git add --pathspec-from-file, which refuses git-ignored paths
         args.written.write_text("".join(f"{w.resolve().as_posix()}\n" for w in written if not git_ignored(w, vault)),
                                 encoding="utf-8")
