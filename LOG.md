@@ -52,3 +52,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - New in Lantern's use: a failing vault lint is now error E208 (was warning W408), and closed shelf statuses no longer skip gates. check 0/0, 114 tests OK.
 ## 2026-12-09 edit | docs/GUIDE.md sets closed: ["done"], so the generated roadmap opens with a Next: line; /lantern-next reads N from it
 - Approved by the user ("Yes, apply both"). Gates are unchanged: since Waymark v0.2, closed statuses skip no gate.
+## 2026-12-09 handoff | handoffs/2026-12-09-lantern-audit to neon (isolated): pre-Phase-4 audit of code and config, no fixes

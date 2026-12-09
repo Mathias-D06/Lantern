@@ -14,7 +14,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 ## Now
 - focus: `docs/`
 - next: Phase 4 when the user runs `/lantern-next` (`docs/GUIDE.md`); don't start it before then
-- waiting: nothing
+- waiting: `handoffs/2026-12-09-lantern-audit/` (pre-Phase-4 audit by Neon; then the lead's review in docs/audits/)
 - updated: 2026-12-09
 
 ## Map
