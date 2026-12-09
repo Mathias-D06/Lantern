@@ -23,6 +23,9 @@ Lantern is a personal second brain: the user's original material lives in `vault
 | `docs/` | shelf | One record per roadmap phase in `plans/`, their generated index `roadmap.md`, and `decisions.md` | yes |
 | `vault/` | pool | The second brain: the user's originals in `raw/` become cited wiki pages in `wiki/` | yes |
 | `vault/raw/` | - | readonly: the user's original material. Read, cite and `git add` it; never change it | no |
+| `vault/wiki/` | - | The wiki pages made from `raw/`: personal content, kept out of every hand-off | no |
+| `vault/outputs/` | - | Saved query answers: personal content, kept out of every hand-off | no |
+| `vault/graph/` | - | The graph built from the wiki (Phase 4): personal content, kept out of every hand-off | no |
 | `app/` | - | The viewer (Phase 5). Leave it as it is until then | yes |
 
 ## Rules
