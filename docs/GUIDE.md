@@ -4,6 +4,7 @@ records: "plans/*.md"
 index: roadmap.md
 statuses: ["todo", "planned", "approved", "building", "reviewing", "done"]
 gates: {"approved": "user", "done": "user"}
+closed: ["done"]
 extra: ["decisions.md"]
 ---
 # Lantern phases
@@ -19,7 +20,7 @@ One phase at a time, run with `/lantern-next`. Each phase is a record `docs/plan
 
 ### /lantern-next
 
-N is the number of the first phase in roadmap order (1, 2, 3, 3b, 4, …) whose record in `docs/plans/` isn't `done`. (`docs/roadmap.md` groups records by status, so read the number from the file names.)
+N is the phase named in the `Next:` line at the top of `docs/roadmap.md`: the first record in file order whose status isn't `done`.
 
 1. **ORIENT**
    - Read `AGENTS.md`, `docs/roadmap.md`, `docs/decisions.md` and the last five entries of `vault/wiki/log.md`.

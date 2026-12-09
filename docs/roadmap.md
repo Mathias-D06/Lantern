@@ -1,6 +1,8 @@
 <!-- waymark:generated -->
 # Index
 
+Next: [Phase 4 — Graph builder](plans/phase-4.md) (first record in file order that isn't closed)
+
 ## todo
 - [Phase 4 — Graph builder](plans/phase-4.md)
 - [Phase 5 — Lantern app](plans/phase-5.md)

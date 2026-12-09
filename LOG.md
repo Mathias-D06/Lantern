@@ -50,3 +50,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Adds `handoff new --isolate`, `handoff open`, `handoff land` and E304. The script still reports VERSION 0.1.0 until v0.2 is released, so `upgrade` will replace it then.
 ## 2026-12-08 edit | tools/waymark.py upgraded to Waymark v0.2.0 (release of the isolate build plus fixes F1-F8)
 - New in Lantern's use: a failing vault lint is now error E208 (was warning W408), and closed shelf statuses no longer skip gates. check 0/0, 114 tests OK.
+## 2026-12-09 edit | docs/GUIDE.md sets closed: ["done"], so the generated roadmap opens with a Next: line; /lantern-next reads N from it
+- Approved by the user ("Yes, apply both"). Gates are unchanged: since Waymark v0.2, closed statuses skip no gate.
