@@ -1,11 +1,13 @@
 {
   "permissions": {
     "allow": [
-      "Bash(agy:*)"
+      "Bash(agy --sandbox --mode accept-edits --settings:*)"
     ],
     "deny": [
       "Edit(/vault/raw/**)",
-      "Write(/vault/raw/**)"
+      "Write(/vault/raw/**)",
+      "NotebookEdit(/vault/raw/**)",
+      "Bash(git push:*)"
     ]
   }
 }

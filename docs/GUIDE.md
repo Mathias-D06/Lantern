@@ -32,8 +32,8 @@ N is the phase named in the `Next:` line at the top of `docs/roadmap.md`: the fi
 3. **PLAN**
    - Write `docs/plans/phase-N.md`: scope, files to create, tests, what "done" means, and which parts Neon builds (if any). Keep its `## Roadmap entry` and set `status: planned`. Commit it.
 4. **NEON PLAN REVIEW**
-   - Hand off to Neon, review only, as `handoffs/GUIDE.md` says: `python tools/waymark.py handoff new phase-N-plan-review --to neon`, `may_read` `AGENTS.md` and `docs/plans/phase-N.md`, `may_write` only the folder's `RESULT.md`. Goal: "Read AGENTS.md and docs/plans/phase-N.md. Write a ranked critique: risks, missing pieces, what you'd do differently, open questions. Max 400 words."
-   - Run `python tools/waymark.py handoff verify <folder>` to confirm Neon changed nothing else.
+   - Hand off to Neon, review only, as an isolated hand-off (`handoffs/GUIDE.md`): `python tools/waymark.py handoff new phase-N-plan-review --to neon --isolate`, `may_read` `AGENTS.md` and `docs/plans/phase-N.md`, `may_write` only the folder's `RESULT.md`. Goal: "Read AGENTS.md and docs/plans/phase-N.md. Write a ranked critique: risks, missing pieces, what you'd do differently, open questions. Max 400 words." Commit the brief, `handoff open <folder>`, and launch Neon from the snapshot with the `handoffs/GUIDE.md` line.
+   - Check the run's `denied_actions`, then run `python tools/waymark.py handoff verify <folder>` to confirm Neon changed nothing else, and `handoff land <folder> --remove`.
    - Mark each point ACCEPT or REJECT with a one-line reason, update the plan, and log the verdicts in `docs/decisions.md`. The hand-off's `REVIEW.md` names that section; set the brief's `status: reviewed`.
 5. **GATE 1**
    - Show me the final plan summary and any unresolved disagreements.
@@ -41,14 +41,14 @@ N is the phase named in the `Next:` line at the top of `docs/roadmap.md`: the fi
 6. **BUILD**
    - Set the record's `status: building`.
    - Build in small commits, writing tests alongside the code.
-   - Delegate the parts the plan assigns to Neon as hand-offs (`handoffs/GUIDE.md`), and review its diff each time.
+   - Delegate the parts the plan assigns to Neon as isolated hand-offs (`handoffs/GUIDE.md`), working on fixtures, never the vault; land them and review the diff each time.
 7. **VERIFY**
    - Run all tests and any dry runs.
    - Never import my real data or write to `vault/raw/` without showing me a dry run and getting a yes.
 8. **NEON CODE REVIEW**
    - Set the record's `status: reviewing`.
-   - Hand off to Neon, review only, on the phase's full diff: everything since the parent of the commit that added `docs/plans/phase-N.md`. Slug `phase-N-code-review`, same scope as step 4. Goal: "Read AGENTS.md and docs/plans/phase-N.md, then review `git diff <base>..HEAD`. Write a ranked critique: bugs, risks, missing tests, deviations from the plan. Max 400 words."
-   - Run `python tools/waymark.py handoff verify <folder>` to confirm Neon changed nothing else.
+   - Hand off to Neon, review only, on the phase's full diff: `<base>` is the parent of the commit that added `docs/plans/phase-N.md`. Slug `phase-N-code-review`, isolated, same scope as step 4. Open it with `handoff open <folder> --diff-base <base>`: the snapshot has one commit and no history, so the diff is written into it as `handoffs/<folder>/base.diff` (without the `Delegate: no` folders). Goal: "Read AGENTS.md and docs/plans/phase-N.md, then review handoffs/<folder>/base.diff. Write a ranked critique: bugs, risks, missing tests, deviations from the plan. Max 400 words."
+   - Check the run's `denied_actions`, then run `python tools/waymark.py handoff verify <folder>` to confirm Neon changed nothing else, and `handoff land <folder> --remove`.
    - ACCEPT or REJECT each point, fix what you accept, re-run the tests, and log the verdicts in `docs/decisions.md`.
 9. **REPORT AND GATE 2**
    - Report three lists: what was built, what was checked, and what wasn't checked.

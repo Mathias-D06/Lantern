@@ -59,3 +59,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Verified with canary probes outside this repo: the old flags let a command leave the sandbox past every deny rule; the new ones deny it and list it in denied_actions.
 ## 2026-12-09 edit | pre-Phase-4 fix S01: Map marks vault/wiki/, vault/outputs/ and vault/graph/ Delegate: no, so snapshots never hold them
 - Tested on a scratch clone: the snapshot's vault holds only GUIDE.md, and check reports 0 errors there. Add a vault/extracted/ row when extraction first creates it (an empty Map path is E102).
+## 2026-12-09 edit | pre-Phase-4 fixes B12, S02, S03: /lantern-next steps 4, 6 and 8 use isolated hand-offs (step 8 reviews the snapshot's base.diff); .claude/settings.json allows only the sandboxed agy launch line and denies git push
+- S03's launch-line part was fixed with L1 (the line now carries --settings).
