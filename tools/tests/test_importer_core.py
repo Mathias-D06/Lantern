@@ -196,10 +196,45 @@ class CoreTest(unittest.TestCase):
         stored = {f: data for f, data in self.files().items() if "/files/" in f}
         self.assertNotIn(b"hunter2", b"".join(stored.values()))
         self.assertIn("redacted   attachment raw/test/files/", out)
-        # A non-UTF-8 .md under files/ is kept as it is and doesn't break the next run's state scan.
+        # A non-UTF-8 .md under files/ is kept as it is, reported as unscanned, and doesn't break the next run's state scan.
+        self.assertIn("unscanned  attachment raw/test/files/", out)
         code, out, _ = self.run_import(items)
         self.assertEqual(code, 0)
         self.assertIn("1 unchanged", out)
+
+    def test_utf16_text_attachment_is_redacted(self):
+        """Pre-Phase-4 audit S06: a UTF-16 text attachment used to skip redaction silently."""
+        data = "password = supersecret12345\n".encode("utf-16")
+        items = [doc(A, "Page", "[n](lantern-file:0)", attachments=[("creds.txt", opener(data))])]
+        _, out, _ = self.run_import(items)
+        (stored,) = [d for f, d in self.files().items() if "/files/" in f]
+        self.assertNotIn("supersecret", stored.decode("utf-16"))
+        self.assertIn("redacted   attachment raw/test/files/", out)
+
+
+class RedactPatterns(unittest.TestCase):
+    """Pre-Phase-4 audit S06: secrets the old patterns missed."""
+
+    def test_missed_forms_are_now_redacted(self):
+        for text, secret in [
+            ('password = "my secret passphrase"', "passphrase"),
+            ("DB_PASSWORD=supersecret12345", "supersecret"),
+            ("OPENAI_API_KEY=not-sk-prefixed-123456", "prefixed"),
+            ("AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMIK7MDENGbPxRfiCY", "wJalrX"),
+            ("api-key: supersecret12345", "supersecret"),
+            ("-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBF\n-----END PGP PRIVATE KEY BLOCK-----", "lQOYBF"),
+        ]:
+            self.assertNotIn(secret, core.redact(text), text)
+
+    def test_redaction_is_idempotent_and_keeps_quotes(self):
+        for text in ['password = "my secret passphrase"', '"api_key": "abcdefgh12345"', "DB_PASSWORD=supersecret12345"]:
+            once = core.redact(text)
+            self.assertEqual(core.redact(once), once)
+        self.assertEqual(core.redact('"api_key": "abcdefgh12345"'), '"api_key": "[REDACTED:assignment]"')
+
+    def test_prose_and_short_values_are_left_alone(self):
+        for text in ["The password field is required.", "password = short", "my passwords: none"]:
+            self.assertEqual(core.redact(text), text)
 
 
 if __name__ == "__main__":

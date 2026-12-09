@@ -42,7 +42,8 @@ SUPPORTED = TEXT_TYPES | PDF_TYPES | IMAGE_TYPES | AUDIO_TYPES | VIDEO_TYPES
 
 # Order matters: private keys span lines, and "Bearer eyJ..." should be one bearer redaction, not a jwt.
 SECRETS = [
-    ("private-key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)),
+    ("private-key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----",
+                               re.S)),
     ("api-key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}|\bsk_(?:live|test)_[A-Za-z0-9]{20,}")),
     ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
     ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
@@ -51,9 +52,12 @@ SECRETS = [
     ("bearer", re.compile(r"\bBearer[ \t]+[A-Za-z0-9._~+/=-]{20,}")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}")),
 ]
+# A secret-looking key, with any prefix (DB_PASSWORD, OPENAI_API_KEY, api-key), then = or :, then a value of 8+
+# characters: bare, or quoted and allowed to hold spaces. The optional quote after the key is JSON's "api_key": "...".
 ASSIGNMENT = re.compile(
-    r"(?i)\b(password|passwd|api_key|apikey|access_token|secret_key|client_secret)"
-    r"([\"']?\s*[:=]\s*)([\"']?)(?!\[REDACTED)[^\s\"']{8,}\3"  # optional quote after the key: JSON's "api_key": "..."
+    r"(?i)\b((?:[a-z0-9]+[_-])*(?:password|passwd|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret"
+    r"|secret[_-]?(?:access[_-]?)?key))"
+    r"([\"']?\s*[:=]\s*)(?:([\"'])(?!\[REDACTED)[^\"'\n]{8,}\3|(?!\[REDACTED)[^\s\"']{8,})"
 )
 ITEM_LINK = re.compile(r"\[([^\]]*)\]\(lantern:([^)\s]+)\)")
 FILE_LINK = re.compile(r"(!?)\[([^\]]*)\]\(lantern-file:(\d+)\)")
@@ -85,7 +89,7 @@ def redact(text):
     """Idempotent: already-redacted text comes back unchanged."""
     for kind, pattern in SECRETS:
         text = pattern.sub(f"[REDACTED:{kind}]", text)
-    return ASSIGNMENT.sub(lambda m: f"{m[1]}{m[2]}{m[3]}[REDACTED:assignment]{m[3]}", text)
+    return ASSIGNMENT.sub(lambda m: f"{m[1]}{m[2]}{m[3] or ''}[REDACTED:assignment]{m[3] or ''}", text)
 
 
 def parse_time(value, where):
@@ -274,18 +278,21 @@ def plan_attachment(importer, vault, name, opener):
 
 
 def _read_attachment(importer, vault, safe, ext, opener):
-    digest, size, data, redacted = hashlib.sha256(), 0, None, False
+    digest, size, data, redacted, unscanned = hashlib.sha256(), 0, None, False, False
     with opener() as f:  # streamed: a large video never sits in memory
         if ext in TEXT_TYPES:
             raw = f.read()
             digest.update(raw)
             size = len(raw)
+            # UTF-16 needs its BOM to be told apart from binary; anything else undecodable is kept as it is, and reported.
+            codec = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8"
             try:
-                text = raw.decode("utf-8")
-                data = redact(text).encode("utf-8")
-                redacted = data != raw
+                text = raw.decode(codec)
+                clean = redact(text)
+                redacted = clean != text
+                data = clean.encode(codec) if redacted else raw
             except UnicodeDecodeError:
-                data = raw  # not UTF-8 text: kept as it is
+                data, unscanned = raw, True
         else:
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 digest.update(chunk)
@@ -293,7 +300,8 @@ def _read_attachment(importer, vault, safe, ext, opener):
     large = size > LARGE and ext not in AUDIO_TYPES | VIDEO_TYPES  # audio and video are git-ignored anyway
     root = vault / "raw" / ("large" if large else "") / importer.FOLDER / "files"
     # shortcut: a same-name file whose sha256 shares the first 8 hex digits is taken as the same file; fine at personal scale.
-    return {"path": root / f"{digest.hexdigest()[:8]}-{safe}", "size": size, "data": data, "redacted": redacted}
+    return {"path": root / f"{digest.hexdigest()[:8]}-{safe}", "size": size, "data": data, "redacted": redacted,
+            "unscanned": unscanned}
 
 
 def relative(target, start):
@@ -393,6 +401,9 @@ def run(importer, argv=None, description=None):
     for path, (_, stored) in sorted(copies.items()):
         if stored["redacted"]:
             print(f"redacted   attachment {path.relative_to(vault).as_posix()}")
+        if stored.get("unscanned"):
+            print(f"unscanned  attachment {path.relative_to(vault).as_posix()}: not UTF-8 or UTF-16 text, "
+                  "so it wasn't checked for secrets; read it before you approve")
     for line in skipped + list(notes):
         print(line)
     new = sum(p["kind"] == "new" for p in planned)

@@ -61,3 +61,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Tested on a scratch clone: the snapshot's vault holds only GUIDE.md, and check reports 0 errors there. Add a vault/extracted/ row when extraction first creates it (an empty Map path is E102).
 ## 2026-12-09 edit | pre-Phase-4 fixes B12, S02, S03: /lantern-next steps 4, 6 and 8 use isolated hand-offs (step 8 reviews the snapshot's base.diff); .claude/settings.json allows only the sandboxed agy launch line and denies git push
 - S03's launch-line part was fixed with L1 (the line now carries --settings).
+## 2026-12-09 edit | pre-Phase-4 fix S06: redaction catches prefixed and hyphenated keys, quoted values with spaces and PGP private keys; UTF-16 text attachments are scanned; an undecodable one is reported as unscanned
+- 4 tests added; 118 pass.
