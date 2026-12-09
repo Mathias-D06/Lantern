@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 LOG_KINDS = ("step", "gate", "handoff", "decision", "edit", "migrate")
 LOG_HEADING = re.compile(r"^## (\d{4}-\d{2}-\d{2}) (" + "|".join(LOG_KINDS) + r") \| (\S.*)$")
@@ -1642,8 +1642,8 @@ Raw run transcripts go in `<folder>/.runs/`, which git ignores.
 
 Isolated hand-offs (`handoff new <slug> --to <agent> --isolate`) run in a snapshot without the Map's
 `Delegate: no` paths: `handoff open <folder>` makes it, `handoff verify` checks it, `handoff land <folder>`
-copies the `may_write` files back. For agy, launch with the `--settings` file `open` prints; it denies reads
-of this checkout.
+copies the `may_write` files back. For agy, use the launch line `open` prints: `--sandbox --mode accept-edits`
+and its `--settings` file, never `--dangerously-skip-permissions` (it lets commands leave the sandbox).
 
 ## Delegates
 For each agent you delegate to: how to launch it, and the quirks a brief should repeat.
@@ -1962,14 +1962,18 @@ def handoff_open(root: Path, name: str, diff_base: str = None) -> int:
     rec = {"snapshot": str(snap), "brief_commit": commit, "snapshot_base": base, "diff_base": diff_base}
     (runs / "isolate.json").write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8", newline="\n")
     settings = runs / "agy-settings.json"
-    settings.write_text(json.dumps({"permissions": {"deny": [f"read_file({root.as_posix()})"]}}) + "\n",
-                        encoding="utf-8", newline="\n")
+    # Commands run in agy's sandbox without asking; leaving it needs an approval a headless run can't give, so it
+    # is denied (L1: under Auto mode or --dangerously-skip-permissions, BypassSandbox ignored every deny rule).
+    agy = {"agentMode": "", "toolPermission": "proceed-in-sandbox",
+           "permissions": {"deny": [f"read_file({root.as_posix()})"]}}
+    settings.write_text(json.dumps(agy) + "\n", encoding="utf-8", newline="\n")
     print(f"Snapshot: {snap}")
     print(f"  one commit of {commit[:12]}, without: {', '.join(private) or 'nothing (no Delegate: no rows)'}")
     if diff is not None:
         print(f"  with {h.rel}/base.diff ({diff_base}..{commit[:12]})")
     print("Start the delegate with its working folder set to the snapshot.")
-    print(f'For agy, also pass --settings "{settings}" (denies reads of this checkout; needs --sandbox for terminal reads).')
+    print(f'For agy: agy --sandbox --mode accept-edits --settings "{settings}" ... (never --dangerously-skip-permissions).')
+    print("  Check the run's result event: denied_actions lists anything it tried outside the sandbox.")
     print(f"Then: handoff verify {h.folder.name}, and handoff land {h.folder.name}.")
     return 0
 

@@ -55,3 +55,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-09 handoff | handoffs/2026-12-09-lantern-audit to neon (isolated): pre-Phase-4 audit of code and config, no fixes
 ## 2026-12-09 handoff | handoffs/2026-12-09-lantern-audit reviewed (all accepted except B13; S03 and S07 in part); audit in docs/audits/2026-12-pre-phase-4.md, nothing fixed
 - Critical L1: agy commands can bypass the sandbox and its deny rules under --dangerously-skip-permissions. No leak in this run (canary absent).
+## 2026-12-09 edit | pre-Phase-4 fix L1: tools/waymark.py upgraded to Waymark v0.2.1; neon launch line uses --sandbox --mode accept-edits and a settings file (handoffs/agy-settings.json or the one handoff open writes), never --dangerously-skip-permissions
+- Verified with canary probes outside this repo: the old flags let a command leave the sandbox past every deny rule; the new ones deny it and list it in denied_actions.
