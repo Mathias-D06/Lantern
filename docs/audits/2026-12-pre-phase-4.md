@@ -1,6 +1,7 @@
 # Pre-Phase-4 audit (2026-12-09)
 
-Three Neon hand-offs, reviewed by Claude. Nothing in this file has been fixed yet: it waits for the user's approval.
+Three Neon hand-offs, reviewed by Claude. The user approved the fix list on 2026-12-09 ("Approve, start fixes");
+"Fix before Phase 4" is done (see "Status" there). "Fold into Phase 4" goes into the Phase 4 plan.
 
 - `handoffs/2026-12-09-lantern-audit/`: Lantern's code and config, run in an isolated snapshot.
 - Waymark v0.2.0 audit and graphify research: run from the design workspace (Claude Folder Structure,
@@ -32,6 +33,12 @@ graph and imports folders and on this checkout. Claude planted a canary (a rando
   no read of a denied path), but nothing stops it. The protection held by Neon's choice, not by a guarantee.
 
 ## Fix before Phase 4
+
+**Status, 2026-12-09: all five done.**
+- L1: Waymark v0.2.1; launch line `--sandbox --mode accept-edits --settings`, verified with a canary (commit `1887760`).
+  The candidate below proved half right: `proceed-in-sandbox` alone failed while agy's default Auto mode was on.
+- S01: `e10419b`, snapshot tested on a scratch clone. B12, S02, S03: `b36ceea`.
+- S06: `48524bf`. B02: `7d67446`; 121 tests pass, and the fake-data end-to-end import ran cleanly.
 
 1. **L1 (critical): agy can leave its sandbox.** Under `--dangerously-skip-permissions`, a `run_command` with
    `BypassSandbox=true` runs outside the sandbox and ignores deny rules; the stream-json log doesn't record the flag.

@@ -65,3 +65,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - 4 tests added; 118 pass.
 ## 2026-12-09 edit | pre-Phase-4 fix B02: attachment names are capped at 80 characters (extension kept); every imported file is written through a .part file; a stored attachment of the wrong size stops the import instead of being skipped; a failed write lists what was completed
 - 3 tests added; 121 pass.
+## 2026-12-09 step | pre-Phase-4 fix list done (L1, S01, B12, S02, S03, S06, B02); audit file updated; Now points at Phase 4

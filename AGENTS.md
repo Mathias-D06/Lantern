@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: after the user approves `docs/audits/2026-12-pre-phase-4.md`, its "Fix before Phase 4" list, then Phase 4 with `/lantern-next`
-- waiting: user approval of the pre-Phase-4 audit; fix nothing before it
+- next: Phase 4 when the user runs `/lantern-next` (`docs/GUIDE.md`); its plan folds in "Fold into Phase 4" from `docs/audits/2026-12-pre-phase-4.md`
+- waiting: nothing
 - updated: 2026-12-09
 
 ## Map
