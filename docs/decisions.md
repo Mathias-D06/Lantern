@@ -216,3 +216,41 @@ The phase's diff is too large for one Neon run (an earlier ~1,500-line review ti
 | B-5 | Corrupt zip attachments crash with a traceback; links inside code are rewritten | ACCEPT | The core turns any unreadable attachment into an `ExportError` before writing, for every importer; Notion leaves links in code spans and blocks as written. Tests added. |
 | B-6 | Gemini HTML: unclosed `<li><p>` nests wrongly; table cells run paragraphs together | ACCEPT the second, REJECT the first | Cells now separate paragraphs with `<br>` (test added). Gemini's HTML is generated and closes its tags, so the unclosed case doesn't arise. |
 | B-7 | Missing tests | ACCEPT | Seven tests added across the importers and the core; 114 pass, none skipped. |
+
+## 2026-12-09 — Pre-Phase-4 audit (Neon, reviewed by Claude)
+
+Hand-off `handoffs/2026-12-09-lantern-audit/` (isolated snapshot, deny rules, canary). The grouped list of accepted findings and the graphify verdict are in `docs/audits/2026-12-pre-phase-4.md`. "Reproduced" means Claude ran it on fake data outside the sandbox; "read" means confirmed in the code; "not reproduced" means accepted on Neon's evidence.
+
+| # | Neon's finding | Verdict | Reason |
+|---|---|---|---|
+| L1 | (Claude) `--dangerously-skip-permissions` lets agy run a command with `BypassSandbox=true`, which ignores the deny rules, and stream-json doesn't log the flag | ACCEPT, critical | Reproduced 2026-12-09: a canary behind a deny rule was read on the second try. Every agy launch line here uses that flag. This run did not leak: no command touched the real checkout, and the snapshot canary's token is in no output. |
+| S01 | Snapshots copy `vault/wiki/`, `outputs/`, `graph/` (and later `extracted/`): only `vault/raw/` is `Delegate: no` | ACCEPT, high | Read and seen: the snapshot held the wiki; agy deny rules hid the folders, but git's index still showed their file names. |
+| S02 | `.claude/settings.json` allows `Bash(agy:*)` with any flags; nothing denies `git push` | ACCEPT, medium | Read. Lower than Neon's high: it widens what the lead can run unprompted, not what Neon can. |
+| S03 | `agy-settings.json` denies only `read_file`; the GUIDE's launch line lacks `--settings` | ACCEPT the launch line (low), REJECT the rest | agy's docs (permissions.md, read 2026-12-08) say a read deny also blocks writes and is recursive, and paths are normalised. The real gap is L1. |
+| S04 | `handoff land` follows links back to host files | ACCEPT, medium | Reproduced with an NTFS hard link (a symlink needs Developer Mode here): a host file's content landed as `RESULT.md`. Waymark code; the lead reviews landed files before commit. |
+| S05 | Imported text can carry `<script>`, `javascript:` links and HTML in `group:` into the Phase 5 app | ACCEPT, high | Reproduced: a Gemini export turns `&lt;script&gt;` into a literal `<script>` and keeps `javascript:` links. |
+| S06 | Redaction misses prefixed keys, quoted values with spaces, PGP keys; UTF-16 text attachments skip it | ACCEPT, high | Reproduced 5 of 6 patterns; the UTF-16 path read (`except UnicodeDecodeError: data = raw`). |
+| S07 | Hook bypasses: `--no-verify`, quoting of odd file names, lint skipped when only `vault/extracted/` changes | ACCEPT the last two (low), REJECT `--no-verify` | Not reproduced. A client hook can't stop `--no-verify`; that's a known limit, not a bug. |
+| S08 | `extract.py` passes paths that start with `-` to ffmpeg/ffprobe; ffconcat files | ACCEPT, low | Not reproduced; fits the code (paths passed as given). |
+| S09 | E303 compares paths case-sensitively | ACCEPT, medium | Read (`waymark.py`); Waymark finding, tracked in the v0.3 list. |
+| S10 | Unbounded reads of zip entries and text attachments; folder-mode follows symlinks | ACCEPT, low | Not reproduced; fits the code. A personal export, not untrusted input, so low. |
+| S11 | `check` runs the commands in a guide's `check:`/`pending:` | ACCEPT, info | By design; the trust boundary needs saying. Waymark finding. |
+| B01 | Lint's code regex: a ``` inside inline code hides broken links and footnotes; `~~~` fences aren't stripped | ACCEPT, high | Reproduced, with a control that does report both errors. |
+| B02 | Attachment names have no length cap; partial writes on error; a 0-byte file is skipped on re-run | ACCEPT, high | Read: no cap on `safe`, no try around the write loop, `if not stored["path"].exists()`. |
+| B03 | Tesseract can't read non-ASCII paths on Windows | ACCEPT, medium | Reproduced with `日本語.png`. It fails loudly, so medium. |
+| B04 | A UTF-8 BOM gives a false "no frontmatter"; invalid UTF-8 crashes lint | ACCEPT, medium | Reproduced the BOM case. |
+| B05 | `ONE_LINK` stops at `)` in file names | ACCEPT, low | Not reproduced; fits the regex. |
+| B06 | Non-ASCII raw file names give empty or clashing summary slugs | ACCEPT, medium | Not reproduced; fits `summary_names`. |
+| B07 | Gemini prefix stripping eats `Topic: ` from prompts | ACCEPT, low | Not reproduced; a side effect of the B-1 fix (2026-12-08). |
+| B08 | Deeply nested HTML crashes the Gemini importer (RecursionError) | ACCEPT, low | Reproduced. Takeout HTML isn't nested that deep, so low. |
+| B09 | A Notion CSV cell over 128 KB crashes the import | ACCEPT, low | Read: the default `csv.field_size_limit` (131072) is never raised. |
+| B10 | `render()` rewrites `lantern:` links inside inline code | ACCEPT, low | Not reproduced; check it against the B-5 fix before changing anything. |
+| B11 | A Claude message whose `content` is a string is split into characters | ACCEPT, low | Not reproduced; fits the code. |
+| B12 | `docs/GUIDE.md` steps 4 and 8 don't use isolated hand-offs or `base.diff` | ACCEPT, medium | Read. Phase 4 runs both steps. |
+| B13 | The hook can't find Python where only `%LOCALAPPDATA%\Python\bin` works | REJECT | `py -3` works on this machine; it only fails inside agy's sandbox, where the hook never runs. |
+| B14 | A cited folder in `raw/large/` only warns; `wiki/guide.md` clashes with `GUIDE.md`; `con` passes as a slug | ACCEPT, low | Reproduced `con`. |
+| B15 | Notion `_ALL.csv` case and NFC/NFD duplicate paths | ACCEPT, low | Not reproduced. |
+| B16 | `hhmmss(-1)`, NaN durations, tool versions sorted as text | ACCEPT, low | Not reproduced; fits the code. |
+| B17 | No `__pycache__` in `.gitignore`; skill descriptions still say `AGENTS.md`; the phase-3b roadmap entry still says `todo` | ACCEPT, low | Read all three. |
+| F01–F10 | Features: lint safety checks (F01), finer snapshot exclusions (F02), wider redaction (F03), atomic writes (F04), batched `git log` (F05), hook in Python (F06), redaction scan in `extract.py` (F07), hash cache (F08), Notion zip reuse (F09), log/overview/conflicts checks (F10) | ACCEPT F01–F04 as parts of the fixes above; F05–F10 to the backlog | Each is tied to a finding; none is needed for Phase 4 on its own. |
+| G | graphify-eval verdict (c): borrow ideas, credited | ACCEPT | Checked against its sources: 31 non-stdlib dependencies, `.md` goes to a model by default, its installers write `AGENTS.md`/`CLAUDE.md` lines and hooks. Details in the audit file. |

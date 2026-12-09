@@ -1,7 +1,7 @@
 ---
 from: opus
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: adf64de
 may_read: ["AGENTS.md", "CLAUDE.md", "README.md", "LOG.md", "docs/", "tools/", ".claude/", "app/", "handoffs/GUIDE.md", "vault/GUIDE.md", ".gitattributes", ".gitignore"]
