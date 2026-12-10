@@ -33,9 +33,16 @@ Gemini 4 Neon through the Antigravity CLI.
    `agy --sandbox --mode accept-edits --settings "<settings>" --print-timeout 45m --output-format stream-json --print "Read AGENTS.md, then handoffs/<folder>/BRIEF.md, and do it. Write RESULT.md first as a stub and fill it in as you go." > <repo>/handoffs/<folder>/.runs/run1.jsonl`
    Never `--dangerously-skip-permissions`, and never Auto mode: both let a command leave the sandbox, past
    every deny rule (`docs/audits/2026-12-pre-phase-4.md`, L1). The settings keep every command sandboxed.
-3. Read the stream-json `result` event: `status`, and `denied_actions` (a sandbox escape attempt shows there).
-   Then read the hand-off's RESULT.md and `handoff verify`, not agy's exit code.
+   Never `--mode plan` either: in print mode it has no file-discovery tools and ends the turn on the first
+   `run_command`, still reporting SUCCESS.
+3. Read the stream-json `result` event: `status`, `denied_actions` (a sandbox escape attempt shows there) and
+   `num_turns` (SUCCESS after 1 turn can hide a denial). Then read the hand-off's RESULT.md and `handoff verify`,
+   not agy's exit code. On a `print_timeout` result, resume with `agy --conversation <conversation_id>` (from the
+   result event) and tell Neon to finish RESULT.md first; don't start over.
 4. Review it like a pull request: run the build and tests, then fix or revert anything wrong. Tell me what Neon did and what you changed.
 - Quirks for the brief: its shell is PowerShell 5.1 (use `curl.exe`); `python` and `py` are WindowsApps aliases that
   fail in the sandbox, so name `C:\Users\mathi\AppData\Local\Python\bin\python.exe`; the sandbox has no network
-  (a brief that needs it adds `read_url(<domain>)` allow rules to its settings); `test_hook.py`'s `sh.exe` can't start in it.
+  (a brief that needs it adds `read_url(<domain>)` allow rules to its settings; not re-checked since 2026-12-07);
+  `test_hook.py`'s `sh.exe` can't start in it. Name any file the brief mentions that doesn't exist yet.
+- Research briefs: `search_web` returns summaries, not pages. Use it only to find URLs, fetch each page with
+  `curl.exe -sL -o <cache file> <url>`, log every fetch (url, file, size), and cite only cached files.
