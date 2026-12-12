@@ -14,8 +14,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 ## Now
 - focus: `docs/`
 - next: Phase 4 when the user runs `/lantern-next` (`docs/GUIDE.md`); its plan folds in "Fold into Phase 4" from `docs/audits/2026-12-pre-phase-4.md`
-- waiting: nothing
-- updated: 2026-12-10
+- waiting: `handoffs/2026-12-12-colab-plan-review/`
+- updated: 2026-12-12
 
 ## Map
 | Path | Form | Holds | Delegate |
