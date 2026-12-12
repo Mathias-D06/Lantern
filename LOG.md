@@ -73,3 +73,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-12 step | Phase 4 steps 1-3: oriented, grilled (K1-K8 in docs/decisions.md), plan written; docs/plans/phase-4 status planned
 ## 2026-12-12 handoff | handoffs/2026-12-12-phase-4-plan-review to neon (isolated)
 ## 2026-12-12 handoff | handoffs/2026-12-12-phase-4-plan-review reviewed: P1-P5 accepted (P3 in part); P1 changes K3 to greedy modularity (docs/decisions.md)
+## 2026-12-12 gate | docs/plans/phase-4 approved approved by user
+- "Approve Gate 1", including K3 changed to greedy modularity after the plan review (P1, docs/decisions.md).
