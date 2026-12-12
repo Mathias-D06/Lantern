@@ -82,3 +82,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - In the clone, through the real hook: the ingest commit passed; a title change without a rebuild was refused ("graph.json doesn't match the wiki"); after build_graph.py it passed.
 - No real data imported; vault/raw/ still holds only .gitkeep.
 ## 2026-12-12 step | Phase 4 step 8 NEON CODE REVIEW started: docs/plans/phase-4 status reviewing
+## 2026-12-12 handoff | handoffs/2026-12-12-phase-4-code-review to neon (isolated, --diff-base 011ef97)

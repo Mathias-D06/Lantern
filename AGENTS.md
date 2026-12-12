@@ -14,7 +14,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 ## Now
 - focus: `docs/`
 - next: Phase 4 step 8, NEON CODE REVIEW (`docs/GUIDE.md`): set `status: reviewing`, isolated hand-off `phase-4-code-review`
-- waiting: nothing
+- waiting: `handoffs/2026-12-12-phase-4-code-review/` (Neon reviews the Phase 4 code)
 - updated: 2026-12-12
 
 ## Map
