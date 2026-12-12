@@ -20,11 +20,17 @@ if [ -n "$big" ]; then
   exit 1
 fi
 
-# 3. A commit that touches vault/wiki/ must pass lint (docs/plans/phase-3.md); other commits skip it.
-git diff --cached --quiet -- vault/wiki/ && exit 0
+# 3. A commit that touches vault/wiki/ or vault/graph/ must pass lint (docs/plans/phase-3.md) and carry an
+#    up-to-date graph (docs/plans/phase-4.md); other commits skip it.
+git diff --cached --quiet -- vault/wiki/ vault/graph/ && exit 0
 # Lint reads the working tree, so it only checks what is being committed when nothing in the wiki is left out.
 if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-standard -- vault/wiki/)" ]; then
   echo "pre-commit: vault/wiki/ has unstaged or untracked changes. Stage or stash them so lint checks exactly this commit." >&2
+  exit 1
+fi
+# The graph is checked against the working tree too, so graph.json must be tracked and fully staged.
+if ! git diff --quiet -- vault/graph/ || [ -n "$(git ls-files --others --exclude-standard -- vault/graph/)" ]    || [ -z "$(git ls-files -- vault/graph/graph.json)" ]; then
+  echo "pre-commit: vault/graph/graph.json is untracked or has unstaged changes. Run python tools/build_graph.py and stage it." >&2
   exit 1
 fi
 # Lint checks page and time citations against vault/extracted/, so that must match the commit too.
@@ -51,8 +57,12 @@ fi
 # Run each candidate rather than just finding it: Windows' Store alias "python" exists but doesn't run. 3.9+ for is_relative_to.
 for py in python3 python "py -3"; do
   if $py -c "import sys; sys.exit(sys.version_info < (3, 9))" >/dev/null 2>&1; then
-    $py tools/lint_wiki.py && exit 0
-    echo "pre-commit: lint errors above. Fix them before committing the wiki." >&2
+    if ! $py tools/lint_wiki.py; then
+      echo "pre-commit: lint errors above. Fix them before committing the wiki." >&2
+      exit 1
+    fi
+    $py tools/build_graph.py --check && exit 0
+    echo "pre-commit: vault/graph/graph.json doesn't match the wiki. Run python tools/build_graph.py and stage it." >&2
     exit 1
   fi
 done

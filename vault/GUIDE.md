@@ -17,7 +17,7 @@ pending: ["{python}", "tools/lint_wiki.py", "--uningested"]
 - `vault/extracted/` mirrors `raw/` with the text of each PDF, image, audio and video file: `raw/docs/report.pdf` → `extracted/docs/report.pdf.md`. Only `tools/extract.py` writes there, and only after the user has seen its `--dry-run` list for real files and said yes. Commit an approved run as `extract | N files`, staging the files it lists with `--written`. A PDF's text is under `## Page N` (`(OCR)` for a scanned page), an image's under `## Text`, and a recording's one line per segment, `[HH:MM:SS] text`.
 - `vault/wiki/` holds your pages, in one flat folder of lowercase kebab-case `.md` files. You are its only writer. When the user wants to correct or add something, they write a raw note and you ingest it.
 - `vault/outputs/` holds query answers worth keeping, named `YYYY-MM-DD-slug.md`.
-- `vault/graph/` and `app/` are reserved for the viewer; leave them as they are.
+- `vault/graph/graph.json` is the wiki's graph for the viewer: built by `python tools/build_graph.py`, committed with every wiki change, never edited by hand. `app/` is reserved for the viewer; leave it as it is.
 
 ## Paths
 
@@ -50,7 +50,7 @@ group: health
 
 - `created` and `updated` are ISO dates; set `updated` on every edit.
 - `sources` lists every raw file the page's footnotes cite, and only those, on one line as double-quoted paths. Every page has at least one.
-- `group` is one free-text label for clustering the graph. Reuse a label from the `Groups:` line in `index.md`; add a new one only when none fits.
+- `group` is one label for clustering the graph, in lowercase kebab-case (`health`, `side-projects`). Reuse a label from the `Groups:` line in `index.md`; add a new one only when none fits.
 
 ### Slugs
 
@@ -59,12 +59,18 @@ group: health
 - A `source-summary` is `src-` plus the raw file's name without extension, in slug form (lowercase, other characters turned into `-`): `raw/notes/Sleep Notes.md` becomes `src-sleep-notes`. If another raw file's summary already has that name, use the file's path under `raw/` instead: `src-notes-sleep-notes`. If that is taken too (`x.pdf` beside `x.md`), keep the extension: `src-x-pdf`, or `src-notes-x-pdf`.
 - Every slug is unique across all of `vault/`, including the basenames of files in `raw/` and `outputs/`, so a link can only resolve one way.
 - To rename a page, update every `[[link]]` to it in the same edit and log the rename.
+- A slug can't be a Windows device name (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`) or `guide`.
 
 ### Wikilinks
 
 - Link wiki pages with `[[slug]]`, or `[[slug|shown text]]` for different text.
 - Wikilinks point only at wiki pages. Raw files are reached through footnotes.
 - Before linking, find the existing page or create it in the same pass. Every link resolves.
+- A link written in another form, such as `[[Sleep Habits]]`, resolves to the page with that slug form; lint warns, so write the slug itself.
+
+### Markup
+
+- No raw HTML outside code: write `&lt;` for a literal `<`. Links in page text are `http(s):` or `mailto:` only. The viewer shows page text and labels, so these are errors.
 
 ### Summaries and orphans
 
@@ -126,15 +132,16 @@ Run an ingest only when the user asks. Un-ingested raw files are the ones no `so
 4. Update `index.md` (entries and the `Groups:` line) and, if the big picture changed, `overview.md`.
 5. Append the log entry.
 6. Run `python tools/lint_wiki.py` and fix every error; the pre-commit hook refuses wiki commits that fail it.
-7. Commit: `git add` each wiki file you touched and the raw file, by explicit path (for a git-ignored audio, video or `raw/large/` file, its extracted file instead), then commit with the log heading as the message (`ingest | raw/path.md`). Leave pushing to the user.
+7. Run `python tools/build_graph.py`.
+8. Commit: `git add` each wiki file you touched, `vault/graph/graph.json` and the raw file, by explicit path (for a git-ignored audio, video or `raw/large/` file, its extracted file instead), then commit with the log heading as the message (`ingest | raw/path.md`). Leave pushing to the user.
 
-The ingest is done when every page you touched has today's `updated`, lint reports no errors, and the log entry and commit exist.
+The ingest is done when every page you touched has today's `updated`, lint reports no errors, the graph is rebuilt, and the log entry and commit exist. The pre-commit hook refuses a wiki commit whose `graph.json` doesn't match the wiki.
 
 In Claude Code, the user runs this with `/ingest` (`.claude/skills/ingest/`).
 
 ## Edit
 
-Restructuring, renames and lint fixes are edits. Make them with the same rules, append an `edit` log entry, and commit the touched files by explicit path with the log heading as the message.
+Restructuring, renames and lint fixes are edits. Make them with the same rules, append an `edit` log entry, run `python tools/build_graph.py`, and commit the touched files and `vault/graph/graph.json` by explicit path with the log heading as the message.
 
 ## Query
 
@@ -142,7 +149,7 @@ Answer from the wiki, linking the pages you used. When the wiki doesn't cover th
 
 ## Lint
 
-`python tools/lint_wiki.py` checks the rules above mechanically. **Errors** (layout, frontmatter, footnotes, sources, links, slug clashes, index, summaries, locators: a missing or out-of-range page or time, a locator on a file that takes none, a cited media file with no extracted text) must be fixed. **Warnings** (raw files not yet ingested, orphans, media not yet extracted or changed since, a cited git-ignored file missing from this disk, a time that doesn't start a transcript segment) are work still to do. `--uningested` lists un-ingested raw files, oldest first.
+`python tools/lint_wiki.py` checks the rules above mechanically. **Errors** (layout, frontmatter, footnotes, sources, links, slug clashes, index, summaries, locators: a missing or out-of-range page or time, a locator on a file that takes none, a cited media file with no extracted text; markup: raw HTML, unsafe link schemes, a non-kebab-case `group`, a reserved slug, a page that isn't UTF-8) must be fixed. **Warnings** (raw files not yet ingested, orphans, media not yet extracted or changed since, a cited git-ignored file missing from this disk, a time that doesn't start a transcript segment, a link written in slug form) are work still to do. `--uningested` lists un-ingested raw files, oldest first.
 
 One check needs reading: open `## Conflicts` entries whose settling note has already been ingested.
 
@@ -164,7 +171,7 @@ Each file is ingested exactly as the **Ingest** section above says; this procedu
 
    When nothing is un-ingested, say so and stop.
 3. **Ingest the file**, following this guide: Ingest, Pages, Summaries and orphans, Citations, Speakers, Conflicts. For an imported chat (`raw/claude/…`, `raw/gemini/…`), every claim passes the Speakers rule: the user's words become facts about the user; Claude's and Gemini's are attributed.
-4. **Lint, then commit.** Run `python tools/lint_wiki.py` and fix every error, then commit as Ingest step 7 says. Lint is green when it reports `0 errors`.
+4. **Lint, then commit.** Run `python tools/lint_wiki.py` and fix every error, then build the graph and commit as Ingest steps 7 and 8 say. Lint is green when it reports `0 errors`.
    - Still red after two rounds of fixes: stop. Files already committed stay committed. Show the errors, leave this file's changes uncommitted, and ask whether to fix them together or discard them.
 5. **Report** for each file: its summary page, the pages created and updated, any conflicts recorded, and lint's warnings.
 
@@ -174,5 +181,5 @@ Each file is ingested exactly as the **Ingest** section above says; this procedu
 2. For each page with a `## Conflicts` section, check whether an ingested raw note explicitly names one of its claims as settled (this guide, Conflicts).
 3. Report three lists, each item with its page and the rule it breaks: **errors**, **warnings**, and **conflicts ready to settle**. If all three are empty, say the wiki is clean and stop.
 4. Propose a fix for each error, each settleable conflict and each orphan (a link from a related content page). For un-ingested raw files, suggest `/ingest`. Then stop and wait for the user's approval.
-5. Apply only the approved fixes, following the **Edit** section above: append one `edit | lint fixes` log entry, run lint again, then commit the touched files by explicit path with the message `edit | lint fixes`. Show the final lint result.
+5. Apply only the approved fixes, following the **Edit** section above: append one `edit | lint fixes` log entry, run lint again, run `python tools/build_graph.py`, then commit the touched files and `vault/graph/graph.json` by explicit path with the message `edit | lint fixes`. Show the final lint result.
    - The pre-commit hook refuses any wiki commit while lint reports errors, so the commit needs every error fixed. If approved fixes leave errors behind, say which, and ask whether to fix those too or leave the approved changes uncommitted.

@@ -3,10 +3,10 @@
 
     python tools/tests/e2e.py setup DIR   # clone into DIR/lantern, import the fake exports, place media, extract
     (ingest one of each type in DIR/lantern/vault, following vault/GUIDE.md)
-    python tools/tests/e2e.py check DIR   # lint, then confirm every #page=N and #t=S claim against the extracted text
+    python tools/tests/e2e.py check DIR   # lint, confirm every #page=N and #t=S claim, then build and check the graph
     python tools/tests/e2e.py clean DIR   # delete the clone
 
-Phase 4 re-runs this with the graph build added (docs/plans/phase-3b.md, End to end).
+Phase 4 added the graph build to the check (docs/plans/phase-3b.md and phase-4.md, End to end).
 """
 import json
 import os
@@ -136,6 +136,27 @@ def check(base):
             failures.append(f"no source-summary for a {kind}")
     if checked == 0:
         failures.append("no #page= or #t= citations to check")
+
+    # Phase 4: the graph builds, is byte-identical when rebuilt, passes --check, and holds every typed page.
+    graph_py = [sys.executable, str(vault.parent / "tools" / "build_graph.py"), "--vault", str(vault)]
+    graph_file = vault / "graph" / "graph.json"
+    builds = []
+    for _ in range(2):
+        run = subprocess.run(graph_py, capture_output=True, text=True)
+        builds.append(graph_file.read_bytes() if run.returncode == 0 and graph_file.is_file() else None)
+        if run.returncode:
+            failures.append("build_graph.py failed:\n" + run.stdout + run.stderr)
+            break
+    if builds[0] is not None:
+        print(run.stdout.strip())
+        if len(builds) == 2 and builds[0] != builds[1]:
+            failures.append("graph.json differs between two builds")
+        if subprocess.run(graph_py + ["--check"], capture_output=True).returncode:
+            failures.append("build_graph.py --check fails right after a build")
+        typed = {p.stem for p in (vault / "wiki").glob("*.md") if p.stem not in ("index", "log", "overview")}
+        nodes = {n["id"] for n in json.loads(builds[0])["nodes"]}
+        if nodes != typed:
+            failures.append(f"graph nodes {sorted(nodes ^ typed)} don't match the typed pages")
     for f in failures:
         print("FAIL", f)
     print("End to end: " + ("FAILED" if failures else "passed"))

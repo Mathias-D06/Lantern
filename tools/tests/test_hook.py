@@ -22,12 +22,20 @@ class HookTest(unittest.TestCase):
         shutil.copy(TOOLS / "hooks" / "pre-commit", self.repo / "tools" / "hooks" / "pre-commit")
         shutil.copy(TOOLS / "lint_wiki.py", self.repo / "tools" / "lint_wiki.py")
         shutil.copy(TOOLS / "importer_core.py", self.repo / "tools" / "importer_core.py")
+        shutil.copy(TOOLS / "build_graph.py", self.repo / "tools" / "build_graph.py")
         self.git("init", "-q")
         self.git("config", "core.hooksPath", "tools/hooks")
         self.git("config", "core.autocrlf", "false")
         self.write(clean_vault())
+        self.build()
         self.git("add", "-A")
         self.assertTrue(self.commit("initial"), self.last)
+
+    def build(self):
+        """Rebuild vault/graph/graph.json and stage it, as Ingest and Edit do."""
+        result = subprocess.run([sys.executable, "tools/build_graph.py"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.git("add", "vault/graph/graph.json")
 
     def git(self, *args):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
@@ -88,6 +96,9 @@ class HookTest(unittest.TestCase):
         self.assertFalse(self.commit("forgot the raw file"))
         self.assertIn("raw/notes/fresh.md", self.last)
         self.git("add", "vault/raw/notes/fresh.md")
+        self.assertFalse(self.commit("graph not rebuilt"))
+        self.assertIn("graph.json doesn't match the wiki", self.last)
+        self.build()
         self.assertTrue(self.commit("with the raw file"), self.last)
 
     def test_file_over_50_mb_is_refused_anywhere(self):
@@ -113,6 +124,7 @@ class HookTest(unittest.TestCase):
     def test_unstaged_extracted_change_is_refused_on_wiki_commits(self):  # added after Neon's code review
         from test_lint_wiki import media_vault
         self.write(media_vault())
+        self.build()
         self.git("add", "-A")
         self.assertTrue(self.commit("media"), self.last)
         self.append("extracted/docs/report.pdf.md", "## Page 2\n\nb\n")
@@ -126,12 +138,34 @@ class HookTest(unittest.TestCase):
         files = media_vault()
         (self.repo / ".gitignore").write_text("vault/raw/**/*.m4a\n", encoding="utf-8")
         self.write(files)
+        self.build()
         self.git("add", ".gitignore", "vault/raw", "vault/wiki", "vault/extracted/docs", "vault/extracted/img")
         self.assertFalse(self.commit("forgot the transcript"))
         self.assertIn("vault/extracted/audio/memo.m4a.md", self.last)
         self.assertNotIn(f"vault/{AUDIO}", self.last)  # the ignored original is never expected in git
         self.git("add", "vault/extracted/audio")
         self.assertTrue(self.commit("with the transcript"), self.last)
+
+    # Phase 4: the graph must match the wiki (docs/plans/phase-4.md).
+    def test_stale_untracked_or_unstaged_graph_is_refused(self):
+        self.write({"wiki/naps.md": clean_vault()["wiki/naps.md"].replace("Naps after lunch.", "# Naps\n\nNaps after lunch.")})
+        self.git("add", "vault/wiki")
+        self.assertFalse(self.commit("title changed, graph stale"))
+        self.assertIn("graph.json doesn't match the wiki", self.last)
+        subprocess.run([sys.executable, "tools/build_graph.py"], cwd=self.repo, capture_output=True)
+        self.assertFalse(self.commit("graph rebuilt but not staged"))
+        self.assertIn("untracked or has unstaged changes", self.last)
+        self.git("add", "vault/graph/graph.json")
+        self.assertTrue(self.commit("graph staged"), self.last)
+        self.git("rm", "-q", "--cached", "vault/graph/graph.json")
+        self.assertFalse(self.commit("graph untracked"))
+        self.assertIn("untracked or has unstaged changes", self.last)
+
+    def test_graph_only_edit_is_refused(self):
+        self.append("graph/graph.json", " ")
+        self.git("add", "vault/graph/graph.json")
+        self.assertFalse(self.commit("hand-edited graph"))
+        self.assertIn("graph.json doesn't match the wiki", self.last)
 
     def test_commit_outside_wiki_skips_lint(self):
         self.append("wiki/log.md", "- [[ghost]]\n")  # broken but not staged

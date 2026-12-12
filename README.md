@@ -27,6 +27,7 @@ Lantern/
 ├── handoffs/               # delegate briefs, results and reviews
 ├── tools/
 │   ├── hooks/pre-commit    # keeps vault/raw/ files permanent; lints wiki commits
+│   ├── build_graph.py      # the wiki's graph into vault/graph/graph.json
 │   ├── extract.py          # PDF, image, audio and video text into vault/extracted/
 │   ├── import_claude.py    # imports a Claude.ai export into vault/raw/claude/
 │   ├── import_gemini.py    # imports Google Takeout's Gemini activity into vault/raw/gemini/
@@ -45,7 +46,7 @@ Lantern/
     │   ├── log.md          # append-only log of ingests and edits
     │   └── overview.md     # living summary
     ├── outputs/            # saved query answers
-    └── graph/              # reserved for the viewer
+    └── graph/              # graph.json for the viewer; built by tools/build_graph.py
 ```
 
 ## Adding each type of material
@@ -75,4 +76,4 @@ To re-check everything on fake data in a throwaway clone: `python tools/tests/e2
 
 ## Building the wiki
 
-In Claude Code, `/ingest` turns the oldest un-ingested raw file into wiki pages (or `/ingest 5`, or `/ingest <path>`), and `/lint` reports problems and fixes the ones you approve. `python tools/lint_wiki.py` runs the checks directly.
+In Claude Code, `/ingest` turns the oldest un-ingested raw file into wiki pages (or `/ingest 5`, or `/ingest <path>`), and `/lint` reports problems and fixes the ones you approve. `python tools/lint_wiki.py` runs the checks directly, and `python tools/build_graph.py` rebuilds `vault/graph/graph.json`, which every wiki commit carries (`--check` tests it without writing).
