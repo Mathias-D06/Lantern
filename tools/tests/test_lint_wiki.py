@@ -447,5 +447,97 @@ class MediaLintTest(unittest.TestCase):
         self.assertEqual((code, errors), (0, []))
 
 
+# Phase 4: the shared page parser and the safety checks (docs/plans/phase-4.md).
+class ParserTest(unittest.TestCase):
+    def plain(self, body):
+        return lw.strip_code(body)
+
+    def test_fences(self):
+        self.assertNotIn("[[a]]", self.plain("```\n[[a]]\n```\nafter"))
+        self.assertNotIn("[[a]]", self.plain("~~~ python\n[[a]]\n~~~"))
+        self.assertNotIn("[[a]]", self.plain("````\n```\n[[a]]\n```\n````"))  # a shorter fence doesn't close
+        self.assertNotIn("[[a]]", self.plain("   ```\n[[a]]\n   ```"))  # indented up to 3 spaces
+        self.assertIn("[[a]]", self.plain("    ```\n[[a]]"))  # 4 spaces: not a fence
+        self.assertNotIn("[[b]]", self.plain("```\nopen\n[[b]]"))  # an unclosed fence runs to the end
+        self.assertIn("[[c]]", self.plain("```foo``` and [[c]]"))  # inline code at the start of a line
+        self.assertIn("[[d]]", self.plain("```\n[[x]]\n~~~\n```\n[[d]]"))  # ~~~ doesn't close a ``` fence
+
+    def test_inline_code(self):
+        self.assertIn("[[a]]", self.plain("`` ``` `` then [[a]]"))  # ``` inside inline code hides nothing after it
+        self.assertNotIn("[[a]]", self.plain("`[[a]]` text"))
+        self.assertIn("[[a]]", self.plain("a ` stray\n\n[[a]] and ` b"))  # backticks don't pair across a blank line
+        self.assertIn("[[a]]", self.plain("`` one ` [[a]]"))  # unmatched runs stay text
+
+    def test_title_and_resolve(self):
+        self.assertEqual(lw.page_title("```\n# not this\n```\n# Real `x` title\n", "s"), "Real `x` title")
+        self.assertEqual(lw.page_title("no heading\n", "slug"), "slug")
+        slugs = {"sleep-habits"}
+        self.assertEqual(lw.resolve("sleep-habits", slugs), ("sleep-habits", True))
+        self.assertEqual(lw.resolve(" Sleep Habits ", slugs), ("sleep-habits", False))
+        self.assertIsNone(lw.resolve("ghost", slugs))
+
+    def test_unsafe_links(self):
+        bad = ["[x](javascript:alert(1))", "[x](<javascript:alert(1)>)", "[r]: javascript:alert(1)",
+               "<javascript:alert(1)>", "[x](JaVaScRiPt:x)", "[x](java&#115;cript:x)", "[x](data:text/html,x)",
+               "[x](file:///C:/x)"]
+        for text in bad:
+            self.assertTrue(lw.unsafe_links(text), text)
+        good = ["[x](https://a.org)", "[x](mailto:a@b.org)", "<https://a.org>", "<a@b.org>", "[x](page.md#sec:1)",
+                "[^1]: [r](../raw/a.md)", "[x](../raw/a%20b.md)"]
+        for text in good:
+            self.assertFalse(lw.unsafe_links(text), text)
+
+    def test_html_tags(self):
+        for text in ["<script>x</script>", "<img\nsrc=x onerror=y>", "<br/>", "a<b and c>d"]:
+            self.assertTrue(lw.HTML_TAG.search(text), text)
+        for text in ["<https://a.org>", "<a@b.org>", "a < b > c", "1<2"]:
+            self.assertFalse(lw.HTML_TAG.search(text), text)
+
+
+class SafetyLintTest(unittest.TestCase):
+    setUp, write, run_lint, assertError = LintTest.setUp, LintTest.write, LintTest.run_lint, LintTest.assertError
+
+    def test_new_errors(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW], f"Naps.[^1] Part of [[sleep-habits]]. <b>bold</b> "
+                                     f"[x](javascript:alert(1)) `<i>code is fine</i>`\n\n{FOOT}", group="Health Stuff")
+        files["wiki/con.md"] = page("topic", [RAW], f"Device.[^1] [[naps]]\n\n{FOOT}")
+        files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "con")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "frontmatter", "group must be lowercase kebab-case")
+        self.assertError(errors, "naps.md", "html", "<b>")
+        self.assertError(errors, "naps.md", "links", "only http, https and mailto")
+        self.assertFalse([e for e in errors if "<i>" in e], errors)
+        self.assertError(errors, "con.md", "layout", "Windows device name")
+
+    def test_slug_form_links_count_everywhere(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW], f"Naps.[^1] Part of [[Sleep Habits]].\n\n{FOOT}")
+        files["wiki/src-sleep.md"] = files["wiki/src-sleep.md"].replace("[[sleep-habits]]", "[[Sleep Habits]]")
+        files["wiki/index.md"] = files["wiki/index.md"].replace("[[sleep-habits]]", "[[Sleep Habits]]")
+        code, errors, warnings, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+        self.assertTrue(any("naps.md: links: [[Sleep Habits]] resolves by its slug form; write [[sleep-habits]]" in w
+                            for w in warnings), warnings)
+        self.assertFalse([w for w in warnings if "orphan" in w], warnings)
+
+    def test_bom_and_invalid_utf8(self):
+        files = clean_vault()
+        files["wiki/naps.md"] = "\ufeff" + files["wiki/naps.md"]
+        code, errors, _, _ = self.run_lint(files)
+        self.assertEqual((code, errors), (0, []))
+        (self.vault / "wiki" / "bad.md").write_bytes(b"---\ntype: topic\n\xff\xfe broken\n")
+        code, errors, _, _ = self.run_lint()
+        self.assertEqual(code, 1)
+        self.assertError(errors, "bad.md", "layout", "not valid UTF-8")
+
+    def test_triple_backtick_in_inline_code_no_longer_hides_errors(self):  # audit B01
+        files = clean_vault()
+        files["wiki/naps.md"] = page("topic", [RAW], f"Naps.[^1] `` ``` `` [[ghost]] [^9]\n\n{FOOT}")
+        _, errors, _, _ = self.run_lint(files)
+        self.assertError(errors, "naps.md", "links", "[[ghost]]")
+        self.assertError(errors, "naps.md", "footnotes", "[^9] has no definition")
+
+
 if __name__ == "__main__":
     unittest.main()

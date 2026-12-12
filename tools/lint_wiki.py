@@ -7,6 +7,7 @@ Usage: python tools/lint_wiki.py [--vault DIR] [--uningested]
 """
 import argparse
 import hashlib
+import html
 import json
 import re
 import subprocess
@@ -24,7 +25,19 @@ TYPES = {"topic", "project", "person", "decision", "source-summary"}
 FIELDS = ("type", "created", "updated", "sources", "group")
 KEBAB = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
+FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+FENCE_CLOSE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
+BLANK_LINE = re.compile(r"\n[ \t]*\n")
+TITLE = re.compile(r"^# +(.+?)[ \t]*#*[ \t]*$", re.M)
+HTML_TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>", re.S)  # autolinks (<https:…>, <a@b>) don't match
+LINK_TARGETS = [
+    re.compile(r"\]\(\s*(<[^>\n]*>|[^)\s]+)"),                          # [text](target), [text](<target>)
+    re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(<[^>\n]*>|\S+)", re.M),  # [ref]: target (footnotes excluded)
+    re.compile(r"<([A-Za-z][A-Za-z0-9+.-]*:[^<>\s]*)>"),                # <scheme:…> autolinks
+]
+SCHEME = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*):")  # its characters exclude / ? #, so a match comes before them
+SAFE_SCHEMES = {"http", "https", "mailto"}
+RESERVED = {"con", "prn", "aux", "nul", "guide"} | {f"{d}{n}" for d in ("com", "lpt") for n in range(1, 10)}
 WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 FOOTNOTE_DEF = re.compile(r"^\[\^([^\]]+)\]:[ \t]*(.*)$", re.M)
 FOOTNOTE_REF = re.compile(r"\[\^([^\]]+)\]")  # run after FOOTNOTE_DEF lines are removed
@@ -35,6 +48,84 @@ FED_INTO = re.compile(r"^## Fed into[ \t]*(?:\n|\Z)(.*?)(?=^## |\Z)", re.M | re.
 
 def slugify(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+# The page parser shared with tools/build_graph.py (docs/plans/phase-4.md), so lint and the graph read pages alike.
+
+def read_page(path):
+    """A page's text with \\n line ends, or None if it isn't valid UTF-8. A leading BOM is dropped."""
+    try:
+        return path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+    except UnicodeDecodeError:
+        return None
+
+
+def strip_fences(body):
+    """Blank out fenced code blocks, following CommonMark; line count is kept."""
+    out, fence = [], None
+    for line in body.split("\n"):
+        if fence:
+            m = FENCE_CLOSE.match(line)
+            if m and m[1][0] == fence[0] and len(m[1]) >= len(fence):
+                fence = None
+            out.append("")
+            continue
+        m = FENCE_OPEN.match(line)
+        if m and not (m[1][0] == "`" and "`" in m[2]):  # ```foo``` on its own line is inline code
+            fence = m[1]
+            out.append("")
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def strip_inline(paragraph):
+    """Remove inline code: a run of N backticks closes only at the next run of exactly N; unmatched runs stay."""
+    runs = list(re.finditer(r"`+", paragraph))
+    out, pos, k = [], 0, 0
+    while k < len(runs):
+        close = next((j for j in range(k + 1, len(runs)) if len(runs[j][0]) == len(runs[k][0])), None)
+        if close is None:
+            k += 1
+            continue
+        out.append(paragraph[pos:runs[k].start()])
+        pos, k = runs[close].end(), close + 1
+    return "".join(out) + paragraph[pos:]
+
+
+def strip_code(body):
+    """The page body without fenced blocks or inline code (inline code never spans a blank line)."""
+    text = strip_fences(body)
+    parts = BLANK_LINE.split(text)
+    seps = BLANK_LINE.findall(text)
+    return "".join(strip_inline(p) + (seps[i] if i < len(seps) else "") for i, p in enumerate(parts))
+
+
+def page_title(body, slug):
+    m = TITLE.search(strip_fences(body))
+    return m[1] if m else slug
+
+
+def resolve(target, slugs):
+    """(slug, exact) for a [[link]]'s target, or None: the exact slug first, then its slug form (docs, K7)."""
+    target = target.strip()
+    if target in slugs:
+        return target, True
+    form = slugify(target)
+    return (form, False) if form in slugs else None
+
+
+def unsafe_links(plain):
+    """Link targets whose scheme isn't http, https or mailto, outside code and footnote definitions."""
+    text = FOOTNOTE_DEF.sub("", plain)
+    found = []
+    for pattern in LINK_TARGETS:
+        for m in pattern.finditer(text):
+            target = re.sub(r"\s", "", html.unescape(m[1].strip("<>")))
+            scheme = SCHEME.match(target)
+            if scheme and scheme[1].lower() not in SAFE_SCHEMES:
+                found.append(m[1])
+    return found
 
 
 def split_frontmatter(text):
@@ -96,10 +187,13 @@ def check_frontmatter(raw):
         except ValueError:
             problems.append("sources must be a one-line list of at least one double-quoted path")
     if "group" in raw:
-        if scalar(raw["group"]).strip():
-            clean["group"] = scalar(raw["group"]).strip()
-        else:
+        group = scalar(raw["group"]).strip()
+        if not group:
             problems.append("group is empty")
+        elif not KEBAB.fullmatch(group):  # groups become labels in the viewer: no markup, no spaces
+            problems.append(f"group must be lowercase kebab-case: {raw['group']!r}")
+        else:
+            clean["group"] = group
     return clean, problems
 
 
@@ -214,10 +308,15 @@ def lint(vault):
         else:
             if not KEBAB.fullmatch(entry.stem):
                 error(name, "layout", "filename must be lowercase kebab-case")
-            text = entry.read_text(encoding="utf-8").replace("\r\n", "\n")
+            if entry.stem.lower() in RESERVED:
+                error(name, "layout", "a Windows device name or 'guide' can't be a slug")
+            text = read_page(entry)
+            if text is None:
+                error(name, "layout", "not valid UTF-8")
+                continue
             raw_fields, body = split_frontmatter(text)
             pages[entry.stem] = {"file": name, "text": text, "raw_fields": raw_fields,
-                                 "plain": CODE.sub("", body)}  # frontmatter isn't markdown: paths in it can hold [[ or `
+                                 "plain": strip_code(body)}  # frontmatter isn't markdown: paths in it can hold [[ or `
 
     typed = {slug: p for slug, p in pages.items() if slug not in SPECIAL}
     for slug, page in typed.items():
@@ -269,10 +368,19 @@ def lint(vault):
                 error(page["file"], "sources", f"cites {path} but sources: doesn't list it")
             for path in sorted(listed - cited):
                 error(page["file"], "sources", f"sources: lists {path} but no footnote cites it")
-        page["links"] = [m.strip() for m in WIKILINK.findall(plain)]
-        for target in page["links"]:
-            if target not in pages:
-                error(page["file"], "links", f"[[{target}]] doesn't resolve to a wiki page")
+        page["links"] = []
+        for target in WIKILINK.findall(plain):
+            found = resolve(target, pages)
+            if found is None:
+                error(page["file"], "links", f"[[{target.strip()}]] doesn't resolve to a wiki page")
+                continue
+            if not found[1]:
+                warning(page["file"], "links", f"[[{target.strip()}]] resolves by its slug form; write [[{found[0]}]]")
+            page["links"].append(found[0])
+        for tag in sorted(set(HTML_TAG.findall(plain))):
+            error(page["file"], "html", f"raw HTML isn't allowed: {' '.join(tag.split())[:60]} (write &lt; or put it in code)")
+        for target in sorted(set(unsafe_links(plain))):
+            error(page["file"], "links", f"only http, https and mailto links are allowed: {target[:60]}")
 
     # Lowercased: on Windows and in Obsidian, raw/Naps.md and [[naps]] are the same name.
     other_stems = {Path(p).stem.lower() for p in visible_files(vault, "raw") + visible_files(vault, "outputs")}
@@ -328,7 +436,7 @@ def lint(vault):
         if not fed:
             error(page["file"], "summary", "no ## Fed into section")
             continue
-        listed = {m.strip() for m in WIKILINK.findall(fed[1])}
+        listed = {found[0] for found in (resolve(m, pages) for m in WIKILINK.findall(fed[1])) if found}
         citing = {s for s, p in content.items() if raw in p["fm"].get("sources", [])}
         for missing in sorted(citing - listed):
             error(page["file"], "summary", f"## Fed into is missing [[{missing}]], which cites {raw}")
