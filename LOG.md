@@ -76,3 +76,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-12 gate | docs/plans/phase-4 approved approved by user
 - "Approve Gate 1", including K3 changed to greedy modularity after the plan review (P1, docs/decisions.md).
 ## 2026-12-12 step | Phase 4 step 6 BUILD started: docs/plans/phase-4 status building
+## 2026-12-12 step | Phase 4 step 6 BUILD done: shared parser and lint checks, tools/build_graph.py, hook and GUIDE changes; 138 tests pass

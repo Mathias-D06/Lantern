@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 4 step 6, BUILD (`docs/GUIDE.md`): shared page parser and lint checks, then `tools/build_graph.py`, then hook and GUIDE
+- next: Phase 4 step 7, VERIFY (`docs/GUIDE.md`): all tests, then the fake-data end-to-end run with the graph build
 - waiting: nothing
 - updated: 2026-12-12
 
