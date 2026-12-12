@@ -69,3 +69,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-10 edit | handoffs/GUIDE.md neon section: never --mode plan; check num_turns; resume a print_timeout with --conversation; name missing files in the brief; research briefs fetch with curl.exe into a cache; read_url claim marked unverified
 - From the 2026-12-10 skill review (task-observer observations 0004, 0005, 0006, 0009), second opinion by Neon.
 ## 2026-12-12 handoff | handoffs/2026-12-12-colab-plan-review to neon (isolated): review of the draft plan for an opt-in Colab transcription backend, no fixes
+## 2026-12-12 handoff | handoffs/2026-12-12-colab-plan-review reviewed (N1–N5 and Q3–Q5 accepted, N4 in part, Q2 rejected); revised plan v2 in docs/decisions.md, pending the user; nothing built

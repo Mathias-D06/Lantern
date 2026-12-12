@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: e7cbe9d
 may_read: ["AGENTS.md", "README.md", "docs/plans/phase-3b.md", "docs/decisions.md", "docs/roadmap.md", "tools/extract.py", "handoffs/2026-12-12-colab-plan-review/BRIEF.md"]

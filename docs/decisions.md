@@ -254,3 +254,28 @@ Hand-off `handoffs/2026-12-09-lantern-audit/` (isolated snapshot, deny rules, ca
 | B17 | No `__pycache__` in `.gitignore`; skill descriptions still say `AGENTS.md`; the phase-3b roadmap entry still says `todo` | ACCEPT, low | Read all three. |
 | F01–F10 | Features: lint safety checks (F01), finer snapshot exclusions (F02), wider redaction (F03), atomic writes (F04), batched `git log` (F05), hook in Python (F06), redaction scan in `extract.py` (F07), hash cache (F08), Notion zip reuse (F09), log/overview/conflicts checks (F10) | ACCEPT F01–F04 as parts of the fixes above; F05–F10 to the backlog | Each is tied to a finding; none is needed for Phase 4 on its own. |
 | G | graphify-eval verdict (c): borrow ideas, credited | ACCEPT | Checked against its sources: 31 non-stdlib dependencies, `.md` goes to a model by default, its installers write `AGENTS.md`/`CLAUDE.md` lines and hooks. Details in the audit file. |
+
+## 2026-12-12 — Neon's review of the Colab plan
+
+Draft (v1) in `handoffs/2026-12-12-colab-plan-review/BRIEF.md`; Neon's critique in that folder's `RESULT.md`.
+Nothing is built and nothing is on the roadmap: the revised plan below waits for you.
+
+| # | Point | Verdict | Reason |
+|---|---|---|---|
+| N1 | Colab is premature: the laptop's Vulkan build (J5) and the RX 9070 XT desktop are config-only (J1) and upload nothing | ACCEPT | No real media is in yet. Measuring the local options comes first, and Colab is built only if they're too slow for your backlog. |
+| N2 | Compiling CUDA whisper.cpp and fetching the model every session wastes units; a disconnect loses the batch; Ctrl+C can orphan a VM | ACCEPT | Build the CUDA binary once at the pinned version, keep it in `%LOCALAPPDATA%\Lantern\colab\` and upload it per session (a few MB); check the model's hash on the VM; download each JSON as it finishes; `colab stop` in a trap, then confirm with `colab status` and print the stop command if it's still up. |
+| N3 | A separate `colab_transcribe.py` is a second writer to `vault/extracted/` (J3) and duplicates `extract.py`'s guards | ACCEPT | It becomes `extract.py --backend colab`, reusing candidate selection, SHA-256 skipping, the no-audio check (A7) and `--written`. |
+| N4 | 16 kHz WAV is ~115 MB/h; personal file names leak | ACCEPT in part | Upload FLAC (lossless, decoded to the same WAV on the VM) under opaque names (`0001.flac`). REJECT Opus: lossy audio would make Colab transcripts differ from local ones. |
+| N5 | Open questions: media hours, AI Pro data terms, desktop over synced media | ACCEPT | Hours asked of you; the data terms are checked before any approval; the desktop is one of the local options measured. |
+| Q2 | Use faster-whisper if no prebuilt binary | REJECT | One engine for every transcript; N2's build-once binary removes the setup cost that motivated it. |
+| Q3 | The WSL boundary is a real risk (paths, `/mnt/c` speed, odd names B03/S08, CRLF, PATH, Ctrl+C) | ACCEPT | One LF-only helper script runs the whole batch inside WSL from an ASCII staging folder passed through `wslpath`, with `shell=False` on the Windows side and traps that stop the VM. |
+| Q4 | Privacy gaps | ACCEPT | Opaque names; no transcript text in stdout or run logs; `--backend colab` needs explicit paths (no whole-vault default); the dry run says audio can't be redacted (G6 covers text only); the Colab CLI's agent skill is read before any agent gets it (as with G). |
+| Q5 | Conflicts with "nothing is uploaded" (phase-3b, README, `extract.py`) and J3 | ACCEPT | If you approve, those three say "local by default; Colab only for batches you opt in"; J3 holds through N3. |
+
+### Revised plan (v2), pending you
+1. **Measure, no code:** `large-v3-turbo-q5_0` on a 10-minute fake clip with the laptop CPU, the laptop Vulkan build,
+   and a Vulkan build on the desktop. With your expected hours of audio and video, that says whether any of them is enough.
+2. **Only if none is:** check the Google AI Pro / Colab data terms, then a decision here for the upload exception, approved by you.
+3. **Build** `extract.py --backend colab` as in N2–N4, Q3 and Q4, with the shared whisper JSON parser so every backend writes the same files.
+4. **Test** with a fake `colab` stub (Neon, isolated, fixtures only) and one real T4 smoke run on `speech.wav` (Claude).
+5. **Place it** in the backlog or Phase 6, never ahead of Phase 4.
