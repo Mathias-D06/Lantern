@@ -81,3 +81,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - e2e.py check: lint 0 errors; 4 page and time claims confirmed; graph 10 nodes, 10 links, 2 clusters (workshop, reading); byte-identical across two builds; --check clean; nodes = typed pages.
 - In the clone, through the real hook: the ingest commit passed; a title change without a rebuild was refused ("graph.json doesn't match the wiki"); after build_graph.py it passed.
 - No real data imported; vault/raw/ still holds only .gitkeep.
+## 2026-12-12 step | Phase 4 step 8 NEON CODE REVIEW started: docs/plans/phase-4 status reviewing
