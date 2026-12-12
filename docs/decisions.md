@@ -279,3 +279,6 @@ Nothing is built and nothing is on the roadmap: the revised plan below waits for
 3. **Build** `extract.py --backend colab` as in N2–N4, Q3 and Q4, with the shared whisper JSON parser so every backend writes the same files.
 4. **Test** with a fake `colab` stub (Neon, isolated, fixtures only) and one real T4 smoke run on `speech.wav` (Claude).
 5. **Place it** in the backlog or Phase 6, never ahead of Phase 4.
+
+**You answered (2026-12-12):** no audio or video yet, maybe some videos later. So the plan is parked: when the first
+real batch is ready, step 1 runs on it (one file's local timing is enough to decide), and steps 2–5 only if it's too slow.
