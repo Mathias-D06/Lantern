@@ -297,3 +297,15 @@ All eight recommendations accepted. Full detail in [plans/phase-4.md](plans/phas
 | K6 | Neon builds nothing in Phase 4; it reviews the plan and the code. |
 | K7 | Links resolve by exact slug, then slug form (a lint warning); unresolved links stay errors. One resolver for lint and the graph. |
 | K8 | New lint errors: non-kebab-case `group:`, raw HTML, link schemes other than `http(s)`/`mailto`, Windows device-name or `guide` slugs. |
+
+## 2026-12-12 — Neon's review of the Phase 4 plan
+
+Isolated hand-off `handoffs/2026-12-12-phase-4-plan-review/` (snapshot without the `Delegate: no` folders, sandboxed launch line; no denied actions; `handoff verify` clean).
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| P1 | Label propagation is unsound: slug order with smallest-label ties merges two 5-cliques joined by one link | ACCEPT, **changes K3** | Reproduced with a prototype: the plan's propagation gave one cluster, greedy modularity two. K3 is now deterministic greedy modularity (same numbering and naming); mutual links sum their weights; links from special pages are never edges. Synchronous oscillation doesn't apply: the plan's passes update in place. |
+| P2 | `strip_code` can swallow pages (```` ```foo``` ```` at line start opens a fence; indented fences; inline code across blank lines); `page_title` reads fenced `# ` lines | ACCEPT | CommonMark fence rules (0–3 space indent, no backtick in a backtick info string, closing fence of only that character), inline code within a paragraph, title from outside fences. Tests added to the plan. |
+| P3 | Scheme and HTML checks miss reference definitions, `<…>` targets, autolinks, mixed-case and entity-encoded schemes, multi-line tags; `resolve()` isn't used by the index, `## Fed into` and orphan checks | ACCEPT, except the false-positive part | All bypass forms are checked, schemes found only before `/?#`, email autolinks allowed, and every wikilink use goes through `resolve()`. REJECT making the tag check smarter about prose like `a<b and c>d`: the wiki is Claude-written, and the error says to write `&lt;` or use code. |
+| P4 | A commit touching only `graph.json` skips the check; an untracked graph isn't caught; CRLF checkouts fail `--check` | ACCEPT | The hook runs on staged `vault/wiki/` or `vault/graph/`, requires `graph.json` tracked and clean, and `.gitattributes` pins it to LF. |
+| P5 | Audit S05's Phase 5 requirements aren't carried into `phase-5.md`; the test baseline is 121, not 114 | ACCEPT | Phase 5's roadmap entry now names them; baseline corrected (121 tests pass today). |

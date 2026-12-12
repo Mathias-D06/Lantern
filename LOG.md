@@ -72,3 +72,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-12 handoff | handoffs/2026-12-12-colab-plan-review reviewed (N1–N5 and Q3–Q5 accepted, N4 in part, Q2 rejected); revised plan v2 in docs/decisions.md, pending the user; nothing built
 ## 2026-12-12 step | Phase 4 steps 1-3: oriented, grilled (K1-K8 in docs/decisions.md), plan written; docs/plans/phase-4 status planned
 ## 2026-12-12 handoff | handoffs/2026-12-12-phase-4-plan-review to neon (isolated)
+## 2026-12-12 handoff | handoffs/2026-12-12-phase-4-plan-review reviewed: P1-P5 accepted (P3 in part); P1 changes K3 to greedy modularity (docs/decisions.md)

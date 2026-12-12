@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: b49d60b
 may_read: ["AGENTS.md", "docs/plans/phase-4.md", "docs/audits/2026-12-pre-phase-4.md", "tools/lint_wiki.py", "tools/hooks/pre-commit"]
