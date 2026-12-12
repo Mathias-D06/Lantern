@@ -494,6 +494,26 @@ class ParserTest(unittest.TestCase):
             self.assertFalse(lw.HTML_TAG.search(text), text)
 
 
+    # Added after Neon's code review (docs/decisions.md, "Neon's review of the Phase 4 code").
+    def test_escaped_backticks_and_joined_text(self):
+        self.assertIn("<script>", self.plain("\\` <script>x</script> `"))  # an escaped backtick opens nothing
+        self.assertNotIn("<b>", self.plain("Use \\` then `<b>x</b>`"))  # ...so the real span still pairs
+        self.assertNotIn("<a>", self.plain("<`x`a>"))  # a removed span leaves a space, not a joined tag
+        self.assertNotIn("[[a]]", self.plain("``[[a]]\\``"))  # a backslash before the closer is code text
+
+    def test_title_ending_in_hash(self):
+        self.assertEqual(lw.page_title("# C#\n", "s"), "C#")
+        self.assertEqual(lw.page_title("# Closed heading ##\n", "s"), "Closed heading")
+
+    def test_more_unsafe_forms(self):
+        for text in ["[x](javascript\\:alert(1))", "[r]:\n  javascript:alert(1)", "[x](\x01javascript:alert(1))",
+                     " [^1]: javascript:alert(1)"]:
+            self.assertTrue(lw.unsafe_links(text), repr(text))
+        for text in ['<img alt="<" src=x onerror=alert(1)>', "<svg/onload=alert(1)>", "<!-- hidden -->",
+                     "<!DOCTYPE html>", "<?php x ?>", "<![CDATA[x]]>"]:
+            self.assertTrue(lw.HTML_TAG.search(text), text)
+
+
 class SafetyLintTest(unittest.TestCase):
     setUp, write, run_lint, assertError = LintTest.setUp, LintTest.write, LintTest.run_lint, LintTest.assertError
 
@@ -502,13 +522,15 @@ class SafetyLintTest(unittest.TestCase):
         files["wiki/naps.md"] = page("topic", [RAW], f"Naps.[^1] Part of [[sleep-habits]]. <b>bold</b> "
                                      f"[x](javascript:alert(1)) `<i>code is fine</i>`\n\n{FOOT}", group="Health Stuff")
         files["wiki/con.md"] = page("topic", [RAW], f"Device.[^1] [[naps]]\n\n{FOOT}")
-        files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "con")
+        files["wiki/guide.md"] = page("topic", [RAW], f"Clashes with GUIDE.md.[^1] [[naps]]\n\n{FOOT}")
+        files["wiki/index.md"] = index("src-sleep", "sleep-habits", "naps", "con", "guide")
         _, errors, _, _ = self.run_lint(files)
         self.assertError(errors, "naps.md", "frontmatter", "group must be lowercase kebab-case")
         self.assertError(errors, "naps.md", "html", "<b>")
         self.assertError(errors, "naps.md", "links", "only http, https and mailto")
         self.assertFalse([e for e in errors if "<i>" in e], errors)
         self.assertError(errors, "con.md", "layout", "Windows device name")
+        self.assertError(errors, "guide.md", "layout", "or 'guide'")
 
     def test_slug_form_links_count_everywhere(self):
         files = clean_vault()

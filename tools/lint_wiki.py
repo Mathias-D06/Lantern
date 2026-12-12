@@ -28,13 +28,17 @@ ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 FENCE_CLOSE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
 BLANK_LINE = re.compile(r"\n[ \t]*\n")
-TITLE = re.compile(r"^# +(.+?)[ \t]*#*[ \t]*$", re.M)
-HTML_TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>", re.S)  # autolinks (<https:…>, <a@b>) don't match
+TITLE = re.compile(r"^# +(.+?)(?:[ \t]+#+)?[ \t]*$", re.M)  # closing #s need a space before them: "# C#" stays "C#"
+# Tags (attributes may hold quoted < or >, and / may separate them), comments, <!…> declarations and <?…?>.
+# Autolinks (<https:…>, <a@b>) don't match: a tag name is followed only by space, /, or >.
+HTML_TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:[\s/](?:[^<>\"']|\"[^\"]*\"|'[^']*')*)?>"
+                      r"|<!--.*?-->|<!\[CDATA\[.*?\]\]>|<![A-Za-z][^>]*>|<\?.*?\?>", re.S)
 LINK_TARGETS = [
-    re.compile(r"\]\(\s*(<[^>\n]*>|[^)\s]+)"),                          # [text](target), [text](<target>)
-    re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(<[^>\n]*>|\S+)", re.M),  # [ref]: target (footnotes excluded)
-    re.compile(r"<([A-Za-z][A-Za-z0-9+.-]*:[^<>\s]*)>"),                # <scheme:…> autolinks
+    re.compile(r"\]\(\s*(<[^>\n]*>|[^)\s]+)"),                             # [text](target), [text](<target>)
+    re.compile(r"^ {0,3}\[[^\]]+\]:[ \t]*(?:\n[ \t]*)?(<[^>\n]*>|\S+)", re.M),  # [ref]: target, maybe on the next line
+    re.compile(r"<([A-Za-z][A-Za-z0-9+.-]*:[^<>\s]*)>"),                   # <scheme:…> autolinks
 ]
+ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")  # a backslash before ASCII punctuation, as in CommonMark
 SCHEME = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*):")  # its characters exclude / ? #, so a match comes before them
 SAFE_SCHEMES = {"http", "https", "mailto"}
 RESERVED = {"con", "prn", "aux", "nul", "guide"} | {f"{d}{n}" for d in ("com", "lpt") for n in range(1, 10)}
@@ -80,16 +84,26 @@ def strip_fences(body):
 
 
 def strip_inline(paragraph):
-    """Remove inline code: a run of N backticks closes only at the next run of exactly N; unmatched runs stay."""
-    runs = list(re.finditer(r"`+", paragraph))
+    """Replace inline code with a space: a run of N backticks closes only at the next run of exactly N.
+
+    A run after an odd number of backslashes can't open a span (it's an escaped backtick); unmatched runs stay.
+    shortcut: backticks inside HTML tags or link targets still open spans; the viewer escapes everything anyway (audit S05).
+    """
+    runs = []  # (opener start, opener size, closer size, end)
+    for m in re.finditer(r"`+", paragraph):
+        before = paragraph[:m.start()]
+        escaped = (len(before) - len(before.rstrip("\\"))) % 2  # its first backtick is escaped
+        # As an opener the escaped backtick is text; as a closer the whole run counts (escapes don't work in code).
+        runs.append((m.start() + escaped, len(m[0]) - escaped, len(m[0]), m.end()))
     out, pos, k = [], 0, 0
     while k < len(runs):
-        close = next((j for j in range(k + 1, len(runs)) if len(runs[j][0]) == len(runs[k][0])), None)
+        start, size = runs[k][:2]
+        close = next((j for j in range(k + 1, len(runs)) if runs[j][2] == size), None) if size else None
         if close is None:
             k += 1
             continue
-        out.append(paragraph[pos:runs[k].start()])
-        pos, k = runs[close].end(), close + 1
+        out.append(paragraph[pos:start] + " ")  # a space, so "a`x`b" can't join into "ab"
+        pos, k = runs[close][3], close + 1
     return "".join(out) + paragraph[pos:]
 
 
@@ -121,7 +135,7 @@ def unsafe_links(plain):
     found = []
     for pattern in LINK_TARGETS:
         for m in pattern.finditer(text):
-            target = re.sub(r"\s", "", html.unescape(m[1].strip("<>")))
+            target = re.sub(r"[\x00-\x20\x7f\s]", "", html.unescape(ESCAPED.sub(r"\1", m[1].strip("<>"))))
             scheme = SCHEME.match(target)
             if scheme and scheme[1].lower() not in SAFE_SCHEMES:
                 found.append(m[1])

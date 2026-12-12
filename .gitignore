@@ -13,3 +13,6 @@ vault/raw/**/*.[mM][pP]4
 vault/raw/**/*.[mM][oO][vV]
 vault/raw/**/*.[mM][kK][vV]
 vault/raw/**/*.[wW][eE][bB][mM]
+
+# Python bytecode (audit B17)
+__pycache__/

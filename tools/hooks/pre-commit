@@ -29,7 +29,9 @@ if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-
   exit 1
 fi
 # The graph is checked against the working tree too, so graph.json must be tracked and fully staged.
-if ! git diff --quiet -- vault/graph/ || [ -n "$(git ls-files --others --exclude-standard -- vault/graph/)" ]    || [ -z "$(git ls-files -- vault/graph/graph.json)" ]; then
+if ! git diff --quiet -- vault/graph/ \
+   || [ -n "$(git ls-files --others --exclude-standard -- vault/graph/)" ] \
+   || [ -z "$(git ls-files -- vault/graph/graph.json)" ]; then
   echo "pre-commit: vault/graph/graph.json is untracked or has unstaged changes. Run python tools/build_graph.py and stage it." >&2
   exit 1
 fi

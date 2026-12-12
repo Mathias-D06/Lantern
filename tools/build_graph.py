@@ -48,7 +48,7 @@ def clusters_of(nodes, weights):
     Links count as undirected edges, both directions summed. Each step merges the two connected clusters whose
     merge raises modularity most, ties going to the pair whose smallest member slugs sort first.
     """
-    edges = defaultdict(float)
+    edges = defaultdict(int)  # integer weights: gains are compared exactly, no float ties
     for (a, b), w in weights.items():
         edges[tuple(sorted((a, b)))] += w
     total = sum(edges.values())
@@ -61,17 +61,17 @@ def clusters_of(nodes, weights):
     cdeg = {n: degree[n] for n in nodes}
     while total:
         # shortcut: each step rescans every edge, about O(pages x links); a heap of merge gains if builds get slow.
-        between = defaultdict(float)
+        between = defaultdict(int)
         for (a, b), w in edges.items():
             ca, cb = sorted((owner[a], owner[b]))
             if ca != cb:
                 between[(ca, cb)] += w
         best = None
         for (ca, cb), w in sorted(between.items()):
-            gain = w / total - cdeg[ca] * cdeg[cb] / (2 * total * total)
-            if best is None or gain > best[0] + 1e-12:
+            gain = 2 * total * w - cdeg[ca] * cdeg[cb]  # the modularity gain times 2*total^2, so the sign and order hold
+            if best is None or gain > best[0]:
                 best = (gain, ca, cb)
-        if best is None or best[0] <= 1e-12:
+        if best is None or best[0] <= 0:
             break
         _, keep, gone = best
         for n in members[gone]:

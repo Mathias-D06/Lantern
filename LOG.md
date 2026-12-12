@@ -83,3 +83,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - No real data imported; vault/raw/ still holds only .gitkeep.
 ## 2026-12-12 step | Phase 4 step 8 NEON CODE REVIEW started: docs/plans/phase-4 status reviewing
 ## 2026-12-12 handoff | handoffs/2026-12-12-phase-4-code-review to neon (isolated, --diff-base 011ef97)
+## 2026-12-12 handoff | handoffs/2026-12-12-phase-4-code-review reviewed: C1-C6 accepted (C1 and C6 in part), fixes and tests committed; 141 tests pass (docs/decisions.md)
