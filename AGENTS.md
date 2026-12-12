@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 4 step 8: re-run the end-to-end check on the reviewed code, then step 9, REPORT AND GATE 2
-- waiting: nothing
+- next: Phase 4 step 9, GATE 2 (`docs/GUIDE.md`): on the user's approval, log the `done` gate, set `status: done`, commit `Complete Phase 4: Graph builder`
+- waiting: the user, at Gate 2 for Phase 4 (step 9 report given)
 - updated: 2026-12-12
 
 ## Map
