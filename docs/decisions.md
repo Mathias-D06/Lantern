@@ -282,3 +282,18 @@ Nothing is built and nothing is on the roadmap: the revised plan below waits for
 
 **You answered (2026-12-12):** no audio or video yet, maybe some videos later. So the plan is parked: when the first
 real batch is ready, step 1 runs on it (one file's local timing is enough to decide), and steps 2–5 only if it's too slow.
+
+## 2026-12-12 — Phase 4 grill
+
+All eight recommendations accepted. Full detail in [plans/phase-4.md](plans/phase-4.md); the audit's "Fold into Phase 4" items are in its scope.
+
+| # | Decision |
+|---|---|
+| K1 | Nodes are every typed page, source-summaries included, each with its `type`; `index`, `log` and `overview` are left out; raw files aren't nodes. |
+| K2 | Edges are wikilinks only: directed, one per pair with a `weight`; nodes carry `links_in` and `links_out`. |
+| K3 | Clusters come from deterministic label propagation, numbered by size and named after their best-linked page (graphify ideas, credited). |
+| K4 | `graph.json` is committed, rebuilt by Ingest and Edit, and the hook refuses a wiki commit whose graph is stale (`--check`). |
+| K5 | `graph.json` holds `version`, `nodes`, `links`, `clusters`, `groups`, canonically sorted, with no timestamps. |
+| K6 | Neon builds nothing in Phase 4; it reviews the plan and the code. |
+| K7 | Links resolve by exact slug, then slug form (a lint warning); unresolved links stay errors. One resolver for lint and the graph. |
+| K8 | New lint errors: non-kebab-case `group:`, raw HTML, link schemes other than `http(s)`/`mailto`, Windows device-name or `guide` slugs. |
