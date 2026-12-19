@@ -7,3 +7,4 @@ tools/hooks/* text eol=lf
 
 # The graph is compared byte for byte by build_graph.py --check (docs/plans/phase-4.md)
 vault/graph/graph.json text eol=lf
+app/fixtures/**/graph.json text eol=lf

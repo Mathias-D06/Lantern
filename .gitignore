@@ -16,3 +16,9 @@ vault/raw/**/*.[wW][eE][bB][mM]
 
 # Python bytecode (audit B17)
 __pycache__/
+
+# Phase 5 app: dependencies and build output
+app/node_modules/
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/

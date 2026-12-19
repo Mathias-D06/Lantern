@@ -1,0 +1,56 @@
+{
+  "clusters": [
+    {
+      "id": 0,
+      "name": "hostile-title",
+      "size": 2
+    }
+  ],
+  "groups": [
+    {
+      "name": "hostile",
+      "size": 2
+    }
+  ],
+  "links": [
+    {
+      "source": "hostile-title",
+      "target": "plain-page",
+      "weight": 1
+    },
+    {
+      "source": "plain-page",
+      "target": "hostile-title",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "cluster": 0,
+      "group": "hostile",
+      "id": "hostile-title",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/ok.md"
+      ],
+      "title": "<script>alert(1)</script> & <img src=x onerror=alert(2)>",
+      "type": "topic",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "hostile",
+      "id": "plain-page",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/ok.md"
+      ],
+      "title": "Plain page",
+      "type": "topic",
+      "updated": "2026-12-19"
+    }
+  ],
+  "version": 1
+}

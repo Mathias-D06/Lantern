@@ -1,0 +1,478 @@
+{
+  "clusters": [
+    {
+      "id": 0,
+      "name": "brass-lantern",
+      "size": 7
+    },
+    {
+      "id": 1,
+      "name": "garden-plan",
+      "size": 7
+    }
+  ],
+  "groups": [
+    {
+      "name": "garden",
+      "size": 7
+    },
+    {
+      "name": "workshop",
+      "size": 7
+    }
+  ],
+  "links": [
+    {
+      "source": "brass-lantern",
+      "target": "chimney-glass",
+      "weight": 1
+    },
+    {
+      "source": "brass-lantern",
+      "target": "choose-wick-type",
+      "weight": 1
+    },
+    {
+      "source": "brass-lantern",
+      "target": "garden-plan",
+      "weight": 1
+    },
+    {
+      "source": "brass-lantern",
+      "target": "paraffin",
+      "weight": 1
+    },
+    {
+      "source": "brass-lantern",
+      "target": "wicks",
+      "weight": 1
+    },
+    {
+      "source": "chimney-glass",
+      "target": "brass-lantern",
+      "weight": 1
+    },
+    {
+      "source": "chimney-glass",
+      "target": "choose-wick-type",
+      "weight": 1
+    },
+    {
+      "source": "chimney-glass",
+      "target": "paraffin",
+      "weight": 1
+    },
+    {
+      "source": "chimney-glass",
+      "target": "wicks",
+      "weight": 1
+    },
+    {
+      "source": "choose-wick-type",
+      "target": "brass-lantern",
+      "weight": 1
+    },
+    {
+      "source": "choose-wick-type",
+      "target": "chimney-glass",
+      "weight": 1
+    },
+    {
+      "source": "choose-wick-type",
+      "target": "paraffin",
+      "weight": 1
+    },
+    {
+      "source": "choose-wick-type",
+      "target": "wicks",
+      "weight": 1
+    },
+    {
+      "source": "compost",
+      "target": "garden-plan",
+      "weight": 1
+    },
+    {
+      "source": "compost",
+      "target": "jane-doe",
+      "weight": 1
+    },
+    {
+      "source": "compost",
+      "target": "pumpkins",
+      "weight": 1
+    },
+    {
+      "source": "compost",
+      "target": "seed-swap",
+      "weight": 1
+    },
+    {
+      "source": "garden-plan",
+      "target": "compost",
+      "weight": 1
+    },
+    {
+      "source": "garden-plan",
+      "target": "jane-doe",
+      "weight": 1
+    },
+    {
+      "source": "garden-plan",
+      "target": "pumpkins",
+      "weight": 1
+    },
+    {
+      "source": "garden-plan",
+      "target": "seed-swap",
+      "weight": 1
+    },
+    {
+      "source": "jane-doe",
+      "target": "compost",
+      "weight": 1
+    },
+    {
+      "source": "jane-doe",
+      "target": "garden-plan",
+      "weight": 1
+    },
+    {
+      "source": "jane-doe",
+      "target": "pumpkins",
+      "weight": 1
+    },
+    {
+      "source": "jane-doe",
+      "target": "seed-swap",
+      "weight": 1
+    },
+    {
+      "source": "paraffin",
+      "target": "brass-lantern",
+      "weight": 1
+    },
+    {
+      "source": "paraffin",
+      "target": "chimney-glass",
+      "weight": 1
+    },
+    {
+      "source": "paraffin",
+      "target": "choose-wick-type",
+      "weight": 1
+    },
+    {
+      "source": "paraffin",
+      "target": "wicks",
+      "weight": 1
+    },
+    {
+      "source": "pumpkins",
+      "target": "compost",
+      "weight": 1
+    },
+    {
+      "source": "pumpkins",
+      "target": "garden-plan",
+      "weight": 1
+    },
+    {
+      "source": "pumpkins",
+      "target": "jane-doe",
+      "weight": 1
+    },
+    {
+      "source": "pumpkins",
+      "target": "seed-swap",
+      "weight": 1
+    },
+    {
+      "source": "seed-swap",
+      "target": "compost",
+      "weight": 1
+    },
+    {
+      "source": "seed-swap",
+      "target": "garden-plan",
+      "weight": 1
+    },
+    {
+      "source": "seed-swap",
+      "target": "jane-doe",
+      "weight": 1
+    },
+    {
+      "source": "seed-swap",
+      "target": "pumpkins",
+      "weight": 1
+    },
+    {
+      "source": "src-garden",
+      "target": "compost",
+      "weight": 1
+    },
+    {
+      "source": "src-garden",
+      "target": "garden-plan",
+      "weight": 1
+    },
+    {
+      "source": "src-garden",
+      "target": "jane-doe",
+      "weight": 1
+    },
+    {
+      "source": "src-inventory",
+      "target": "brass-lantern",
+      "weight": 1
+    },
+    {
+      "source": "src-inventory",
+      "target": "chimney-glass",
+      "weight": 1
+    },
+    {
+      "source": "src-inventory",
+      "target": "paraffin",
+      "weight": 1
+    },
+    {
+      "source": "src-inventory",
+      "target": "wicks",
+      "weight": 1
+    },
+    {
+      "source": "src-memo",
+      "target": "garden-plan",
+      "weight": 1
+    },
+    {
+      "source": "src-memo",
+      "target": "pumpkins",
+      "weight": 1
+    },
+    {
+      "source": "src-memo",
+      "target": "seed-swap",
+      "weight": 1
+    },
+    {
+      "source": "src-workshop",
+      "target": "brass-lantern",
+      "weight": 1
+    },
+    {
+      "source": "src-workshop",
+      "target": "choose-wick-type",
+      "weight": 1
+    },
+    {
+      "source": "wicks",
+      "target": "brass-lantern",
+      "weight": 1
+    },
+    {
+      "source": "wicks",
+      "target": "chimney-glass",
+      "weight": 1
+    },
+    {
+      "source": "wicks",
+      "target": "choose-wick-type",
+      "weight": 1
+    },
+    {
+      "source": "wicks",
+      "target": "paraffin",
+      "weight": 1
+    }
+  ],
+  "nodes": [
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "brass-lantern",
+      "links_in": 6,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/workshop.md",
+        "raw/docs/inventory.pdf"
+      ],
+      "title": "Brass lantern restoration",
+      "type": "project",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "chimney-glass",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/docs/inventory.pdf"
+      ],
+      "title": "Chimney glass",
+      "type": "topic",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "choose-wick-type",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/workshop.md"
+      ],
+      "title": "Choose a wick type",
+      "type": "decision",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 1,
+      "group": "garden",
+      "id": "compost",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/garden.md"
+      ],
+      "title": "Compost",
+      "type": "topic",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 1,
+      "group": "garden",
+      "id": "garden-plan",
+      "links_in": 7,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/garden.md",
+        "raw/audio/memo.m4a"
+      ],
+      "title": "Garden plan",
+      "type": "project",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 1,
+      "group": "garden",
+      "id": "jane-doe",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/garden.md"
+      ],
+      "title": "Jane Doe",
+      "type": "person",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "paraffin",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/docs/inventory.pdf"
+      ],
+      "title": "Paraffin",
+      "type": "topic",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 1,
+      "group": "garden",
+      "id": "pumpkins",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/audio/memo.m4a"
+      ],
+      "title": "Pumpkins",
+      "type": "topic",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 1,
+      "group": "garden",
+      "id": "seed-swap",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/audio/memo.m4a"
+      ],
+      "title": "Seed swap",
+      "type": "topic",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 1,
+      "group": "garden",
+      "id": "src-garden",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/garden.md"
+      ],
+      "title": "garden.md",
+      "type": "source-summary",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "src-inventory",
+      "links_in": 0,
+      "links_out": 4,
+      "sources": [
+        "raw/docs/inventory.pdf"
+      ],
+      "title": "inventory.pdf",
+      "type": "source-summary",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 1,
+      "group": "garden",
+      "id": "src-memo",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/audio/memo.m4a"
+      ],
+      "title": "memo.m4a",
+      "type": "source-summary",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "src-workshop",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/workshop.md"
+      ],
+      "title": "workshop.md",
+      "type": "source-summary",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "wicks",
+      "links_in": 5,
+      "links_out": 4,
+      "sources": [
+        "raw/docs/inventory.pdf"
+      ],
+      "title": "Wicks",
+      "type": "topic",
+      "updated": "2026-12-19"
+    }
+  ],
+  "version": 1
+}
