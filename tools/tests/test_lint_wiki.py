@@ -468,6 +468,12 @@ class ParserTest(unittest.TestCase):
         self.assertIn("[[a]]", self.plain("a ` stray\n\n[[a]] and ` b"))  # backticks don't pair across a blank line
         self.assertIn("[[a]]", self.plain("`` one ` [[a]]"))  # unmatched runs stay text
 
+    def test_resolve_matches_the_app(self):  # app/src/logic.test.tsx runs the same cases (docs/plans/phase-5.md)
+        cases = json.loads((Path(__file__).resolve().parent / "fixtures" / "resolve-cases.json").read_text(encoding="utf-8"))
+        for case in cases:
+            found = lw.resolve(case["target"], set(case["slugs"]))
+            self.assertEqual(list(found) if found else None, case["expect"], case["target"])
+
     def test_title_and_resolve(self):
         self.assertEqual(lw.page_title("```\n# not this\n```\n# Real `x` title\n", "s"), "Real `x` title")
         self.assertEqual(lw.page_title("no heading\n", "slug"), "slug")

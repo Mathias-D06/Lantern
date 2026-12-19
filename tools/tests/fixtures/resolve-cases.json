@@ -1,0 +1,9 @@
+[
+  {"target": "sleep-habits", "slugs": ["sleep-habits"], "expect": ["sleep-habits", true]},
+  {"target": " Sleep Habits ", "slugs": ["sleep-habits"], "expect": ["sleep-habits", false]},
+  {"target": "Sleep_Habits!", "slugs": ["sleep-habits"], "expect": ["sleep-habits", false]},
+  {"target": "C#", "slugs": ["c"], "expect": ["c", false]},
+  {"target": "ghost", "slugs": ["sleep-habits"], "expect": null},
+  {"target": "Naps", "slugs": ["naps", "Naps"], "expect": ["Naps", true]},
+  {"target": "--a--b--", "slugs": ["a-b"], "expect": ["a-b", false]}
+]
