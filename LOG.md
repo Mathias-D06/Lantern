@@ -90,3 +90,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - "Approve Gate 2", after the step 9 report: 141 tests pass with none skipped, the fake-data end-to-end run with the graph passed, both Neon reviews resolved (docs/decisions.md).
 ## 2026-12-19 step | Phase 5 steps 1-3: oriented, grilled (V1-V12 in docs/decisions.md), plan written; docs/plans/phase-5 status planned
 ## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-plan-review to neon (isolated)
+## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-plan-review reviewed: P1-P9 accepted; P3 changes V3 (development opens the fake vault) (docs/decisions.md)

@@ -341,3 +341,19 @@ All twelve recommendations accepted ("accept all" for V5–V12). Full detail in 
 | V10 | Vitest and `cargo test` for the logic, plus Cua Driver click-throughs on a fake vault. |
 | V11 | A local release `.exe` only: no installer, auto-update, network permission or signing. |
 | V12 | The app re-reads the vault on window focus and on a Reload button; no file watcher. |
+
+## 2026-12-19 — Neon's review of the Phase 5 plan
+
+Isolated hand-off `handoffs/2026-12-19-phase-5-plan-review/` (snapshot without the `Delegate: no` folders, sandboxed launch line; no denied actions; `handoff verify` clean).
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| P1 | `open_original` would run any `raw/` file, `.exe`, `.bat`, `.ps1`, `.lnk` or `.html` included, through the Windows shell | ACCEPT, critical | It opens only the vault's own file types; paths with `:` are refused, containment is checked after canonicalising, and `\?\` is stripped before the opener (`\?\UNC\` refused). |
+| P2 | A hostile page breaks `build_graph.py --check` on the fixture, and its title wouldn't reach `graph.json` | ACCEPT | Two fixtures: a lint-clean `vault/`, and a `hostile-vault/` whose graph comes from `build_graph.build()` directly, so hostile titles reach the tooltips. |
+| P3 | The development default opens the real vault | ACCEPT, **changes V3** | Development defaults to `app/fixtures/vault/`; the real vault opens only through the picker. |
+| P4 | `dialog:allow-open` lets the frontend pick a vault; Tauri v2 doesn't gate app commands unless they're declared | ACCEPT | The picker runs in Rust; no plugin JS permissions at all; `build.rs` declares the six commands in the app manifest so the capability file gates them. |
+| P5 | Markdown images render as `<img>`, and `img-src` allows `data:` | ACCEPT | Images render as alt text; `img-src 'self'` only, widened (and logged) only if 3d-force-graph needs it. |
+| P6 | Wrong `extracted/` mapping; missing git-ignored media; footnote fragments unspecified | ACCEPT | `raw/x` maps to `extracted/x.md` as lint does; `read_source` returns `has_original`; decoding of `%20`, `#page=N` and `#t=S` and the marked line are specified. |
+| P7 | `read_vault` details (recursion, dotfiles, POSIX paths), special pages, graph-data mutation, dangling links | ACCEPT | All specified in the plan, with tests. |
+| P8 | No `jsdom` or `@testing-library/react`, and no WebGL in jsdom | ACCEPT | Both added as dev packages; view tests mock `3d-force-graph` and `vault.ts`. |
+| P9 | Node clicks are flaky to check; Reload passes as a no-op; transcripts, "Colour by group" and hostile tooltips untested | ACCEPT | A "Pages" list beside the graph (also for keyboard and screen readers) replaces aiming at nodes; Reload is tested by adding a page to a temporary copy; the other three are scenarios now; test mode fixes the layout seed. |

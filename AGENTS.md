@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 5 step 4, NEON PLAN REVIEW (`docs/GUIDE.md`): isolated hand-off `phase-5-plan-review`
-- waiting: `handoffs/2026-12-19-phase-5-plan-review/` (Neon reviews the Phase 5 plan)
+- next: Phase 5 step 5, GATE 1 (`docs/GUIDE.md`): on the user's approval, log the `approved` gate and set `status: approved`
+- waiting: the user, at Gate 1 for Phase 5 (V3 changed after the plan review)
 - updated: 2026-12-19
 
 ## Map
