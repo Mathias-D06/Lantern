@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 6 step 5, GATE 1 (`docs/GUIDE.md`): on the user's approval, log the `approved` gate and set `status: approved`
-- waiting: the user, at Gate 1 for Phase 6 (W6's hash changed after the plan review)
+- next: Phase 6 step 6, BUILD (`docs/GUIDE.md`): Today card, error-card button, voice-note rule and contract test; the Wisp side in its own session (W4)
+- waiting: nothing
 - updated: 2026-12-19
 
 ## Map

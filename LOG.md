@@ -108,3 +108,6 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-19 step | Phase 6 steps 1-3: oriented, grilled (W1-W6 in docs/decisions.md), plan written; docs/plans/phase-6 status planned
 ## 2026-12-19 handoff | handoffs/2026-12-19-phase-6-plan-review to neon (isolated)
 ## 2026-12-19 handoff | handoffs/2026-12-19-phase-6-plan-review reviewed: P1-P6 accepted; P3-P4 refine W6 (docs/decisions.md)
+## 2026-12-19 gate | docs/plans/phase-6 approved approved by user
+- "Approve Gate 1", including W6 refined after the plan review (P3-P4: FNV-1a, hash tie-breaks, a pool of up to six; docs/decisions.md).
+## 2026-12-19 step | Phase 6 step 6 BUILD started: docs/plans/phase-6 status building
