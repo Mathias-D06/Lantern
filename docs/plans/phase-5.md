@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 ---
 # Phase 5 — Lantern app
 
