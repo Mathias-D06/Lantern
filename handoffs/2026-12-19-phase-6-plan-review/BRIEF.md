@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: deb6c05
 may_read: ["AGENTS.md", "docs/plans/phase-6.md", "docs/plans/phase-5.md", "app/src/wiki.ts", "app/src/Dashboard.tsx", "app/src/App.tsx", "tools/lint_wiki.py"]

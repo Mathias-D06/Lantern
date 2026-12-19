@@ -393,3 +393,16 @@ All six recommendations accepted. Full detail in [plans/phase-6.md](plans/phase-
 | W4 | Split by repo: Lantern holds the contract and the card; the Wisp side is built in its own session in the Wisp repo, on a local branch, never pushed; one end-to-end check ties them. |
 | W5 | Neon reviews only. The app's error card gets a Choose vault button. |
 | W6 | Today = the oldest half of the content pages, ordered by `SHA-256(date + slug)`, first three. |
+
+## 2026-12-19 — Neon's review of the Phase 6 plan
+
+Isolated hand-off `handoffs/2026-12-19-phase-6-plan-review/` (no denied actions; `handoff verify` clean).
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| P1 | The tool could take model-chosen extra arguments; links at `raw/` or `raw/notes/` could lead the write out of the vault; the collision suffix was ambiguous | ACCEPT | The tool takes `text` only; the vault is re-checked at write time and the path must resolve inside `raw/notes/` with no link on the way; one `now()` for name and heading; `-voice-2.md` … `-voice-99.md`. |
+| P2 | The card might truncate long text; CRLF and control characters; returning absolute paths to Gemini | ACCEPT | Text is cleaned and checked (4,000-character cap) before the card; the card must show the whole text (the Wisp session checks); only `raw/notes/<name>` is returned. |
+| P3 | Async SHA-256 makes the card flash empty and race; `localeCompare` and `toISOString` aren't stable; a missing `updated` throws | ACCEPT, **changes W6's hash** | A synchronous FNV-1a 32-bit hash replaces SHA-256 (the pick rule's idea is unchanged); plain comparisons; local date from `getFullYear/Month/Date`; a missing `updated` counts as oldest. |
+| P4 | Ties by slug starve half the pages after a bulk ingest; small wikis repeat the same three | ACCEPT, **refines W6** | Ties break by the day's hash; the pool is `max(ceil(n/2), min(n, 6))`. |
+| P5 | `--uningested` hides lint errors; awkward note text untested | ACCEPT | The end-to-end check runs `lint_wiki.py` (exit 0) and `--uningested`, with `---`, `[[ghost]]`, `<script>`, CRLF and same-second notes. |
+| P6 | Two-repo split: a Lantern path in Wisp's tests breaks its CI; README scope; merging the Wisp branch | ACCEPT | Wisp's tests use a fake vault; the cross-repo lint is manual or gated on `LANTERN_REPO`; README gets two lines; the Wisp branch stays local and unmerged, merging is the user's call. |
