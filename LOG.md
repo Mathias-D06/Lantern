@@ -98,3 +98,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-views to neon (isolated; app/node_modules copied into the snapshot)
 ## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-views reviewed: ACCEPT; config fixed by Claude; tsc clean, 20 Vitest tests pass (docs/decisions.md B1)
 ## 2026-12-19 step | Phase 5 step 7 VERIFY: Vitest 20, cargo test 6, Python 144, tsc clean, none skipped; Cua Driver click-throughs 8 of 8 on temporary copies of the fake vaults (since deleted); fixes: freezePrototype removed (blank window), extracted header hidden in the source view
+## 2026-12-19 step | Phase 5 step 8 NEON CODE REVIEW started: docs/plans/phase-5 status reviewing
