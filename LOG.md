@@ -106,3 +106,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-19 gate | docs/plans/phase-5 done approved by user
 - "Approve Gate 2", after the step 9 report: Vitest 23, cargo test 8, Python 144, none skipped; Cua Driver click-throughs 8 of 8 on the fake vaults; both Neon reviews resolved (docs/decisions.md).
 ## 2026-12-19 step | Phase 6 steps 1-3: oriented, grilled (W1-W6 in docs/decisions.md), plan written; docs/plans/phase-6 status planned
+## 2026-12-19 handoff | handoffs/2026-12-19-phase-6-plan-review to neon (isolated)
