@@ -63,6 +63,7 @@ function readFixtureSource(name: string, relPath: string): Source {
 interface MockGraphInstance {
   el: HTMLElement;
   nodeLabelFn?: (node: GraphNode) => string;
+  linkLabelFn?: () => string;
   nodeColorFn?: (node: GraphNode) => string;
   nodeValFn?: (node: GraphNode) => number;
   onNodeClickFn?: (node: GraphNode) => void;
@@ -83,6 +84,7 @@ vi.mock("3d-force-graph", () => {
     backgroundColor() { return this; }
     nodeId() { return this; }
     nodeLabel(fn: (node: GraphNode) => string) { this.record.nodeLabelFn = fn; return this; }
+    linkLabel(fn: () => string) { this.record.linkLabelFn = fn; return this; }
     nodeColor(fn: (node: GraphNode) => string) { this.record.nodeColorFn = fn; return this; }
     nodeVal(fn: (node: GraphNode) => number) { this.record.nodeValFn = fn; return this; }
     onNodeClick(fn: (node: GraphNode) => void) { this.record.onNodeClickFn = fn; return this; }
@@ -196,6 +198,23 @@ describe("App and Dashboard", () => {
 
     fireEvent(window, new Event("focus"));
     await waitFor(() => expect(vaultMocks.readVault).toHaveBeenCalledTimes(3));
+  });
+
+  it("ignores the focus that closing the folder picker causes (code review C4)", async () => {
+    useFixtureVault("vault");
+    let finishPicker: (info: VaultInfo) => void = () => {};
+    vaultMocks.chooseVault.mockImplementation(() => new Promise((resolve) => (finishPicker = resolve)));
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    const before = vaultMocks.readVault.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Change vault" }));
+    fireEvent(window, new Event("focus")); // the picker closing focuses the window
+    expect(vaultMocks.readVault.mock.calls.length).toBe(before);
+
+    finishPicker({ path: "fixtures/vault", test_mode: false });
+    await waitFor(() => expect(vaultMocks.readVault.mock.calls.length).toBe(before + 1)); // only the chosen vault's read
+    expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
   });
 });
 
@@ -392,6 +411,7 @@ describe("Hostile vault safety", () => {
     expect(fg.nodeLabelFn!(hostileNode)).toBe(
       "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;img src=x onerror=alert(2)&gt;",
     );
+    expect(fg.linkLabelFn?.()).toBe(""); // no HTML link tooltips (code review C5)
   });
 
   it("produces repeatable starting node coordinates in test_mode", async () => {

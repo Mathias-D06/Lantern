@@ -52,11 +52,17 @@ struct Source {
 
 /// A path as Windows' shell expects it: canonicalize adds `\\?\`, which some handlers can't open.
 fn display(path: &Path) -> Result<String, String> {
-    let s = path.to_string_lossy();
+    let s = path.to_str().ok_or("not a valid Unicode path")?;
     if s.starts_with(r"\\?\UNC\") {
         return Err("network paths aren't opened".into());
     }
-    Ok(s.strip_prefix(r"\\?\").unwrap_or(&s).to_string())
+    let plain = s.strip_prefix(r"\\?\").unwrap_or(s);
+    // Only an ordinary drive path (C:\…): not \\?\Volume{…}\, a device path or a share (code review C7).
+    let b = plain.as_bytes();
+    if b.len() < 3 || !b[0].is_ascii_alphabetic() || b[1] != b':' || b[2] != b'\\' {
+        return Err(format!("not a drive path: {plain}"));
+    }
+    Ok(plain.to_string())
 }
 
 /// Lowercased with `\` separators, for comparing canonical paths on a case-insensitive file system.
@@ -64,13 +70,17 @@ fn key(path: &Path) -> String {
     path.to_string_lossy().replace('/', "\\").to_lowercase()
 }
 
-/// The canonical path of `rel` inside `vault`, if it exists and lies under one of `allowed` (vault folders).
+/// The canonical path of the file `rel` inside `vault`, if it exists, is a file, and lies under one of
+/// `allowed` (vault folders). Links are followed first, so the check is on where they really point.
 fn resolve(vault: &Path, rel: &str, allowed: &[&str]) -> Result<PathBuf, String> {
     if rel.is_empty() || rel.contains(':') || rel.contains('\0') || rel.starts_with('/') || rel.starts_with('\\') {
         return Err(format!("refused path: {rel}"));
     }
     let base = fs::canonicalize(vault).map_err(|e| format!("vault: {e}"))?;
     let target = fs::canonicalize(base.join(rel)).map_err(|_| format!("not found: {rel}"))?;
+    if !target.is_file() {
+        return Err(format!("not a file: {rel}")); // a folder named x.md would open Explorer (code review C1)
+    }
     let target_key = key(&target);
     for folder in allowed {
         let root = key(&base.join(folder));
@@ -85,8 +95,29 @@ fn extension(rel: &str) -> String {
     Path::new(rel).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
 }
 
+/// The raw file "Open original" may hand to the shell. Both the name asked for and the canonical target (a
+/// symlink `ok.md` pointing at `run.exe` resolves to the .exe) must be one of the vault's own types (code review C1).
+fn openable(vault: &Path, rel: &str) -> Result<String, String> {
+    if !OPENABLE.contains(&extension(rel).as_str()) {
+        return Err("not a file type the vault holds".into());
+    }
+    let target = resolve(vault, rel, &["raw"])?;
+    if !OPENABLE.contains(&extension(&target.to_string_lossy()).as_str()) {
+        return Err("it points at a file type the vault doesn't hold".into());
+    }
+    display(&target)
+}
+
+fn lock<'a>(state: &'a State<'_, AppState>) -> std::sync::MutexGuard<'a, Option<PathBuf>> {
+    state.vault.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) // a panic elsewhere mustn't break every command
+}
+
 fn safe_url(url: &str) -> bool {
-    let lower = url.trim().to_lowercase();
+    // No control characters anywhere: they can't be in a real link, and would break lantern.log lines.
+    if url.chars().any(|c| c.is_control()) {
+        return false;
+    }
+    let lower = url.to_lowercase();
     lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("mailto:")
 }
 
@@ -123,18 +154,20 @@ fn read_text(path: &Path) -> Result<String, String> {
 }
 
 fn load_vault(vault: &Path) -> Result<VaultData, String> {
-    let graph = read_text(&vault.join("graph").join("graph.json"))?;
+    // Through resolve, like every other read, so a link can't pull in a file from outside (code review C2).
+    let graph = read_text(&resolve(vault, "graph/graph.json", &["graph"])?)?;
     let mut pages = Vec::new();
-    let mut names: Vec<PathBuf> = fs::read_dir(vault.join("wiki"))
+    let mut names: Vec<String> = fs::read_dir(vault.join("wiki"))
         .map_err(|e| e.to_string())?
         .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().map(|e| e == "md").unwrap_or(false) && p.is_file())
+        .filter(|e| e.file_type().map(|t| !t.is_symlink()).unwrap_or(false))
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .filter(|n| n.ends_with(".md"))
         .collect();
     names.sort();
-    for path in names {
-        let slug = path.file_stem().unwrap_or_default().to_string_lossy().to_string();
-        pages.push(Page { slug, text: read_text(&path)? });
+    for name in names {
+        let Ok(path) = resolve(vault, &format!("wiki/{name}"), &["wiki"]) else { continue };
+        pages.push(Page { slug: name.trim_end_matches(".md").to_string(), text: read_text(&path)? });
     }
     let mut raw_files = Vec::new();
     list_files(vault, &vault.join("raw"), &mut raw_files);
@@ -173,12 +206,12 @@ fn log(app: &AppHandle, message: &str) {
 }
 
 fn current(state: &State<AppState>) -> Result<PathBuf, String> {
-    state.vault.lock().unwrap().clone().ok_or_else(|| "no vault chosen".into())
+    lock(&state).clone().ok_or_else(|| "no vault chosen".into())
 }
 
 #[tauri::command]
 fn vault_path(state: State<AppState>) -> VaultInfo {
-    let path = state.vault.lock().unwrap().as_deref().and_then(|p| display(p).ok());
+    let path = lock(&state).as_deref().and_then(|p| display(p).ok());
     VaultInfo { path, test_mode: state.test_mode }
 }
 
@@ -200,7 +233,7 @@ async fn choose_vault(app: AppHandle, state: State<'_, AppState>) -> Result<Vaul
     let json = serde_json::json!({ "vault": display(&vault)? });
     fs::write(settings.join("settings.json"), json.to_string()).map_err(|e| e.to_string())?;
     log(&app, &format!("vault chosen: {}", display(&vault)?));
-    *state.vault.lock().unwrap() = Some(vault);
+    *lock(&state) = Some(vault);
     Ok(vault_path(state))
 }
 
@@ -230,14 +263,7 @@ fn open_original(app: AppHandle, state: State<AppState>, path: String) -> Result
         log(&app, &format!("refused to open {path}: {why}"));
         Err(why)
     };
-    if !OPENABLE.contains(&extension(&path).as_str()) {
-        return refuse("not a file type the vault holds".into());
-    }
-    let target = match resolve(&current(&state)?, &path, &["raw"]) {
-        Ok(t) => t,
-        Err(e) => return refuse(e),
-    };
-    let shown = match display(&target) {
+    let shown = match openable(&current(&state)?, &path) {
         Ok(s) => s,
         Err(e) => return refuse(e),
     };
@@ -251,8 +277,9 @@ fn open_original(app: AppHandle, state: State<AppState>, path: String) -> Result
 
 #[tauri::command]
 fn open_url(app: AppHandle, state: State<AppState>, url: String) -> Result<(), String> {
+    let url = url.trim().to_string();
     if !safe_url(&url) {
-        log(&app, &format!("refused link: {url}"));
+        log(&app, &format!("refused link: {}", url.escape_debug())); // escaped: one log line per event
         return Err("only http, https and mailto links open".into());
     }
     if state.test_mode {
@@ -414,7 +441,40 @@ mod tests {
             assert!(!safe_url(bad), "{bad}");
         }
         assert_eq!(display(Path::new(r"\\?\C:\v\raw\a.md")).unwrap(), r"C:\v\raw\a.md");
+        assert!(display(Path::new(r"\\?\Volume{0a1b2c3d-0000-0000-0000-000000000000}\v\a.md")).is_err());
+        assert!(!safe_url("https://a.org/\nforged log line"));
         assert!(display(Path::new(r"\\?\UNC\server\share\a.md")).is_err());
+    }
+
+    // Added after Neon's code review (docs/decisions.md, "Neon's review of the Phase 5 code").
+    #[test]
+    fn open_original_checks_what_the_path_really_is() {
+        let v = TempVault::new("openable");
+        assert!(openable(&v.0, "raw/notes/n.md").is_ok());
+        assert!(openable(&v.0, "raw/run.exe").is_err());
+        assert!(openable(&v.0, "wiki/a.md").is_err());
+        fs::create_dir_all(v.0.join("raw").join("dir.md")).unwrap();
+        assert!(openable(&v.0, "raw/dir.md").is_err(), "a folder named like a note isn't opened");
+        assert_eq!(source_of(&v.0, "raw/dir.md").kind, "none");
+        // A symlink named like a note that points at an .exe: needs Developer Mode or admin to create here.
+        match std::os::windows::fs::symlink_file(v.0.join("raw").join("run.exe"), v.0.join("raw").join("ok.md")) {
+            Ok(()) => assert!(openable(&v.0, "raw/ok.md").is_err(), "the link's target, run.exe, decides"),
+            Err(e) => eprintln!("symlink not created ({e}); the canonical-target check is covered by run.exe above"),
+        }
+    }
+
+    #[test]
+    fn wiki_links_out_of_the_vault_are_not_read() {
+        let v = TempVault::new("wikilinks");
+        let outside = std::env::temp_dir().join(format!("lantern-outside-wiki-{}", std::process::id()));
+        fs::create_dir_all(&outside).unwrap();
+        let link = v.0.join("wiki").join("escape.md");
+        let made = Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&link).arg(&outside).output().unwrap();
+        assert!(made.status.success(), "mklink failed: {:?}", made);
+        let data = load_vault(&fs::canonicalize(&v.0).unwrap()).unwrap();
+        assert_eq!(data.pages.iter().map(|p| p.slug.as_str()).collect::<Vec<_>>(), vec!["a"]);
+        let _ = fs::remove_dir(&link);
+        let _ = fs::remove_dir_all(&outside);
     }
 
     #[test]

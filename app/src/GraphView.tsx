@@ -86,6 +86,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
       .backgroundColor(readBg())
       .nodeId("id")
       .nodeLabel((node) => escapeHtml((node as GraphNode).title ?? ""))
+      .linkLabel(() => "") // the default reads link.name into an HTML tooltip (code review C5)
       .nodeVal((node) => Math.max(1, ((node as GraphNode).links_in ?? 0) + 1))
       .onNodeClick((node) => {
         const id = (node as GraphNode).id;

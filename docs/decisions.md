@@ -364,3 +364,19 @@ Isolated hand-off `handoffs/2026-12-19-phase-5-plan-review/` (snapshot without t
 |---|---|---|---|
 | B1 | The views (`App`, `Dashboard`, `GraphView`, `PagePanel`, `SearchBox`, `styles.css`, 11 view tests), round 1 | ACCEPT | Follows the brief and `app/DESIGN.md`: tooltips only through `escapeHtml`, page text only through `PageMarkdown`, sources as plain text in a `<pre>`, no `innerHTML`, no opacity on controls, seeded node positions in test mode, the graph destroyed on unmount. Its three type-check failures were in Claude's config (`@types/node` missing, `vite/client` types, `vitest/config`), fixed by Claude; `tsc` is clean and 20 Vitest tests pass. |
 | B2 | First Cua Driver run (`app/tests/ui-scenarios.md`) | 8 of 8 pass after two fixes | **`freezePrototype` removed** from `tauri.conf.json`: Claude had added it as extra hardening beyond the plan, and it froze built-in prototypes a bundled library assigns to (`Cannot assign to read only property 'constructor'`), leaving a blank window. The CSP is unchanged and no source had to be widened. **Source view header hidden:** extracted files showed their header block; now stripped like page frontmatter, with a test. Scenario 8's graph tooltip can't be hovered in the background; the unit test covers it. |
+
+## 2026-12-19 — Neon's review of the Phase 5 code
+
+Isolated hand-off `handoffs/2026-12-19-phase-5-code-review/`, reviewing `base.diff` from `6cc300e` (Phase 4's completion, the parent of the plan commit; the commit that first added `docs/plans/phase-5.md` predates this phase, as for Phase 4). No denied actions; `handoff verify` clean.
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| C1 | `open_original` checks the extension of the name asked for, not of what it resolves to: a symlink `ok.md` → `run.exe` would run the .exe; a folder `dir.md` opens Explorer | ACCEPT, critical | `resolve` now requires a file, and `openable` checks both the name and the canonical target's extension. Tests: a folder named `dir.md`, `run.exe`, `wiki/`. The symlink case itself can't be created on this machine without Developer Mode (error 1314), as an attacker would also need; its check is the same canonical-target rule. |
+| C2 | `load_vault` follows links in `wiki/` and `graph/` out of the vault | ACCEPT | Both go through `resolve`; links in `wiki/` are skipped. Test: a junction `wiki/escape.md` pointing outside isn't read. |
+| C3 | `core:default` grants far more than the app uses | ACCEPT | Removed; the capability grants the six commands only. The release app starts and loads the vault with no errors (checked over WebView2's debug port and by re-running scenarios 5 and 8). The plan said "plus Tauri's core defaults"; that is now none. |
+| C4 | Closing the folder picker fires `focus`, whose reload races the vault being chosen | ACCEPT | `focus` is ignored while choosing. Test added. |
+| C5 | 3d-force-graph's default `linkLabel` reads `link.name` into an HTML tooltip | ACCEPT | `linkLabel` returns ""; `visibleGraph` copies only `source`, `target`, `weight`. Test added. |
+| C6 | `<a href>` lets a middle-click bypass `open_url`; `http:foo` passes; control characters in URLs; citation decoding; links nested in links | ACCEPT | External links are buttons; only `http://`, `https://`, `mailto:`; control characters refused (and escaped in the log); citations split at the first `#` and refuse `\`, `:`, NUL; wikilinks aren't made inside links. Tests added. |
+| C7 | A poisoned lock panics every command; `display` accepts `\?\Volume{…}` and non-UTF-8 paths | ACCEPT | Poison-safe lock; `display` accepts only `X:\` paths in valid Unicode. Test added. |
+| C8 | `pageBody` also hid headers of raw text notes | ACCEPT | Only extracted files' headers are hidden; a raw note shows exactly as it is. |
+| C9 | Missing tests | ACCEPT | Rust 8 (was 6), Vitest 23 (was 20), covering the points above. |

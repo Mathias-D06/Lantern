@@ -46,7 +46,9 @@ describe("links", () => {
     expect(decodeCitation("../raw/a%20b.pdf#page=4")).toEqual({ path: "raw/a b.pdf", page: 4 });
     expect(decodeCitation("../raw/audio/memo.m4a#t=83")).toEqual({ path: "raw/audio/memo.m4a", seconds: 83 });
     expect(decodeCitation("../raw/notes/n.md")).toEqual({ path: "raw/notes/n.md" });
-    for (const bad of ["../raw/../../x.md", "../wiki/a.md", "https://a.org/raw/x", "../raw/%zz"]) {
+    expect(decodeCitation("../raw/a.pdf#page=2#x")).toEqual({ path: "raw/a.pdf" }); // split at the first # only
+    for (const bad of ["../raw/../../x.md", "../wiki/a.md", "https://a.org/raw/x", "../raw/%zz",
+                       "../raw/..%5C..%5Cx.md", "../raw/C:/x.md", "../raw/a.md%00"]) {
       expect(decodeCitation(bad), bad).toBeNull();
     }
     const pdf = "## Page 1\n\none\n\n## Page 2 (OCR)\n\ntwo\n";
@@ -122,9 +124,11 @@ describe("safety", () => {
     }
     expect(container.textContent).toContain("<script>alert(1)</script>");
     expect(container.textContent).toContain("[image: a remote picture]");
+    // External links are buttons (code review C6): no <a href> outside in-page footnote anchors at all.
     const anchors = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(anchors.filter((h) => h && !h.startsWith("#"))).toEqual(["https://example.org"]);
-    expect(screen.getByText("click me").closest("a")).toBeNull();
+    expect(anchors.filter((h) => h && !h.startsWith("#"))).toEqual([]);
+    expect(screen.getAllByRole("button", { name: /^Open link / }).map((b) => b.textContent)).toEqual(["safe link"]);
+    expect(screen.getByText("click me").closest("a, button")).toBeNull();
     fireEvent.click(screen.getByText("safe link"));
     expect(onExternal).toHaveBeenCalledWith("https://example.org");
     fireEvent.click(screen.getByRole("button", { name: "Open page plain-page" }));
@@ -132,6 +136,21 @@ describe("safety", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show source raw/notes/ok.md" }));
     expect(onCitation).toHaveBeenCalledWith({ path: "raw/notes/ok.md" });
     expect(screen.queryByRole("button", { name: /outside\.md/ })).toBeNull(); // ../raw/../../ isn't a citation
+  });
+
+  it("makes only http(s):// and mailto: into links (code review C6, C9)", () => {
+    const body = "[a](mailto:a@b.org) [b](file:///C:/x) [c](http:x) [d](https://a.org) [[x]] [e [[x]]](https://a.org)";
+    const onExternal = vi.fn();
+    render(<PageMarkdown body={body} slugs={new Set(["x"])} onWikilink={vi.fn()} onCitation={vi.fn()} onExternal={onExternal} />);
+    const external = screen.getAllByRole("button", { name: /^Open link / }).map((b) => b.getAttribute("aria-label"));
+    expect(external).toEqual(["Open link mailto:a@b.org", "Open link https://a.org", "Open link https://a.org"]);
+    expect(screen.getByText("b").closest("button")).toBeNull();
+    expect(screen.getByText("c").closest("button")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Open page x" })).toHaveLength(1); // none nested in a link
+  });
+
+  it("counts raw files without a summary", () => {
+    expect(stats(loadVault("hostile-vault")).unsummarised).toBe(4);
   });
 
   it("never uses dangerouslySetInnerHTML", () => {

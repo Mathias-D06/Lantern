@@ -594,6 +594,7 @@ a {
 }
 
 .wikilink,
+.external-link,
 .citation {
   background: none;
   border: none;

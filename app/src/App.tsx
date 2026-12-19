@@ -16,6 +16,7 @@ export default function App() {
   const [view, setView] = useState<View>("dashboard");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const loadIdRef = useRef(0);
+  const choosingRef = useRef(false);
 
   const loadVault = useCallback(async (showLoading: boolean) => {
     const id = ++loadIdRef.current;
@@ -50,6 +51,8 @@ export default function App() {
 
   useEffect(() => {
     const onFocus = () => {
+      // Closing the folder picker focuses the window; that reload would race the vault being chosen (code review C4).
+      if (choosingRef.current) return;
       void loadVault(false);
     };
     window.addEventListener("focus", onFocus);
@@ -58,6 +61,7 @@ export default function App() {
 
   async function handleChooseVault() {
     const id = ++loadIdRef.current;
+    choosingRef.current = true;
     try {
       const info = await chooseVault();
       if (loadIdRef.current !== id) return;
@@ -80,6 +84,8 @@ export default function App() {
       if (loadIdRef.current !== id) return;
       setError(err instanceof Error ? err.message : String(err));
       setStatus("error");
+    } finally {
+      choosingRef.current = false;
     }
   }
 

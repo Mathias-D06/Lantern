@@ -38,14 +38,17 @@ export interface Citation {
 
 /** A footnote link into raw/ ("../raw/a%20b.pdf#page=4"), decoded as lint does; null for anything else. */
 export function decodeCitation(href: string): Citation | null {
-  const [rawPath, fragment = ""] = href.split("#", 2);
+  const hash = href.indexOf("#");
+  const rawPath = hash === -1 ? href : href.slice(0, hash);
+  const fragment = hash === -1 ? "" : href.slice(hash + 1);
   let path: string;
   try {
     path = decodeURIComponent(rawPath);
   } catch {
     return null;
   }
-  if (!path.startsWith("../raw/") || path.split("/").includes("..", 1)) return null;
+  // Rust refuses these too; refusing here keeps them from looking like citations (code review C6).
+  if (!path.startsWith("../raw/") || path.split("/").includes("..", 1) || /[\\:\0]/.test(path)) return null;
   const citation: Citation = { path: path.slice(3) };
   const page = /^page=(\d+)$/.exec(fragment);
   const time = /^t=(\d+(?:\.\d+)?)$/.exec(fragment);
@@ -104,6 +107,9 @@ export function stats(vault: Vault): Stats {
 export function visibleGraph(graph: Graph, showSummaries: boolean): { nodes: GraphNode[]; links: GraphLink[] } {
   const nodes = graph.nodes.filter((n) => showSummaries || n.type !== "source-summary").map((n) => ({ ...n }));
   const ids = new Set(nodes.map((n) => n.id));
-  const links = graph.links.filter((l) => ids.has(l.source) && ids.has(l.target)).map((l) => ({ ...l }));
+  // Only the known fields: an extra "name" would become 3d-force-graph's HTML link label (code review C5).
+  const links = graph.links
+    .filter((l) => ids.has(l.source) && ids.has(l.target))
+    .map(({ source, target, weight }) => ({ source, target, weight }));
   return { nodes, links };
 }

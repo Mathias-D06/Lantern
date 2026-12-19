@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 import { decodeCitation, resolveLink, WIKILINK, type Citation } from "./wiki";
 
 const WIKI = "lantern-wiki:";
-const SAFE = /^(https?:|mailto:)/i;
+const SAFE = /^(https?:\/\/|mailto:)/i; // "http:foo" isn't a web link (code review C6)
 
 interface MdNode {
   type: string;
@@ -20,6 +20,7 @@ function remarkWikilinks() {
   const walk = (node: MdNode) => {
     if (!node.children) return;
     node.children = node.children.flatMap((child): MdNode[] => {
+      if (child.type === "link" || child.type === "linkReference") return [child]; // no links inside links
       if (child.type !== "text" || !child.value?.includes("[[")) {
         walk(child);
         return [child];
@@ -81,16 +82,11 @@ export function PageMarkdown({ body, slugs, onWikilink, onCitation, onExternal }
       );
     }
     if (SAFE.test(href.trim())) {
+      // A button, not <a href>: a middle-click or the context menu can't open it past openUrl (code review C6).
       return (
-        <a
-          href={href}
-          onClick={(e) => {
-            e.preventDefault();
-            onExternal(href);
-          }}
-        >
+        <button type="button" className="external-link" aria-label={`Open link ${href}`} title={href} onClick={() => onExternal(href)}>
           {children}
-        </a>
+        </button>
       );
     }
     return <span className="unsafe-link">{children}</span>; // javascript:, data:, file: … stay text

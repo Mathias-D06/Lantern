@@ -18,7 +18,7 @@ Lantern/
 ├── AGENTS.md               # entry: purpose, Now, Map, rules
 ├── CLAUDE.md               # imports AGENTS.md
 ├── LOG.md                  # build history: steps, gates, hand-offs
-├── app/                    # the viewer (not built yet)
+├── app/                    # the viewer: Tauri + React, read-only (see "The Lantern app")
 ├── docs/
 │   ├── GUIDE.md            # phase statuses, gates and the /lantern-next steps
 │   ├── decisions.md        # review verdicts and decisions
@@ -77,3 +77,17 @@ To re-check everything on fake data in a throwaway clone: `python tools/tests/e2
 ## Building the wiki
 
 In Claude Code, `/ingest` turns the oldest un-ingested raw file into wiki pages (or `/ingest 5`, or `/ingest <path>`), and `/lint` reports problems and fixes the ones you approve. `python tools/lint_wiki.py` runs the checks directly, and `python tools/build_graph.py` rebuilds `vault/graph/graph.json`, which every wiki commit carries (`--check` tests it without writing).
+
+## The Lantern app
+
+A read-only desktop viewer for the vault: a 3D graph, pages with every footnote's source beside them, a dashboard and search. It reads the vault and writes nothing in it. Design: `docs/plans/phase-5.md` and `app/DESIGN.md`.
+
+Needs Node, Rust (stable, MSVC) and the Visual Studio C++ build tools. In `app/`:
+
+```bash
+npm install                         # once
+npx vitest run                      # front-end tests
+npx tauri build --no-bundle         # makes src-tauri/target/release/lantern.exe
+```
+
+Run `lantern.exe` and choose your `vault/` folder when it asks; it remembers it. `npx tauri dev` opens the fake vault in `app/fixtures/vault/`, never yours. For tests, `lantern.exe --test-mode --vault <folder>` opens any folder without remembering it and only logs instead of opening files or links. The UI click-through scenarios are in `app/tests/ui-scenarios.md`.

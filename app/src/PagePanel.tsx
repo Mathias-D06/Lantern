@@ -51,8 +51,10 @@ export function PagePanel({
 
   const sourceLines = useMemo(() => {
     if (!source || source.kind === "none") return null;
-    // The extracted file's header (extractor, sha256 …) isn't source text; hide it as page frontmatter is.
-    const text = pageBody(source.text.replace(/\r\n/g, "\n")).replace(/^\n+/, "");
+    // An extracted file's header (extractor, sha256 …) isn't source text, so it's hidden; a raw note is shown
+    // exactly as it is, header included, since that's the original (code review C8).
+    const raw = source.text.replace(/\r\n/g, "\n");
+    const text = source.kind === "extracted" ? pageBody(raw).replace(/^\n+/, "") : raw;
     return {
       lines: text.split("\n"),
       range: citation ? citedLines(text, citation) : null,

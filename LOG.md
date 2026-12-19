@@ -100,3 +100,6 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-19 step | Phase 5 step 7 VERIFY: Vitest 20, cargo test 6, Python 144, tsc clean, none skipped; Cua Driver click-throughs 8 of 8 on temporary copies of the fake vaults (since deleted); fixes: freezePrototype removed (blank window), extracted header hidden in the source view
 ## 2026-12-19 step | Phase 5 step 8 NEON CODE REVIEW started: docs/plans/phase-5 status reviewing
 ## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-code-review to neon (isolated, --diff-base 6cc300e)
+## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-code-review reviewed: C1-C9 accepted, fixed with tests (docs/decisions.md)
+## 2026-12-19 step | Phase 5 step 8 NEON CODE REVIEW done: Vitest 23, cargo test 8, Python 144, tsc clean, none skipped; release rebuilt; scenarios 5 and 8 re-run and pass; README has the build-and-run section
+- Report given to the user for Gate 2; status stays `reviewing` until they approve.
