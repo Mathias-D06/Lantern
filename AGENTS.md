@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 5 step 6, BUILD (`docs/GUIDE.md`): installs (asked with sizes), then the scaffold, fake vaults and Rust shell
-- waiting: nothing
+- next: Phase 5 step 6, BUILD (`docs/GUIDE.md`): review Neon's views, then the release build and step 7 (Cua Driver click-throughs)
+- waiting: `handoffs/2026-12-19-phase-5-views/` (Neon builds the app's views)
 - updated: 2026-12-19
 
 ## Map
