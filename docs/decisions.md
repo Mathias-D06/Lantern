@@ -322,3 +322,22 @@ Isolated hand-off `handoffs/2026-12-12-phase-4-code-review/`, from a snapshot wi
 | C4 | `# C#` becomes the title `C` | ACCEPT | Closing `#`s need a space before them. Test added. |
 | C5 | Float gains with a `1e-12` epsilon in `clusters_of` | ACCEPT | Gains are exact integers (`2·total·w − deg_a·deg_b`); same order and stop rule, no epsilon. Neon confirmed the gain, determinism and termination are sound. |
 | C6 | Missing tests (`guide.md`, a removed `graph.json`); a garbled line in the hook; lint runs twice | ACCEPT the tests and the line, REJECT the double run | `guide.md` test added; removing `graph.json` from the index was already tested. The hook line (a lost line continuation) is tidied. `build_graph.py` lints on its own so it never builds from an invalid wiki; the second run costs well under a second. |
+
+## 2026-12-19 — Phase 5 grill
+
+All twelve recommendations accepted ("accept all" for V5–V12). Full detail in [plans/phase-5.md](plans/phase-5.md).
+
+| # | Decision |
+|---|---|
+| V1 | Keep Tauri v2. Install Rust and the MSVC C++ build tools (about 8 GB, one-time), each after the user approves it. |
+| V2 | The app is read-only: Rust commands read the vault; nothing writes, renames or deletes in it. |
+| V3 | The vault folder is picked once with a native picker, checked, and remembered in the app's settings; in development it defaults to this repo's `vault/`. |
+| V4 | Pages render with `react-markdown` + `remark-gfm`, no raw HTML; `[[wikilinks]]` resolve like lint; only `http(s)` and `mailto` links. |
+| V5 | A footnote shows its source in the panel (text, or extracted text at the cited page or time); "Open original" opens the raw file in its default app. No in-app player. |
+| V6 | Graph: 3d-force-graph, coloured by cluster (toggle to group), sized by `links_in`, summaries hidden by default; escaped hover labels; a click opens the page. |
+| V7 | Dashboard: pages by type, raw files and how many have no summary, the 10 most recently updated pages, clusters and groups. No lint run. |
+| V8 | Search: in memory over titles and text with a small scorer of our own; no library. |
+| V9 | Claude builds the Tauri shell, Rust commands, security settings, the shared front-end logic and tests; Neon builds the React views on a fake vault in isolated hand-offs. |
+| V10 | Vitest and `cargo test` for the logic, plus Cua Driver click-throughs on a fake vault. |
+| V11 | A local release `.exe` only: no installer, auto-update, network permission or signing. |
+| V12 | The app re-reads the vault on window focus and on a Reload button; no file watcher. |

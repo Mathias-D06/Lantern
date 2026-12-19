@@ -13,9 +13,9 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 5 when the user runs `/lantern-next` (`docs/GUIDE.md`); don't start it before then
+- next: Phase 5 step 4, NEON PLAN REVIEW (`docs/GUIDE.md`): isolated hand-off `phase-5-plan-review`
 - waiting: nothing
-- updated: 2026-12-12
+- updated: 2026-12-19
 
 ## Map
 | Path | Form | Holds | Delegate |
