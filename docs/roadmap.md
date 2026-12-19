@@ -6,7 +6,7 @@ Next: [Phase 5 — Lantern app](plans/phase-5.md) (first record in file order th
 ## todo
 - [Phase 6 — Extras](plans/phase-6.md)
 
-## approved
+## building
 - [Phase 5 — Lantern app](plans/phase-5.md)
 
 ## done

@@ -1,5 +1,5 @@
 ---
-status: approved
+status: building
 ---
 # Phase 5 — Lantern app
 

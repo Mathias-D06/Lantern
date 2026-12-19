@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 5 step 6, BUILD (`docs/GUIDE.md`): set `status: building`, install Rust, the MSVC build tools and npm packages (ask first, with sizes), then the Tauri shell
+- next: Phase 5 step 6, BUILD (`docs/GUIDE.md`): installs (asked with sizes), then the scaffold, fake vaults and Rust shell
 - waiting: nothing
 - updated: 2026-12-19
 
