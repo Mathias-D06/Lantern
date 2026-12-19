@@ -1,0 +1,52 @@
+# Lantern app: design
+
+Chosen with the `ui-ux-pro-max` skill (style "Minimalism & Swiss": clean, grid-based, high contrast, functional). Its landing-page pattern is ignored: this is a tool screen. Every colour pair below was checked: text is at least 4.5:1, graph colours at least 3:1.
+
+## Colour tokens
+
+CSS variables on `:root`, dark by default, light under `@media (prefers-color-scheme: light)`. Components use the variables, never raw hex.
+
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--bg` | `#0F172A` | `#F8FAFC` | window background, graph background |
+| `--card` | `#1E293B` | `#FFFFFF` | panels, list rows, inputs |
+| `--fg` | `#E2E8F0` | `#1E293B` | body text (14.5:1 / 14.0:1) |
+| `--muted` | `#94A3B8` | `#475569` | secondary text, labels (5.7:1 on card / 7.6:1) |
+| `--accent` | `#60A5FA` | `#2563EB` | links, focus ring, the selected view (5.8:1 / 5.2:1) |
+| `--border` | `#334155` | `#E2E8F0` | dividers, input borders |
+| `--mark` | `#3B3415` | `#FEF3C7` | background of the cited page or line in the source view (text on it 10:1 / 13:1) |
+| `--danger` | `#F87171` | `#DC2626` | errors, "broken link" text |
+
+Cluster colours (Okabe–Ito, colour-blind safe), by cluster id, repeating after 8: `#E69F00 #56B4E9 #009E73 #F0E442 #0072B2 #D55E00 #CC79A7 #999999`. Groups use the same list, by their sorted position. The colour is never the only cue: the panel and the "Pages" list name each page's cluster or group in text.
+
+## Type
+
+System fonts only (nothing is fetched): `font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif`; code `Cascadia Mono, Consolas, monospace`. Body 16px / line-height 1.55; small labels 13px, never smaller; page title 24px / 700; section headings 18px / 600. Page text is at most 72 characters wide.
+
+## Layout
+
+```text
+┌ top bar: Lantern · [Dashboard] [Graph] · search box ··········· [Reload] [Change vault] ┐
+├ main view (Dashboard, or Graph with the "Pages" list on its left, 260px) ─┬ page panel ─┤
+│                                                                          │ 480px, opens │
+│                                                                          │ when a page  │
+│                                                                          │ is chosen    │
+└──────────────────────────────────────────────────────────────────────────┴──────────────┘
+```
+
+- The page panel shows the page; a clicked footnote opens the source view below the page body in the same panel, with "Close source" and "Open original".
+- Spacing scale: 4, 8, 12, 16, 24, 32px. Radius 6px. Borders 1px `--border`; no shadows except the search results list (one 0 4px 12px shadow).
+- Minimum window 900×600; the panel can be closed, giving the main view the full width.
+
+## Controls and states
+
+- Buttons: text buttons with a visible label; the selected view's button is filled `--accent` with `--bg` text; others are outline (1px `--border`, `--fg` text). Hover: border turns `--accent`. Never fade a clickable control with opacity; a disabled control ("Open original" when the file is absent) uses `--muted` text, a dashed border, `aria-disabled="true"`, and a tooltip saying why.
+- Focus: a 2px `--accent` outline with 2px offset on every focusable element; never removed.
+- Hit targets at least 32px tall (desktop, mouse).
+- Links: `--accent`, underlined. Wikilinks and citations are buttons styled as links, so they're keyboard-reachable.
+- Motion: transitions 150–200ms on colour only; none at all under `prefers-reduced-motion: reduce`. The graph's own animation stops (cooldown) once laid out.
+- Empty and error states: "No vault chosen" with a "Choose vault" button; "Couldn't read the vault" with the error text and "Reload".
+
+## Accessible names (test hooks)
+
+Window title "Lantern". `aria-label`s: `Dashboard`, `Graph`, `Search`, `Reload`, `Change vault`, `Show summaries`, `Colour by group`, `Pages`, `Close page`, `Close source`, `Open original`. Each "Pages" list row is a button named by the page title. Search results are a list (`role="listbox"`) of buttons named by the page title.
