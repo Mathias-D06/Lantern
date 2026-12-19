@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 5 step 6, BUILD (`docs/GUIDE.md`): release build, then step 7 VERIFY (tests and Cua Driver click-throughs on the fake vaults)
+- next: Phase 5 step 8, NEON CODE REVIEW (`docs/GUIDE.md`): set `status: reviewing`, isolated `phase-5-code-review` with `--diff-base`
 - waiting: nothing
 - updated: 2026-12-19
 

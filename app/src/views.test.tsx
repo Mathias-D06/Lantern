@@ -279,6 +279,7 @@ describe("GraphView and PagePanel", () => {
     expect(markedText).toContain("## Page 2 (OCR)");
     expect(markedText).toContain("Replace the cracked chimney glass");
     expect(markedText).not.toContain("## Page 1");
+    expect(sourceSection.textContent).not.toContain("extractor:"); // the extracted file's header is hidden (UI run, 2026-12-19)
 
     const pdfOpenBtn = within(sourceSection).getByRole("button", { name: "Open original" });
     expect(pdfOpenBtn.getAttribute("aria-disabled")).toBeNull();

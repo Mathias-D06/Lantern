@@ -51,7 +51,8 @@ export function PagePanel({
 
   const sourceLines = useMemo(() => {
     if (!source || source.kind === "none") return null;
-    const text = source.text.replace(/\r\n/g, "\n");
+    // The extracted file's header (extractor, sha256 …) isn't source text; hide it as page frontmatter is.
+    const text = pageBody(source.text.replace(/\r\n/g, "\n")).replace(/^\n+/, "");
     return {
       lines: text.split("\n"),
       range: citation ? citedLines(text, citation) : null,
