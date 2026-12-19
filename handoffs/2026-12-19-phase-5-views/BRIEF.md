@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: e042023
 may_read: ["AGENTS.md", "docs/plans/phase-5.md", "app/DESIGN.md", "app/src/", "app/fixtures/", "app/package.json", "app/tsconfig.json", "app/vite.config.ts", "app/index.html"]

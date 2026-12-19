@@ -96,3 +96,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-19 step | Phase 5 step 6 BUILD started: docs/plans/phase-5 status building
 ## 2026-12-19 step | Phase 5 build: Rust, MSVC build tools and npm packages installed; scaffold, fake vaults, Tauri shell (6 cargo tests), shared frontend logic (9 Vitest tests) and app/DESIGN.md committed
 ## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-views to neon (isolated; app/node_modules copied into the snapshot)
+## 2026-12-19 handoff | handoffs/2026-12-19-phase-5-views reviewed: ACCEPT; config fixed by Claude; tsc clean, 20 Vitest tests pass (docs/decisions.md B1)

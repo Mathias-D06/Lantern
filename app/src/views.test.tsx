@@ -1,0 +1,414 @@
+// View tests for App, Dashboard, GraphView, PagePanel and SearchBox (docs/plans/phase-5.md, "Tests").
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Graph, GraphLink, GraphNode, Source, Vault, VaultInfo } from "./vault";
+
+// --- Fixture loader (mirrors logic.test.tsx and Rust read_vault / read_source) ---
+
+const APP = join(__dirname, "..");
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name: string) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+}
+
+function loadFixtureVault(name: string): Vault {
+  const root = join(APP, "fixtures", name);
+  const graph = JSON.parse(readFileSync(join(root, "graph", "graph.json"), "utf-8")) as Graph;
+  const pages = readdirSync(join(root, "wiki"))
+    .filter((f: string) => f.endsWith(".md"))
+    .sort()
+    .map((f: string) => ({
+      slug: f.slice(0, -3),
+      text: readFileSync(join(root, "wiki", f), "utf-8").replace(/\r\n/g, "\n"),
+    }));
+  const rawFiles = walk(join(root, "raw"))
+    .map((p: string) => relative(root, p).replace(/\\/g, "/"))
+    .filter((p: string) => !p.split("/").some((part: string) => part.startsWith(".")));
+  return { graph, pages, rawFiles };
+}
+
+function readFixtureSource(name: string, relPath: string): Source {
+  const root = join(APP, "fixtures", name);
+  const rawFull = join(root, ...relPath.split("/"));
+  const hasOriginal = existsSync(rawFull);
+  if (/\.(md|txt|csv)$/i.test(relPath)) {
+    if (hasOriginal) {
+      return {
+        kind: "text",
+        text: readFileSync(rawFull, "utf-8").replace(/\r\n/g, "\n"),
+        has_original: true,
+      };
+    }
+    return { kind: "none", text: "", has_original: false };
+  }
+  const sub = relPath.replace(/^raw\//, "");
+  const extractedFull = join(root, "extracted", ...`${sub}.md`.split("/"));
+  if (existsSync(extractedFull)) {
+    return {
+      kind: "extracted",
+      text: readFileSync(extractedFull, "utf-8").replace(/\r\n/g, "\n"),
+      has_original: hasOriginal,
+    };
+  }
+  return { kind: "none", text: "", has_original: hasOriginal };
+}
+
+// --- Mocks for ./vault and 3d-force-graph ---
+
+interface MockGraphInstance {
+  el: HTMLElement;
+  nodeLabelFn?: (node: GraphNode) => string;
+  nodeColorFn?: (node: GraphNode) => string;
+  nodeValFn?: (node: GraphNode) => number;
+  onNodeClickFn?: (node: GraphNode) => void;
+  graphDataCalls: Array<{ nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }>;
+  cooldownTicksCalls: number[];
+  destructorCalled: boolean;
+}
+
+const mockGraphInstances: MockGraphInstance[] = [];
+
+vi.mock("3d-force-graph", () => {
+  class MockForceGraph3D {
+    private record: MockGraphInstance;
+    constructor(el: HTMLElement) {
+      this.record = { el, graphDataCalls: [], cooldownTicksCalls: [], destructorCalled: false };
+      mockGraphInstances.push(this.record);
+    }
+    backgroundColor() { return this; }
+    nodeId() { return this; }
+    nodeLabel(fn: (node: GraphNode) => string) { this.record.nodeLabelFn = fn; return this; }
+    nodeColor(fn: (node: GraphNode) => string) { this.record.nodeColorFn = fn; return this; }
+    nodeVal(fn: (node: GraphNode) => number) { this.record.nodeValFn = fn; return this; }
+    onNodeClick(fn: (node: GraphNode) => void) { this.record.onNodeClickFn = fn; return this; }
+    cooldownTicks(n: number) { this.record.cooldownTicksCalls.push(n); return this; }
+    showNavInfo() { return this; }
+    width() { return this; }
+    height() { return this; }
+    graphData(data: { nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }) {
+      this.record.graphDataCalls.push(data);
+      return this;
+    }
+    _destructor() { this.record.destructorCalled = true; }
+  }
+  return { default: MockForceGraph3D };
+});
+
+const vaultMocks = vi.hoisted(() => ({
+  vaultPath: vi.fn<() => Promise<VaultInfo>>(),
+  chooseVault: vi.fn<() => Promise<VaultInfo>>(),
+  readVault: vi.fn<() => Promise<Vault>>(),
+  readSource: vi.fn<(path: string) => Promise<Source>>(),
+  openOriginal: vi.fn<(path: string) => Promise<void>>(),
+  openUrl: vi.fn<(url: string) => Promise<void>>(),
+}));
+
+vi.mock("./vault", () => vaultMocks);
+
+import App from "./App";
+
+function useFixtureVault(name: string, testMode = false) {
+  vaultMocks.vaultPath.mockResolvedValue({ path: `fixtures/${name}`, test_mode: testMode });
+  vaultMocks.readVault.mockImplementation(async () => loadFixtureVault(name));
+  vaultMocks.readSource.mockImplementation(async (p: string) => readFixtureSource(name, p));
+  vaultMocks.openOriginal.mockResolvedValue(undefined);
+  vaultMocks.openUrl.mockResolvedValue(undefined);
+}
+
+beforeEach(() => {
+  mockGraphInstances.length = 0;
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("App and Dashboard", () => {
+  it("shows the fake vault's dashboard counts, raw files, clusters, groups and recent pages", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+
+    const byType = await screen.findByRole("region", { name: "Pages by type" });
+    expect(within(byType).getByText("project").closest("li")?.textContent).toContain("2");
+    expect(within(byType).getByText("topic").closest("li")?.textContent).toContain("6");
+    expect(within(byType).getByText("decision").closest("li")?.textContent).toContain("1");
+    expect(within(byType).getByText("person").closest("li")?.textContent).toContain("1");
+    expect(within(byType).getByText("source-summary").closest("li")?.textContent).toContain("4");
+
+    const rawCard = screen.getByRole("region", { name: "Raw files" });
+    expect(within(rawCard).getByText("Raw files", { selector: "span" }).closest("li")?.textContent).toContain("3");
+    expect(within(rawCard).getByText("Without summary").closest("li")?.textContent).toContain("0");
+
+    const clustersCard = screen.getByRole("region", { name: "Clusters" });
+    expect(within(clustersCard).getByText("brass-lantern").closest("li")?.textContent).toContain("7");
+    expect(within(clustersCard).getByText("garden-plan").closest("li")?.textContent).toContain("7");
+
+    const groupsCard = screen.getByRole("region", { name: "Groups" });
+    expect(within(groupsCard).getByText("garden").closest("li")?.textContent).toContain("7");
+    expect(within(groupsCard).getByText("workshop").closest("li")?.textContent).toContain("7");
+
+    const recentCard = screen.getByRole("region", { name: "Recently updated" });
+    expect(within(recentCard).getAllByRole("button")).toHaveLength(10);
+  });
+
+  it("shows the 'No vault chosen' state with a 'Choose vault' button", async () => {
+    vaultMocks.vaultPath.mockResolvedValue({ path: null, test_mode: false });
+    vaultMocks.chooseVault.mockResolvedValue({ path: "fixtures/vault", test_mode: false });
+    vaultMocks.readVault.mockResolvedValue(loadFixtureVault("vault"));
+
+    render(<App />);
+    expect(await screen.findByText("No vault chosen")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose vault" }));
+    expect(vaultMocks.chooseVault).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
+  });
+
+  it("shows 'Couldn't read the vault' on error and recovers on Reload", async () => {
+    vaultMocks.vaultPath.mockResolvedValue({ path: "fixtures/vault", test_mode: false });
+    vaultMocks.readVault.mockRejectedValueOnce(new Error("broken graph.json"));
+    vaultMocks.readVault.mockResolvedValueOnce(loadFixtureVault("vault"));
+
+    render(<App />);
+    expect(await screen.findByText("Couldn't read the vault")).toBeTruthy();
+    expect(screen.getByText("broken graph.json")).toBeTruthy();
+
+    const alertBox = screen.getByRole("alert");
+    fireEvent.click(within(alertBox).getByRole("button", { name: "Reload" }));
+    expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
+  });
+
+  it("re-reads the vault on Reload and on the window focus event", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+
+    await screen.findByRole("region", { name: "Pages by type" });
+    expect(vaultMocks.readVault).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    await waitFor(() => expect(vaultMocks.readVault).toHaveBeenCalledTimes(2));
+
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(vaultMocks.readVault).toHaveBeenCalledTimes(3));
+  });
+});
+
+describe("GraphView and PagePanel", () => {
+  it("opens a page from the Pages list, follows a wikilink, and toggles summaries and group colour", async () => {
+    useFixtureVault("vault", true);
+    const { unmount } = render(<App />);
+
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+
+    const pagesList = await screen.findByRole("region", { name: "Pages" });
+    // Summaries hidden by default: 10 visible nodes in title order
+    const listButtons = within(pagesList).getAllByRole("button").filter(
+      (b) => b.getAttribute("aria-label") !== "Show summaries" && b.getAttribute("aria-label") !== "Colour by group",
+    );
+    expect(listButtons).toHaveLength(10);
+    expect(listButtons[0].textContent).toBe("Brass lantern restoration");
+    expect(listButtons[listButtons.length - 1].textContent).toBe("Wicks");
+
+    // Open Wicks from the Pages list
+    fireEvent.click(within(pagesList).getByRole("button", { name: "Wicks" }));
+    const panel = await screen.findByRole("complementary", { name: "Wicks" });
+    expect(within(panel).getByText(/Copper wicks arrived on Tuesday/)).toBeTruthy();
+
+    // Follow wikilink to chimney-glass
+    fireEvent.click(within(panel).getByRole("button", { name: "Open page chimney-glass" }));
+    const linkedPanel = await screen.findByRole("complementary", { name: "Chimney glass" });
+    expect(within(linkedPanel).getByText(/replace the cracked chimney glass/i)).toBeTruthy();
+
+    // Check 3d-force-graph configuration: cooldownTicks, deterministic test_mode coords, toggles, destructor
+    const fg = mockGraphInstances[0];
+    expect(fg).toBeDefined();
+    expect(fg.cooldownTicksCalls.length).toBeGreaterThan(0);
+    const firstNodes = fg.graphDataCalls[0].nodes;
+    expect(firstNodes).toHaveLength(10);
+    expect(firstNodes.every((n) => typeof n.x === "number" && typeof n.y === "number" && typeof n.z === "number")).toBe(true);
+    expect(fg.nodeValFn!(firstNodes[0])).toBeGreaterThan(0);
+
+    // Clicking a node via 3d-force-graph callback opens its page
+    const paraffinNode = firstNodes.find((n) => n.id === "paraffin")!;
+    fg.onNodeClickFn!(paraffinNode);
+    expect(await screen.findByRole("complementary", { name: "Paraffin" })).toBeTruthy();
+
+    // Toggle Show summaries -> 14 nodes
+    fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
+    await waitFor(() => expect(fg.graphDataCalls[fg.graphDataCalls.length - 1].nodes).toHaveLength(14));
+
+    // Toggle Colour by group -> Pages list shows group text ("workshop" / "garden") and nodeColor updates
+    fireEvent.click(screen.getByRole("button", { name: "Colour by group" }));
+    expect(within(pagesList).getAllByText("workshop").length).toBeGreaterThan(0);
+    expect(fg.nodeColorFn).toBeDefined();
+
+    // Close page removes the panel
+    fireEvent.click(screen.getByRole("button", { name: "Close page" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+
+    // Unmount calls _destructor()
+    unmount();
+    expect(fg.destructorCalled).toBe(true);
+  });
+
+  it("shows PDF extracted text with page 2 marked, and marks memo Open original unavailable", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+
+    // Open Chimney glass and click PDF page 2 citation
+    const pagesList = await screen.findByRole("region", { name: "Pages" });
+    fireEvent.click(within(pagesList).getByRole("button", { name: "Chimney glass" }));
+    const chimneyPanel = await screen.findByRole("complementary", { name: "Chimney glass" });
+
+    fireEvent.click(within(chimneyPanel).getByRole("button", { name: "Show source raw/docs/inventory.pdf" }));
+    const sourceSection = await within(chimneyPanel).findByRole("region", { name: "Source" });
+    await waitFor(() => expect(within(sourceSection).getByText(/Replace the cracked chimney glass/)).toBeTruthy());
+
+    const marks = sourceSection.querySelectorAll("mark");
+    const markedText = [...marks].map((m) => m.textContent).join("");
+    expect(markedText).toContain("## Page 2 (OCR)");
+    expect(markedText).toContain("Replace the cracked chimney glass");
+    expect(markedText).not.toContain("## Page 1");
+
+    const pdfOpenBtn = within(sourceSection).getByRole("button", { name: "Open original" });
+    expect(pdfOpenBtn.getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(pdfOpenBtn);
+    expect(vaultMocks.openOriginal).toHaveBeenCalledWith("raw/docs/inventory.pdf");
+
+    // Close source
+    fireEvent.click(within(sourceSection).getByRole("button", { name: "Close source" }));
+    expect(within(chimneyPanel).queryByRole("region", { name: "Source" })).toBeNull();
+
+    // Open Pumpkins and click memo citation (has_original: false)
+    fireEvent.click(within(pagesList).getByRole("button", { name: "Pumpkins" }));
+    const pumpkinsPanel = await screen.findByRole("complementary", { name: "Pumpkins" });
+    fireEvent.click(within(pumpkinsPanel).getByRole("button", { name: "Show source raw/audio/memo.m4a" }));
+
+    const memoSource = await within(pumpkinsPanel).findByRole("region", { name: "Source" });
+    await waitFor(() => expect(within(memoSource).getByText(/11 pumpkins this autumn/)).toBeTruthy());
+
+    const memoMarks = memoSource.querySelectorAll("mark");
+    expect([...memoMarks].map((m) => m.textContent).join("")).toContain("[00:00:10] Our garden produced 11 pumpkins this autumn.");
+
+    const memoOpenBtn = within(memoSource).getByRole("button", { name: "Open original" });
+    expect(memoOpenBtn.getAttribute("aria-disabled")).toBe("true");
+    expect(memoOpenBtn.getAttribute("title")).toBeTruthy();
+    vaultMocks.openOriginal.mockClear();
+    fireEvent.click(memoOpenBtn);
+    expect(vaultMocks.openOriginal).not.toHaveBeenCalled();
+  });
+
+  it("shows 'No text for this file' when source kind is 'none'", async () => {
+    useFixtureVault("vault");
+    vaultMocks.readSource.mockResolvedValueOnce({ kind: "none", text: "", has_original: true });
+    render(<App />);
+
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    const pagesList = await screen.findByRole("region", { name: "Pages" });
+    fireEvent.click(within(pagesList).getByRole("button", { name: "Wicks" }));
+
+    const panel = await screen.findByRole("complementary", { name: "Wicks" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Show source raw/docs/inventory.pdf" }));
+    expect(await within(panel).findByText("No text for this file")).toBeTruthy();
+  });
+});
+
+describe("SearchBox", () => {
+  it("ranks 'Pumpkins' first for 'pumpkins', opens it on Enter, and clears on Escape", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+
+    const input = screen.getByLabelText("Search") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "pumpkins" } });
+
+    const listbox = screen.getByRole("listbox");
+    const buttons = within(listbox).getAllByRole("button");
+    expect(buttons[0].textContent).toBe("Pumpkins");
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    const panel = await screen.findByRole("complementary", { name: "Pumpkins" });
+    expect(within(panel).getByText(/11 pumpkins this autumn/)).toBeTruthy();
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input.value).toBe("");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("opens special pages such as Index from search and follows wikilinks from them", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+
+    const input = screen.getByLabelText("Search");
+    fireEvent.change(input, { target: { value: "index" } });
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("button", { name: "Index" }));
+
+    const indexPanel = await screen.findByRole("complementary", { name: "Index" });
+    expect(within(indexPanel).getByText("special")).toBeTruthy();
+    fireEvent.click(within(indexPanel).getByRole("button", { name: "Open page wicks" }));
+    expect(await screen.findByRole("complementary", { name: "Wicks" })).toBeTruthy();
+  });
+});
+
+describe("Hostile vault safety", () => {
+  it("renders hostile <script> title as literal text and escapes graph nodeLabel", async () => {
+    useFixtureVault("hostile-vault");
+    const { container } = render(<App />);
+
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+
+    const hostileTitle = "<script>alert(1)</script> & <img src=x onerror=alert(2)>";
+    const pagesList = await screen.findByRole("region", { name: "Pages" });
+    fireEvent.click(within(pagesList).getByRole("button", { name: hostileTitle }));
+
+    const panel = await screen.findByRole("complementary", { name: hostileTitle });
+    expect(within(panel).getByRole("heading", { level: 2, name: hostileTitle }).textContent).toBe(hostileTitle);
+    for (const tag of ["script", "img", "iframe", "svg"]) {
+      expect(container.querySelector(tag), tag).toBeNull();
+    }
+
+    // Safe external link calls openUrl; unsafe links stay plain text
+    fireEvent.click(within(panel).getByText("safe link"));
+    expect(vaultMocks.openUrl).toHaveBeenCalledWith("https://example.org");
+    expect(within(panel).getByText("click me").closest("a")).toBeNull();
+
+    const fg = mockGraphInstances[0];
+    expect(fg?.nodeLabelFn).toBeDefined();
+    const hostileNode = loadFixtureVault("hostile-vault").graph.nodes.find((n) => n.id === "hostile-title")!;
+    expect(fg.nodeLabelFn!(hostileNode)).toBe(
+      "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;img src=x onerror=alert(2)&gt;",
+    );
+  });
+
+  it("produces repeatable starting node coordinates in test_mode", async () => {
+    useFixtureVault("vault", true);
+    const first = render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    await screen.findByRole("region", { name: "Pages" });
+    const coords1 = mockGraphInstances[0].graphDataCalls[0].nodes.map(({ id, x, y, z }) => ({ id, x, y, z }));
+    first.unmount();
+
+    const second = render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    await screen.findByRole("region", { name: "Pages" });
+    const coords2 = mockGraphInstances[1].graphDataCalls[0].nodes.map(({ id, x, y, z }) => ({ id, x, y, z }));
+    second.unmount();
+
+    expect(coords2).toEqual(coords1);
+  });
+});

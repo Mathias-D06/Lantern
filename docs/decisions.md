@@ -357,3 +357,9 @@ Isolated hand-off `handoffs/2026-12-19-phase-5-plan-review/` (snapshot without t
 | P7 | `read_vault` details (recursion, dotfiles, POSIX paths), special pages, graph-data mutation, dangling links | ACCEPT | All specified in the plan, with tests. |
 | P8 | No `jsdom` or `@testing-library/react`, and no WebGL in jsdom | ACCEPT | Both added as dev packages; view tests mock `3d-force-graph` and `vault.ts`. |
 | P9 | Node clicks are flaky to check; Reload passes as a no-op; transcripts, "Colour by group" and hostile tooltips untested | ACCEPT | A "Pages" list beside the graph (also for keyboard and screen readers) replaces aiming at nodes; Reload is tested by adding a page to a temporary copy; the other three are scenarios now; test mode fixes the layout seed. |
+
+## 2026-12-19 — Neon's Phase 5 build
+
+| # | Part | Verdict | Reason |
+|---|---|---|---|
+| B1 | The views (`App`, `Dashboard`, `GraphView`, `PagePanel`, `SearchBox`, `styles.css`, 11 view tests), round 1 | ACCEPT | Follows the brief and `app/DESIGN.md`: tooltips only through `escapeHtml`, page text only through `PageMarkdown`, sources as plain text in a `<pre>`, no `innerHTML`, no opacity on controls, seeded node positions in test mode, the graph destroyed on unmount. Its three type-check failures were in Claude's config (`@types/node` missing, `vite/client` types, `vitest/config`), fixed by Claude; `tsc` is clean and 20 Vitest tests pass. |
