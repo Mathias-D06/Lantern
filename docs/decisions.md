@@ -380,3 +380,16 @@ Isolated hand-off `handoffs/2026-12-19-phase-5-code-review/`, reviewing `base.di
 | C7 | A poisoned lock panics every command; `display` accepts `\?\Volume{…}` and non-UTF-8 paths | ACCEPT | Poison-safe lock; `display` accepts only `X:\` paths in valid Unicode. Test added. |
 | C8 | `pageBody` also hid headers of raw text notes | ACCEPT | Only extracted files' headers are hidden; a raw note shows exactly as it is. |
 | C9 | Missing tests | ACCEPT | Rust 8 (was 6), Vitest 23 (was 20), covering the points above. |
+
+## 2026-12-19 — Phase 6 grill
+
+All six recommendations accepted. Full detail in [plans/phase-6.md](plans/phase-6.md).
+
+| # | Decision |
+|---|---|
+| W1 | The Wisp hook is capture only: voice notes go into `vault/raw/notes/`; nothing from the vault is sent to Gemini. Asking the wiki questions is left out. |
+| W2 | The daily resurface is a "Today" card on the dashboard, with no saved state; no notifications, no Wisp read-aloud. |
+| W3 | A voice note is written only after Wisp's confirmation card shows the exact text and the user approves it; `YYYY-MM-DD-HHMMSS-voice.md`, never overwritten. A confirmed voice note is the user's own raw material. |
+| W4 | Split by repo: Lantern holds the contract and the card; the Wisp side is built in its own session in the Wisp repo, on a local branch, never pushed; one end-to-end check ties them. |
+| W5 | Neon reviews only. The app's error card gets a Choose vault button. |
+| W6 | Today = the oldest half of the content pages, ordered by `SHA-256(date + slug)`, first three. |
