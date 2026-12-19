@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 5 step 5, GATE 1 (`docs/GUIDE.md`): on the user's approval, log the `approved` gate and set `status: approved`
-- waiting: the user, at Gate 1 for Phase 5 (V3 changed after the plan review)
+- next: Phase 5 step 6, BUILD (`docs/GUIDE.md`): set `status: building`, install Rust, the MSVC build tools and npm packages (ask first, with sizes), then the Tauri shell
+- waiting: nothing
 - updated: 2026-12-19
 
 ## Map
