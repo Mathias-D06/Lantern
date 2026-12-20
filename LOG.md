@@ -113,3 +113,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-19 step | Phase 6 step 6 BUILD started: docs/plans/phase-6 status building
 ## 2026-12-20 step | Phase 6 steps 6-7: Today card, Choose vault on the error card, voice-note rule, README lines, contract test; Vitest 28, cargo test 8, Python 146, tsc clean, none skipped; release rebuilt; Cua scenarios 9 and 10 pass
 ## 2026-12-20 step | Phase 6 step 8 NEON CODE REVIEW started: docs/plans/phase-6 status reviewing
+## 2026-12-20 handoff | handoffs/2026-12-20-phase-6-code-review to neon (isolated, --diff-base fdf4206)
