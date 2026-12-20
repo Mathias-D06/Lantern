@@ -117,3 +117,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-20 handoff | handoffs/2026-12-20-phase-6-code-review reviewed: C1-C5 accepted (C2, C3, C5 in part), fixed with tests (docs/decisions.md)
 ## 2026-12-20 step | Phase 6 step 8 done: Vitest 30, cargo test 8, Python 146, tsc clean, none skipped; Wisp branch lantern-voice-note (8f57380, D-062) checked against the contract, 20 of 20 with LANTERN_REPO
 - Report given to the user for Gate 2; status stays `reviewing` until they approve.
+## 2026-12-20 gate | docs/plans/phase-6 done approved by user
+- "Approve Gate 2", after the step 9 report: Vitest 30, cargo test 8, Python 146, none skipped; scenarios 9-10 pass; the Wisp branch lantern-voice-note (8f57380) checked against the contract and left unmerged for the user.
