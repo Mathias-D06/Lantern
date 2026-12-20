@@ -138,7 +138,7 @@ describe("App and Dashboard", () => {
 
     const byType = await screen.findByRole("region", { name: "Pages by type" });
     expect(within(byType).getByText("project").closest("li")?.textContent).toContain("2");
-    expect(within(byType).getByText("topic").closest("li")?.textContent).toContain("6");
+    expect(within(byType).getByText("topic").closest("li")?.textContent).toContain("7");
     expect(within(byType).getByText("decision").closest("li")?.textContent).toContain("1");
     expect(within(byType).getByText("person").closest("li")?.textContent).toContain("1");
     expect(within(byType).getByText("source-summary").closest("li")?.textContent).toContain("4");
@@ -148,12 +148,12 @@ describe("App and Dashboard", () => {
     expect(within(rawCard).getByText("Without summary").closest("li")?.textContent).toContain("0");
 
     const clustersCard = screen.getByRole("region", { name: "Clusters" });
-    expect(within(clustersCard).getByText("brass-lantern").closest("li")?.textContent).toContain("7");
+    expect(within(clustersCard).getByText("brass-lantern").closest("li")?.textContent).toContain("8");
     expect(within(clustersCard).getByText("garden-plan").closest("li")?.textContent).toContain("7");
 
     const groupsCard = screen.getByRole("region", { name: "Groups" });
     expect(within(groupsCard).getByText("garden").closest("li")?.textContent).toContain("7");
-    expect(within(groupsCard).getByText("workshop").closest("li")?.textContent).toContain("7");
+    expect(within(groupsCard).getByText("workshop").closest("li")?.textContent).toContain("8");
 
     const recentCard = screen.getByRole("region", { name: "Recently updated" });
     expect(within(recentCard).getAllByRole("button")).toHaveLength(10);
@@ -269,11 +269,11 @@ describe("GraphView and PagePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Graph" }));
 
     const pagesList = await screen.findByRole("region", { name: "Pages" });
-    // Summaries hidden by default: 10 visible nodes in title order
+    // Summaries hidden by default: 11 visible nodes in title order
     const listButtons = within(pagesList).getAllByRole("button").filter(
       (b) => b.getAttribute("aria-label") !== "Show summaries" && b.getAttribute("aria-label") !== "Colour by group",
     );
-    expect(listButtons).toHaveLength(10);
+    expect(listButtons).toHaveLength(11);
     expect(listButtons[0].textContent).toBe("Brass lantern restoration");
     expect(listButtons[listButtons.length - 1].textContent).toBe("Wicks");
 
@@ -292,7 +292,7 @@ describe("GraphView and PagePanel", () => {
     expect(fg).toBeDefined();
     expect(fg.cooldownTicksCalls.length).toBeGreaterThan(0);
     const firstNodes = fg.graphDataCalls[0].nodes;
-    expect(firstNodes).toHaveLength(10);
+    expect(firstNodes).toHaveLength(11);
     expect(firstNodes.every((n) => typeof n.x === "number" && typeof n.y === "number" && typeof n.z === "number")).toBe(true);
     expect(fg.nodeValFn!(firstNodes[0])).toBeGreaterThan(0);
 
@@ -301,9 +301,9 @@ describe("GraphView and PagePanel", () => {
     fg.onNodeClickFn!(paraffinNode);
     expect(await screen.findByRole("complementary", { name: "Paraffin" })).toBeTruthy();
 
-    // Toggle Show summaries -> 14 nodes
+    // Toggle Show summaries -> 15 nodes
     fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
-    await waitFor(() => expect(fg.graphDataCalls[fg.graphDataCalls.length - 1].nodes).toHaveLength(14));
+    await waitFor(() => expect(fg.graphDataCalls[fg.graphDataCalls.length - 1].nodes).toHaveLength(15));
 
     // Toggle Colour by group -> Pages list shows group text ("workshop" / "garden") and nodeColor updates
     fireEvent.click(screen.getByRole("button", { name: "Colour by group" }));

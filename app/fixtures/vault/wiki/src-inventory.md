@@ -16,5 +16,6 @@ A two-page lantern inventory; the second page is a scan.[^1]
 - [[wicks]]
 - [[chimney-glass]]
 - [[paraffin]]
+- [[restoration-log]]
 
 [^1]: [raw/docs/inventory.pdf](../raw/docs/inventory.pdf)

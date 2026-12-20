@@ -12,8 +12,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 4. When you finish a step: append to `LOG.md`, update **Now**, run `check --fix`, commit.
 
 ## Now
-- focus: `docs/`
-- next: nothing planned: every roadmap phase is done. New work starts as a new record in `docs/plans/` with the user
+- focus: `app/`
+- next: Phase 7 UI redesign (`docs/plans/phase-7.md`, branch `ui-redesign`): graph idle fix, then the theme system and Glassmorphism, then stop for screenshots
 - waiting: nothing
 - updated: 2026-12-20
 

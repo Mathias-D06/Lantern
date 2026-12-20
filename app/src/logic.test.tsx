@@ -81,7 +81,7 @@ describe("pages, search and stats", () => {
 
   it("counts the dashboard from the fake vault", () => {
     const s = stats(vault);
-    expect(s.byType).toEqual({ project: 2, topic: 6, decision: 1, person: 1, "source-summary": 4 });
+    expect(s.byType).toEqual({ project: 2, topic: 7, decision: 1, person: 1, "source-summary": 4 });
     expect(s.rawFiles).toBe(3); // the memo's recording is absent on purpose
     expect(s.unsummarised).toBe(0);
     expect(s.recent).toHaveLength(10);
@@ -95,7 +95,7 @@ describe("pages, search and stats", () => {
     expect(shown.links.every((l) => ids.has(l.source) && ids.has(l.target))).toBe(true);
     shown.nodes[0].title = "mutated";
     expect(vault.graph.nodes.some((n) => n.title === "mutated")).toBe(false);
-    expect(visibleGraph(vault.graph, true).nodes).toHaveLength(14);
+    expect(visibleGraph(vault.graph, true).nodes).toHaveLength(15);
   });
 });
 
@@ -142,7 +142,7 @@ describe("today picks (docs/plans/phase-6.md, W6)", () => {
 
   // Added after Neon's code review (C5): fixed picks, so a change to the rule shows up as a failing test.
   it("pins the fake vault's picks for one date, and ranks a missing updated as oldest", () => {
-    expect(ids(todayPicks(vault.graph, "2026-12-20"))).toEqual(["jane-doe", "choose-wick-type", "seed-swap"]);
+    expect(ids(todayPicks(vault.graph, "2026-12-20"))).toEqual(["restoration-log", "jane-doe", "seed-swap"]);
     const nodes = [...["a", "b", "c", "d", "e", "f", "g", "h"].map((id) => node(id, "2026-06-01")),
                    ...["w", "x", "y", "z"].map((id) => node(id, "2026-12-01"))];
     const missing = { ...node("undated", ""), updated: undefined } as unknown as GraphNode;

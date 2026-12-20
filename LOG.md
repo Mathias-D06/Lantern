@@ -119,3 +119,6 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Report given to the user for Gate 2; status stays `reviewing` until they approve.
 ## 2026-12-20 gate | docs/plans/phase-6 done approved by user
 - "Approve Gate 2", after the step 9 report: Vitest 30, cargo test 8, Python 146, none skipped; scenarios 9-10 pass; the Wisp branch lantern-voice-note (8f57380) checked against the contract and left unmerged for the user.
+## 2026-12-20 gate | docs/plans/phase-7 approved approved by user
+- UI redesign plan approved in plan mode, with "Linked from" added and the graph idle CPU fix; branch ui-redesign.
+## 2026-12-20 step | Phase 7 step 1: phase record, 9 before screenshots of the fake vault (docs/ui-redesign/before/), long fake page restoration-log in the fixture vault; baseline startup 762 ms, idle CPU 0.45 % (dashboard) and 42 % (graph) of one core; Vitest 30 pass

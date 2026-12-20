@@ -12,6 +12,7 @@ Groups: garden, workshop
 - [[compost]] — x
 - [[seed-swap]] — x
 - [[jane-doe]] — x
+- [[restoration-log]] — x
 - [[src-workshop]] — x
 - [[src-garden]] — x
 - [[src-inventory]] — x
