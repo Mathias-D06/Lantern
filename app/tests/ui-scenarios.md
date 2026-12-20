@@ -11,7 +11,7 @@ The fixed list every click-through run uses (docs/plans/phase-5.md, "UI testing 
 
 ## Never press
 
-"Open original", any external link, "Change vault", and anything outside the Lantern window. In test mode they only log, but they're still not pressed.
+"Open original", any external link, "Change vault", "Choose vault", and anything outside the Lantern window. In test mode they only log, but they're still not pressed.
 
 ## Foreground-only
 
@@ -29,6 +29,8 @@ None expected. If a native folder picker or any other window appears, stop and a
 | 6 | Search | Type "pumpkins" in `Search`. Press the first result. | "Pumpkins" is first; the panel shows it. |
 | 7 | Reload | With the app open, add one synthetic page to the temporary copy and rebuild its graph (`python tools/build_graph.py --vault <copy>`). Press `Reload`. | Dashboard topic count 7; the new page is in `Pages`. |
 | 8 | Hostile vault | Start with the hostile copy. Open "Plain page", then its link to the hostile page. Hover its node in the graph. | The title `<script>alert(1)</script> & <img …>` shows as literal text in the panel and the tooltip; raw HTML and the image show as text; "click me" and "data link" aren't links. `lantern.log` shows no file opened. |
+| 9 | Today (Phase 6) | Start the app on the fake vault. Press the first button in the `Today` card. | The dashboard's first card is "Today" with three page buttons; the panel opens on the pressed page. |
+| 10 | Error card (Phase 6) | Start with `--vault <a temporary copy of the fake vault whose graph/graph.json is replaced by the text not json>` (an empty folder fails the vault check at start and shows "No vault chosen" instead). | "Couldn't read the vault" shows the error text with `Reload` and `Choose vault` (not pressed: in test mode it only logs; the picker is foreground-only). |
 
 ## Notes for running them with cua-driver
 

@@ -56,6 +56,7 @@ Every import and every extraction of real material starts with `--dry-run`. Read
 | Material | Put it in | Then |
 |---|---|---|
 | Notes, text files | `vault/raw/` | `/ingest` |
+| Voice notes | say "note for Lantern …" to Wisp and confirm the text; it saves to `vault/raw/notes/` | `/ingest` |
 | PDF | `vault/raw/` (over 50 MB: `vault/raw/large/`) | extract, then `/ingest` |
 | Image (`png jpg jpeg webp tif tiff bmp`) | `vault/raw/` | extract, then `/ingest` |
 | Audio (`mp3 m4a wav ogg opus flac`) or video (`mp4 mov mkv webm`) | `vault/raw/` (git-ignored: back these up yourself, e.g. OneDrive) | extract, then `/ingest` |
@@ -80,7 +81,7 @@ In Claude Code, `/ingest` turns the oldest un-ingested raw file into wiki pages 
 
 ## The Lantern app
 
-A read-only desktop viewer for the vault: a 3D graph, pages with every footnote's source beside them, a dashboard and search. It reads the vault and writes nothing in it. Design: `docs/plans/phase-5.md` and `app/DESIGN.md`.
+A read-only desktop viewer for the vault: a 3D graph, pages with every footnote's source beside them, a dashboard and search. It reads the vault and writes nothing in it. Design: `docs/plans/phase-5.md` and `app/DESIGN.md`. The dashboard's **Today** card shows three of your longest-unvisited pages, a different three each day.
 
 Needs Node, Rust (stable, MSVC) and the Visual Studio C++ build tools. In `app/`:
 
