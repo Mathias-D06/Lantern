@@ -6,6 +6,7 @@
 @import "./themes/glass.css";
 @import "./themes/neumorph.css";
 @import "./themes/bauhaus.css";
+@import "./themes/material.css";
 
 *,
 *::before,

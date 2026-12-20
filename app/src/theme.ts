@@ -18,6 +18,7 @@ export const THEMES: readonly ThemeInfo[] = [
   { id: "glass", name: "Glassmorphism", modes: ["dark", "light"] },
   { id: "neumorph", name: "Neumorphism", modes: ["dark", "light"] },
   { id: "bauhaus", name: "Bauhaus", modes: ["dark", "light"] },
+  { id: "material", name: "Material 3 Expressive", modes: ["dark", "light"] },
 ];
 
 export interface Appearance {

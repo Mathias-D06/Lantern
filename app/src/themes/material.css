@@ -1,0 +1,174 @@
+/* Material 3 Expressive (docs/plans/phase-7.md): tonal roles derived in OKLCH from a lantern-amber seed,
+   surface-container tiers instead of drop shadows, shape contrast (28px cards vs. 8px chips and pill controls),
+   state layers (8% hover, 12% pressed), segmented view navigation, and spring motion. */
+:root[data-theme="material"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #17120D;
+  --bg-image: none;
+  --surface: #231D16;
+  --surface-solid: #231D16;
+  --surface-read: #1E1812;
+  --surface-2: #2E261E;
+  --surface-hover: #3B3228;
+  --fg: #EFE0D4;
+  --muted: #D0BFAE;
+  --accent: #FFB95C;
+  --accent-hover: #FFCF8F;
+  --on-accent: #442800;
+  --link: #FFC67D;
+  --border: #4D4135;
+  --border-control: #9E8D7D;
+  --focus: #FFB95C;
+  --mark: #653E00;
+  --on-mark: #FFDEA8;
+  --danger: #FFB4AB;
+  --tooltip-bg: #362E26;
+  --tooltip-fg: #EFE0D4;
+  --scrim: rgba(12, 9, 6, 0.58);
+  --scrollbar-thumb: #6E5F50;
+  --graph-bg: #17120D;
+  --graph-link: rgba(208, 191, 174, 0.34);
+  --graph-selected: #FFDEA8;
+
+  --m3-press-layer: rgba(239, 224, 212, 0.12);
+  --m3-container-high: #332A21;
+
+  --surface-filter: none;
+  --border-width: 1px;
+  --shadow-1: none;
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-control: none;
+  --shadow-pressed: none;
+  --inset: none;
+  --press: scale(0.97);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 28px;
+  --radius-button: 999px;
+
+  --font-ui: "Roboto Flex", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Roboto Flex", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Roboto Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", monospace;
+  --weight-display: 720;
+  --display-tracking: -0.015em;
+  --read-size: 16.5px;
+  --leading-read: 1.72;
+
+  --dur-fast: 140ms;
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+:root[data-theme="material"][data-mode="light"] {
+  color-scheme: light;
+  --bg: #FFF8F2;
+  --bg-image: none;
+  --surface: #F6EDE3;
+  --surface-solid: #F6EDE3;
+  --surface-read: #FFF8F2;
+  --surface-2: #EDE2D5;
+  --surface-hover: #E3D6C7;
+  --fg: #211A13;
+  --muted: #534436;
+  --accent: #855200;
+  --accent-hover: #6A4000;
+  --on-accent: #FFFFFF;
+  --link: #784800;
+  --border: #DACBC0;
+  --border-control: #7A695A;
+  --focus: #855200;
+  --mark: #FFDEA8;
+  --on-mark: #2B1700;
+  --danger: #B3261E;
+  --tooltip-bg: #2E251D;
+  --tooltip-fg: #FFF8F2;
+  --scrim: rgba(33, 26, 19, 0.35);
+  --scrollbar-thumb: #9D8D7E;
+  --graph-bg: #FFF8F2;
+  --graph-link: rgba(83, 68, 54, 0.34);
+  --graph-selected: #211A13;
+
+  --m3-press-layer: rgba(33, 26, 19, 0.12);
+  --m3-container-high: #E9DDD0;
+
+  --surface-filter: none;
+  --border-width: 1px;
+  --shadow-1: none;
+  --shadow-2: 0 8px 24px rgba(33, 26, 19, 0.16);
+  --shadow-control: none;
+  --shadow-pressed: none;
+  --inset: none;
+  --press: scale(0.97);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 28px;
+  --radius-button: 999px;
+
+  --font-ui: "Roboto Flex", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Roboto Flex", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Roboto Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", monospace;
+  --weight-display: 720;
+  --display-tracking: -0.015em;
+  --read-size: 16.5px;
+  --leading-read: 1.72;
+
+  --dur-fast: 140ms;
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* Segmented view navigation: connected pill group with shared border. */
+:root[data-theme="material"] .topbar-nav {
+  gap: 0;
+}
+
+:root[data-theme="material"] .topbar-nav .btn {
+  border-radius: 0;
+}
+
+:root[data-theme="material"] .topbar-nav .btn:first-child {
+  border-top-left-radius: var(--radius-button);
+  border-bottom-left-radius: var(--radius-button);
+}
+
+:root[data-theme="material"] .topbar-nav .btn:last-child {
+  border-top-right-radius: var(--radius-button);
+  border-bottom-right-radius: var(--radius-button);
+  margin-left: -1px;
+}
+
+/* Tonal containers instead of borders on large cards; chips stay compact (8px). */
+:root[data-theme="material"] .dash-card {
+  border-color: transparent;
+}
+
+:root[data-theme="material"] .dash-card-today {
+  background: var(--m3-container-high);
+}
+
+:root[data-theme="material"] .backlink-btn,
+:root[data-theme="material"] .toggle {
+  border-radius: var(--radius-sm);
+}
+
+/* 12% pressed state layer on interactive controls. */
+:root[data-theme="material"] .btn:active:not(.btn-active):not([aria-pressed="true"]):not([aria-disabled="true"]),
+:root[data-theme="material"] .recent-btn:active {
+  background-color: var(--m3-press-layer);
+}
+
+/* The swatch strip on this theme's card in the Appearance dialog. */
+.swatch-material .swatches span:nth-child(1) { background: #FFF8F2; }
+.swatch-material .swatches span:nth-child(2) { background: #F6EDE3; }
+.swatch-material .swatches span:nth-child(3) { background: #FFB95C; }
+.swatch-material .swatches span:nth-child(4) { background: #855200; }

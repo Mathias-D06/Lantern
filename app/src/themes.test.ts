@@ -103,6 +103,7 @@ describe("WCAG AA contrast in every theme and mode", () => {
     expect(tokensFor("glass", "light").get("--fg")).toBe("#0F2226");
     expect(tokensFor("neumorph", "light").get("--bg")).toBe("#E4E9F0");
     expect(tokensFor("bauhaus", "light").get("--bg")).toBe("#F2EDE4");
+    expect(tokensFor("material", "dark").get("--bg")).toBe("#17120D");
     const classic = tokensFor("classic", "dark");
     // Dividers are deliberately quiet: this pair is low, so the ratio maths sees real numbers.
     expect(ratio(colour(classic, "--border"), colour(classic, "--surface-solid"))).toBeLessThan(3);
