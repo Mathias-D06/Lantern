@@ -43,3 +43,4 @@ None expected. If a native folder picker or any other window appears, stop and a
 | Date | Result | Notes |
 |---|---|---|
 | 2026-12-19 | 8 of 8 pass (8: tooltip by unit test only) | First launch showed a blank page: `freezePrototype` in `tauri.conf.json` broke a bundled library (found through WebView2's debug port); removed. The source view showed the extracted file's header; hidden now, with a test. |
+| 2026-12-20 | 9 and 10 pass (Phase 6) | Today card first with three picks, the first opened its page; the error card on a vault with an unreadable graph.json showed Reload and Choose vault. |

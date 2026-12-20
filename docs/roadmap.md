@@ -3,7 +3,7 @@
 
 Next: [Phase 6 — Extras](plans/phase-6.md) (first record in file order that isn't closed)
 
-## building
+## reviewing
 - [Phase 6 — Extras](plans/phase-6.md)
 
 ## done

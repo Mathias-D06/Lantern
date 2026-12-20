@@ -13,9 +13,9 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 6 step 6, BUILD (`docs/GUIDE.md`): Today card, error-card button, voice-note rule and contract test; the Wisp side in its own session (W4)
+- next: Phase 6 step 8, NEON CODE REVIEW (`docs/GUIDE.md`): isolated `phase-6-code-review` with `--diff-base fdf4206`; the Wisp session is building its side
 - waiting: nothing
-- updated: 2026-12-19
+- updated: 2026-12-20
 
 ## Map
 | Path | Form | Holds | Delegate |

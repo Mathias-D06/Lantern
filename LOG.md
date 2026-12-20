@@ -111,3 +111,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-19 gate | docs/plans/phase-6 approved approved by user
 - "Approve Gate 1", including W6 refined after the plan review (P3-P4: FNV-1a, hash tie-breaks, a pool of up to six; docs/decisions.md).
 ## 2026-12-19 step | Phase 6 step 6 BUILD started: docs/plans/phase-6 status building
+## 2026-12-20 step | Phase 6 steps 6-7: Today card, Choose vault on the error card, voice-note rule, README lines, contract test; Vitest 28, cargo test 8, Python 146, tsc clean, none skipped; release rebuilt; Cua scenarios 9 and 10 pass
+## 2026-12-20 step | Phase 6 step 8 NEON CODE REVIEW started: docs/plans/phase-6 status reviewing
