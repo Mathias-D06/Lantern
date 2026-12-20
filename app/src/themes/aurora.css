@@ -1,0 +1,111 @@
+/* Aurora (docs/plans/phase-7.md): dark only, near-black blue ground with three slow drifting colour blobs
+   (teal, amber, rose) on their own compositor layers using transform-only 24s keyframes, paused when the window
+   is hidden (data-hidden="true") or motion is reduced (data-motion="reduce"). Translucent panels with glowing
+   1px borders and glow focus rings; reading panel stays nearly opaque (92%) for comfortable long-form reading. */
+:root[data-theme="aurora"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #070B14;
+  --bg-image:
+    radial-gradient(42% 44% at 22% 24%, rgba(20, 184, 166, 0.34), transparent 68%),
+    radial-gradient(40% 42% at 80% 22%, rgba(245, 158, 66, 0.28), transparent 68%),
+    radial-gradient(40% 42% at 62% 84%, rgba(225, 92, 148, 0.28), transparent 68%);
+  --surface: rgba(13, 20, 36, 0.74);
+  --surface-solid: #111A2E;
+  --surface-read: rgba(11, 17, 30, 0.92);
+  --surface-2: rgba(9, 14, 26, 0.78);
+  --surface-hover: rgba(125, 211, 252, 0.11);
+  --fg: #F0F6FC;
+  --muted: #B6C7DE;
+  --accent: #38D9C6;
+  --accent-hover: #6CE9DA;
+  --on-accent: #041A18;
+  --link: #7EE8DB;
+  --border: rgba(126, 232, 219, 0.2);
+  --border-control: rgba(148, 226, 220, 0.56);
+  --focus: #7EE8DB;
+  --mark: rgba(245, 158, 66, 0.34);
+  --on-mark: #FFFFFF;
+  --danger: #FDA4AF;
+  --tooltip-bg: rgba(7, 11, 20, 0.94);
+  --tooltip-fg: #F0F6FC;
+  --scrim: rgba(3, 6, 12, 0.68);
+  --scrollbar-thumb: rgba(148, 226, 220, 0.32);
+  --graph-bg: #070B14;
+  --graph-link: rgba(182, 199, 222, 0.3);
+  --graph-selected: #FFFFFF;
+
+  --aurora-glow: 0 0 18px rgba(56, 217, 198, 0.32);
+  --aurora-border-glow: 0 0 0 1px rgba(126, 232, 219, 0.14), 0 8px 32px rgba(0, 0, 0, 0.45);
+
+  --surface-filter: none;
+  --border-width: 1px;
+  --shadow-1: var(--aurora-border-glow);
+  --shadow-2: 0 0 0 1px rgba(126, 232, 219, 0.24), 0 24px 64px rgba(0, 0, 0, 0.65);
+  --shadow-control: none;
+  --shadow-pressed: var(--aurora-glow);
+  --inset: none;
+  --press: none;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-button: 10px;
+
+  --font-ui: "Bricolage Grotesque", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Newsreader", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", monospace;
+  --weight-display: 700;
+  --display-tracking: -0.015em;
+  --read-size: 17.5px;
+  --leading-read: 1.72;
+
+  --dur-fast: 140ms;
+  --dur: 200ms;
+  --dur-slow: 300ms;
+  --ease: cubic-bezier(0.25, 0, 0.2, 1);
+
+  --contrast-backdrops: #070B14 #0D4B4A #5A3B1B #522038;
+}
+
+/* Three drifting aurora colour blobs on one compositor layer (translate3d-only 24s loop).
+   Stepping at 1 fps (24 steps / 24s) gently shifts the soft gradients while keeping idle CPU
+   within the <= +2% core budget. Paused when hidden or reduced motion. */
+:root[data-theme="aurora"] body::before {
+  inset: -10%;
+  contain: strict;
+  will-change: transform;
+  animation: aurora-drift 24s steps(24, end) infinite alternate;
+}
+
+:root[data-theme="aurora"][data-hidden="true"] body::before {
+  animation-play-state: paused;
+}
+
+@keyframes aurora-drift {
+  0% { transform: translate3d(-2%, -2%, 0); }
+  50% { transform: translate3d(3%, 2%, 0); }
+  100% { transform: translate3d(-1%, 3%, 0); }
+}
+
+/* Luminous focus ring and glowing active accent. */
+:root[data-theme="aurora"] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: var(--aurora-glow);
+}
+
+:root[data-theme="aurora"] .btn-active,
+:root[data-theme="aurora"] .btn[aria-pressed="true"] {
+  box-shadow: var(--aurora-glow);
+}
+
+:root[data-theme="aurora"] .appearance {
+  background: var(--surface-read);
+}
+
+/* The swatch strip on this theme's card in the Appearance dialog. */
+.swatch-aurora .swatches span:nth-child(1) { background: #070B14; }
+.swatch-aurora .swatches span:nth-child(2) { background: #38D9C6; }
+.swatch-aurora .swatches span:nth-child(3) { background: #F59E42; }
+.swatch-aurora .swatches span:nth-child(4) { background: #E15C94; }

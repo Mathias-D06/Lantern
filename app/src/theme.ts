@@ -19,6 +19,7 @@ export const THEMES: readonly ThemeInfo[] = [
   { id: "neumorph", name: "Neumorphism", modes: ["dark", "light"] },
   { id: "bauhaus", name: "Bauhaus", modes: ["dark", "light"] },
   { id: "material", name: "Material 3 Expressive", modes: ["dark", "light"] },
+  { id: "aurora", name: "Aurora", modes: ["dark"] },
 ];
 
 export interface Appearance {
@@ -37,6 +38,7 @@ const TEST_KEY = "lantern.test.appearance"; // test runs never touch the real pr
 
 let key = KEY;
 let current: Appearance = DEFAULT_APPEARANCE;
+let listening = false;
 const listeners = new Set<() => void>();
 
 const isTheme = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
@@ -111,13 +113,22 @@ function read(): Appearance {
   }
 }
 
+function syncHidden() {
+  document.documentElement.dataset.hidden = document.hidden ? "true" : "false";
+}
+
 /** Before the first render, so the app never flashes the wrong theme. */
 export function initAppearance() {
   current = read();
   paint();
-  // System changes (dark mode, reduced motion) apply live when the setting follows the system.
-  for (const q of ["(prefers-color-scheme: light)", "(prefers-reduced-motion: reduce)", "(prefers-contrast: more)"]) {
-    if (typeof window.matchMedia === "function") window.matchMedia(q).addEventListener?.("change", paint);
+  syncHidden();
+  if (!listening) {
+    listening = true;
+    document.addEventListener("visibilitychange", syncHidden);
+    // System changes (dark mode, reduced motion) apply live when the setting follows the system.
+    for (const q of ["(prefers-color-scheme: light)", "(prefers-reduced-motion: reduce)", "(prefers-contrast: more)"]) {
+      if (typeof window.matchMedia === "function") window.matchMedia(q).addEventListener?.("change", paint);
+    }
   }
 }
 

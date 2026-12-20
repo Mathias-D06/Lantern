@@ -71,6 +71,18 @@ describe("appearance store", () => {
   it("uses a theme's own mode when it has only one", () => {
     expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "unknown", mode: "light" })).toBe("dark");
     expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "glass", mode: "light" })).toBe("light");
+    expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "aurora", mode: "light" })).toBe("dark");
+  });
+
+  it("tracks window visibility on <html> so animated themes pause while hidden", () => {
+    initAppearance();
+    expect(root.dataset.hidden).toBe("false");
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(root.dataset.hidden).toBe("true");
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(root.dataset.hidden).toBe("false");
   });
 });
 
@@ -87,6 +99,10 @@ describe("Appearance dialog", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Reduce motion" }));
     expect(root.dataset.motion).toBe("reduce");
     expect(getAppearance()).toMatchObject({ theme: "glass", mode: "light", reduceTransparency: true, reduceMotion: true });
+    fireEvent.click(screen.getByRole("radio", { name: /Aurora/ }));
+    expect(root.dataset.theme).toBe("aurora");
+    expect(root.dataset.mode).toBe("dark"); // dark-only theme overrides Light
+    expect(screen.getByText(/dark mode only/i)).toBeTruthy();
   });
 
   it("closes on Escape and on Done", () => {
