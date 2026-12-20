@@ -53,6 +53,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
   const [colourByGroup, setColourByGroup] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraph3DInstance | null>(null);
+  const wakeRef = useRef<(restart: boolean) => void>(() => {});
   const onSelectRef = useRef(onSelectPage);
   onSelectRef.current = onSelectPage;
 
@@ -93,11 +94,37 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
         if (id) onSelectRef.current(id);
       })
       .cooldownTicks(100)
+      .onEngineStop(() => {
+        settled = true;
+        sleepSoon();
+      })
       .showNavInfo(false);
+
+    // The render loop runs every frame even when nothing moves (42 % of a core idle, Phase 7):
+    // pause it once the layout has settled and the user has stopped interacting, wake it on input.
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sleepSoon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (settled) fg.pauseAnimation();
+      }, 2000);
+    };
+    const wake = () => {
+      fg.resumeAnimation();
+      sleepSoon();
+    };
+    wakeRef.current = (restart) => {
+      if (restart) settled = false; // a new layout runs until onEngineStop again
+      wake();
+    };
+    const inputs = ["pointerdown", "pointermove", "wheel", "keydown"] as const;
+    for (const name of inputs) el.addEventListener(name, wake, { passive: true });
 
     const syncSize = () => {
       if (el.clientWidth > 0 && el.clientHeight > 0) {
         fg.width(el.clientWidth).height(el.clientHeight);
+        wake();
       }
     };
     syncSize();
@@ -114,6 +141,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
         : null;
     const onSchemeChange = () => {
       fg.backgroundColor(readBg());
+      wake();
     };
     mql?.addEventListener?.("change", onSchemeChange);
 
@@ -121,6 +149,8 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
     return () => {
       mql?.removeEventListener?.("change", onSchemeChange);
       observer?.disconnect();
+      clearTimeout(timer);
+      for (const name of inputs) el.removeEventListener(name, wake);
       fg._destructor();
       fgRef.current = null;
     };
@@ -133,6 +163,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
     const nodes = testMode
       ? data.nodes.map((n) => ({ ...n, ...seededCoords(n.id) }))
       : data.nodes;
+    wakeRef.current(true); // new data restarts the layout
     fg.cooldownTicks(100).graphData({ nodes, links: data.links });
   }, [graph, showSummaries, testMode]);
 
@@ -144,6 +175,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
       const idx = colourByGroup ? (groupIndex.get(n.group) ?? 0) : n.cluster;
       return paletteColor(idx);
     });
+    wakeRef.current(false); // repaint once with the new colours
   }, [colourByGroup, groupIndex]);
 
   return (

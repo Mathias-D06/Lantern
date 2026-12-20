@@ -122,3 +122,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-20 gate | docs/plans/phase-7 approved approved by user
 - UI redesign plan approved in plan mode, with "Linked from" added and the graph idle CPU fix; branch ui-redesign.
 ## 2026-12-20 step | Phase 7 step 1: phase record, 9 before screenshots of the fake vault (docs/ui-redesign/before/), long fake page restoration-log in the fixture vault; baseline startup 762 ms, idle CPU 0.45 % (dashboard) and 42 % (graph) of one core; Vitest 30 pass
+## 2026-12-20 step | Phase 7 step 2: graph render loop pauses 2 s after the layout settles and wakes on input; graph idle CPU 42 % -> 0.15 % of one core; Vitest 31 pass, tsc clean

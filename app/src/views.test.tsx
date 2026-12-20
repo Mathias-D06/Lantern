@@ -70,6 +70,9 @@ interface MockGraphInstance {
   graphDataCalls: Array<{ nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }>;
   cooldownTicksCalls: number[];
   destructorCalled: boolean;
+  onEngineStopFn?: () => void;
+  paused: number;
+  resumed: number;
 }
 
 const mockGraphInstances: MockGraphInstance[] = [];
@@ -78,7 +81,7 @@ vi.mock("3d-force-graph", () => {
   class MockForceGraph3D {
     private record: MockGraphInstance;
     constructor(el: HTMLElement) {
-      this.record = { el, graphDataCalls: [], cooldownTicksCalls: [], destructorCalled: false };
+      this.record = { el, graphDataCalls: [], cooldownTicksCalls: [], destructorCalled: false, paused: 0, resumed: 0 };
       mockGraphInstances.push(this.record);
     }
     backgroundColor() { return this; }
@@ -90,6 +93,9 @@ vi.mock("3d-force-graph", () => {
     onNodeClick(fn: (node: GraphNode) => void) { this.record.onNodeClickFn = fn; return this; }
     cooldownTicks(n: number) { this.record.cooldownTicksCalls.push(n); return this; }
     showNavInfo() { return this; }
+    onEngineStop(fn: () => void) { this.record.onEngineStopFn = fn; return this; }
+    pauseAnimation() { this.record.paused++; return this; }
+    resumeAnimation() { this.record.resumed++; return this; }
     width() { return this; }
     height() { return this; }
     graphData(data: { nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }) {
@@ -113,6 +119,7 @@ const vaultMocks = vi.hoisted(() => ({
 vi.mock("./vault", () => vaultMocks);
 
 import App from "./App";
+import { GraphView } from "./GraphView";
 
 function useFixtureVault(name: string, testMode = false) {
   vaultMocks.vaultPath.mockResolvedValue({ path: `fixtures/${name}`, test_mode: testMode });
@@ -261,6 +268,32 @@ describe("App and Dashboard", () => {
 });
 
 describe("GraphView and PagePanel", () => {
+  it("pauses the render loop once the layout settles and wakes it on input (Phase 7)", () => {
+    vi.useFakeTimers();
+    try {
+      const { graph } = loadFixtureVault("vault");
+      render(<GraphView graph={graph} testMode selectedSlug={null} onSelectPage={() => {}} />);
+      const fg = mockGraphInstances[0];
+      vi.advanceTimersByTime(5000);
+      expect(fg.paused).toBe(0); // the layout is still running
+      fg.onEngineStopFn!();
+      vi.advanceTimersByTime(1999);
+      expect(fg.paused).toBe(0);
+      vi.advanceTimersByTime(1);
+      expect(fg.paused).toBe(1);
+      const resumed = fg.resumed;
+      fireEvent.pointerDown(fg.el);
+      expect(fg.resumed).toBe(resumed + 1);
+      vi.advanceTimersByTime(2000);
+      expect(fg.paused).toBe(2); // asleep again after the input stops
+      fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
+      vi.advanceTimersByTime(5000);
+      expect(fg.paused).toBe(2); // new data: no pause until the new layout settles
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens a page from the Pages list, follows a wikilink, and toggles summaries and group colour", async () => {
     useFixtureVault("vault", true);
     const { unmount } = render(<App />);
