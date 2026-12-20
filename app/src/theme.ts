@@ -16,6 +16,7 @@ export interface ThemeInfo {
 export const THEMES: readonly ThemeInfo[] = [
   { id: "classic", name: "Classic", modes: ["dark", "light"] },
   { id: "glass", name: "Glassmorphism", modes: ["dark", "light"] },
+  { id: "neumorph", name: "Neumorphism", modes: ["dark", "light"] },
 ];
 
 export interface Appearance {

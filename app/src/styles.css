@@ -4,6 +4,7 @@
 @import "./themes/fonts.css";
 @import "./themes/tokens.css";
 @import "./themes/glass.css";
+@import "./themes/neumorph.css";
 
 *,
 *::before,
