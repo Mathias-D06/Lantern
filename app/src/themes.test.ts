@@ -102,17 +102,22 @@ describe("WCAG AA contrast in every theme and mode", () => {
     expect(tokensFor("glass", "dark").get("--fg")).toBe("#F1F5F3");
     expect(tokensFor("glass", "light").get("--fg")).toBe("#0F2226");
     expect(tokensFor("neumorph", "light").get("--bg")).toBe("#E4E9F0");
+    expect(tokensFor("bauhaus", "light").get("--bg")).toBe("#F2EDE4");
     const classic = tokensFor("classic", "dark");
     // Dividers are deliberately quiet: this pair is low, so the ratio maths sees real numbers.
     expect(ratio(colour(classic, "--border"), colour(classic, "--surface-solid"))).toBeLessThan(3);
     expect(ratio(colour(classic, "--fg"), colour(classic, "--surface-solid"))).toBeGreaterThan(10);
   });
 
-  it("keeps Neumorphism text at 7:1+", () => {
+  it("keeps Neumorphism text at 7:1+ and never uses Bauhaus yellow for text", () => {
     for (const mode of ["dark", "light"]) {
       const n = tokensFor("neumorph", mode);
       expect(ratio(colour(n, "--fg"), colour(n, "--surface"))).toBeGreaterThanOrEqual(7);
       expect(ratio(colour(n, "--muted"), colour(n, "--surface"))).toBeGreaterThanOrEqual(7);
+      const b = tokensFor("bauhaus", mode);
+      for (const token of ["--fg", "--muted", "--link", "--danger", "--on-accent", "--on-mark"]) {
+        expect(b.get(token)?.toUpperCase()).not.toBe("#F0B90B");
+      }
     }
   });
 

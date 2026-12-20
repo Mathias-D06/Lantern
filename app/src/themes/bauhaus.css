@@ -1,0 +1,216 @@
+/* Bauhaus (docs/plans/phase-7.md): paper #F2EDE4 and ink #121212 with primary red #C8281E, blue #1F3FAA and
+   yellow #F0B90B; 0-radius blocks, pill buttons, 2px ink borders, hard 4px offset shadows, asymmetric 2/3 Today
+   grid, left colour bars on cards, geometric circle/square/bar markers, instant hover and 80ms mechanical press.
+   Yellow is never used for text. */
+:root[data-theme="bauhaus"][data-mode="light"] {
+  color-scheme: light;
+  --bg: #F2EDE4;
+  --bg-image: none;
+  --surface: #FAF6EE;
+  --surface-solid: #FAF6EE;
+  --surface-read: #FAF6EE;
+  --surface-2: #EAE3D5;
+  --surface-hover: #E2DAC9;
+  --fg: #121212;
+  --muted: #3A3732;
+  --accent: #C8281E;
+  --accent-hover: #9E1E16;
+  --on-accent: #FAF6EE;
+  --link: #1F3FAA;
+  --border: #121212;
+  --border-control: #121212;
+  --focus: #1F3FAA;
+  --mark: #F0B90B;
+  --on-mark: #121212;
+  --danger: #B01E15;
+  --tooltip-bg: #121212;
+  --tooltip-fg: #F2EDE4;
+  --scrim: rgba(18, 18, 18, 0.55);
+  --scrollbar-thumb: #121212;
+  --graph-bg: #F2EDE4;
+  --graph-link: rgba(18, 18, 18, 0.34);
+  --graph-selected: #121212;
+
+  /* Bauhaus primaries for markers and card accents (never yellow text). */
+  --bauhaus-red: #C8281E;
+  --bauhaus-blue: #1F3FAA;
+  --bauhaus-yellow: #F0B90B;
+  --palette-0: #C8281E;
+  --palette-1: #1F3FAA;
+  --palette-2: #F0B90B;
+  --palette-3: #121212;
+  --palette-4: #007A5E;
+  --palette-5: #D55E00;
+  --palette-6: #6C3BAA;
+  --palette-7: #59554E;
+
+  --surface-filter: none;
+  --border-width: 2px;
+  --shadow-1: 4px 4px 0 #121212;
+  --shadow-2: 6px 6px 0 #121212;
+  --shadow-control: 2px 2px 0 #121212;
+  --shadow-pressed: 0 0 0 #121212;
+  --inset: none;
+  --press: translate(2px, 2px);
+
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --radius-button: 999px;
+
+  --font-ui: "Jost", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Jost", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Jost", "Segoe UI Variable", system-ui, sans-serif;
+  --font-mono: "Space Mono", "Cascadia Mono", monospace;
+  --weight-display: 700;
+  --display-case: uppercase;
+  --display-tracking: 0.04em;
+  --read-size: 16px;
+  --leading-read: 1.68;
+
+  --dur-fast: 80ms;
+  --dur: 0ms;
+  --dur-slow: 80ms;
+  --ease: linear;
+  --ease-spring: linear;
+}
+
+:root[data-theme="bauhaus"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --bg-image: none;
+  --surface: #1B1B1B;
+  --surface-solid: #1B1B1B;
+  --surface-read: #1B1B1B;
+  --surface-2: #242424;
+  --surface-hover: #2E2E2E;
+  --fg: #F2EDE4;
+  --muted: #C6C0B4;
+  --accent: #F0544A;
+  --accent-hover: #FF786E;
+  --on-accent: #121212;
+  --link: #85ADFF;
+  --border: #6E6A62;
+  --border-control: #F2EDE4;
+  --focus: #F0B90B;
+  --mark: #F0B90B;
+  --on-mark: #121212;
+  --danger: #FF786E;
+  --tooltip-bg: #F2EDE4;
+  --tooltip-fg: #121212;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --scrollbar-thumb: #8A847A;
+  --graph-bg: #121212;
+  --graph-link: rgba(242, 237, 228, 0.34);
+  --graph-selected: #F2EDE4;
+
+  --bauhaus-red: #F0544A;
+  --bauhaus-blue: #4E7FFF;
+  --bauhaus-yellow: #F0B90B;
+  --palette-0: #F0544A;
+  --palette-1: #5C8BFF;
+  --palette-2: #F0B90B;
+  --palette-3: #F2EDE4;
+  --palette-4: #2BB696;
+  --palette-5: #F28B30;
+  --palette-6: #C88AF2;
+  --palette-7: #9E988E;
+
+  --surface-filter: none;
+  --border-width: 2px;
+  --shadow-1: 4px 4px 0 #F2EDE4;
+  --shadow-2: 6px 6px 0 #F2EDE4;
+  --shadow-control: 2px 2px 0 #F2EDE4;
+  --shadow-pressed: 0 0 0 #F2EDE4;
+  --inset: none;
+  --press: translate(2px, 2px);
+
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --radius-button: 999px;
+
+  --font-ui: "Jost", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Jost", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Jost", "Segoe UI Variable", system-ui, sans-serif;
+  --font-mono: "Space Mono", "Cascadia Mono", monospace;
+  --weight-display: 700;
+  --display-case: uppercase;
+  --display-tracking: 0.04em;
+  --read-size: 16px;
+  --leading-read: 1.68;
+
+  --dur-fast: 80ms;
+  --dur: 0ms;
+  --dur-slow: 80ms;
+  --ease: linear;
+  --ease-spring: linear;
+}
+
+/* Asymmetric 3-column dashboard where Today spans 2/3, with bold primary colour bars on the left of each card. */
+:root[data-theme="bauhaus"] .dashboard {
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+}
+
+@media (max-width: 960px) {
+  :root[data-theme="bauhaus"] .dashboard {
+    grid-template-columns: repeat(2, minmax(200px, 1fr));
+  }
+}
+
+:root[data-theme="bauhaus"] .dash-card {
+  border-left-width: 8px;
+}
+
+:root[data-theme="bauhaus"] .dash-card:nth-of-type(3n + 1) {
+  border-left-color: var(--bauhaus-red);
+}
+
+:root[data-theme="bauhaus"] .dash-card:nth-of-type(3n + 2) {
+  border-left-color: var(--bauhaus-blue);
+}
+
+:root[data-theme="bauhaus"] .dash-card:nth-of-type(3n) {
+  border-left-color: var(--bauhaus-yellow);
+}
+
+:root[data-theme="bauhaus"] .brand-mark {
+  border-radius: 0;
+  background: var(--bauhaus-red);
+  box-shadow: 3px 3px 0 var(--bauhaus-yellow);
+}
+
+:root[data-theme="bauhaus"] .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+
+/* Circle, square and horizontal bar geometric markers for clusters and groups. */
+:root[data-theme="bauhaus"] .colour-dot.palette-1,
+:root[data-theme="bauhaus"] .colour-dot.palette-4,
+:root[data-theme="bauhaus"] .colour-dot.palette-7,
+:root[data-theme="bauhaus"] .colour-dot.group-1,
+:root[data-theme="bauhaus"] .colour-dot.group-4,
+:root[data-theme="bauhaus"] .colour-dot.group-7 {
+  border-radius: 0;
+}
+
+:root[data-theme="bauhaus"] .colour-dot.palette-2,
+:root[data-theme="bauhaus"] .colour-dot.palette-5,
+:root[data-theme="bauhaus"] .colour-dot.group-2,
+:root[data-theme="bauhaus"] .colour-dot.group-5 {
+  width: 14px;
+  height: 6px;
+  border-radius: 0;
+}
+
+:root[data-theme="bauhaus"] .search-input {
+  border-radius: 0;
+}
+
+/* The swatch strip on this theme's card in the Appearance dialog. */
+.swatch-bauhaus .swatches span:nth-child(1) { background: #F2EDE4; }
+.swatch-bauhaus .swatches span:nth-child(2) { background: #C8281E; }
+.swatch-bauhaus .swatches span:nth-child(3) { background: #1F3FAA; }
+.swatch-bauhaus .swatches span:nth-child(4) { background: #F0B90B; }
