@@ -4,10 +4,12 @@ import type { Page } from "./vault";
 
 export interface SearchBoxProps {
   pages: Page[];
+  /** Page type by slug, shown beside each result. */
+  types?: Map<string, string>;
   onSelect: (slug: string) => void;
 }
 
-export function SearchBox({ pages, onSelect }: SearchBoxProps) {
+export function SearchBox({ pages, types, onSelect }: SearchBoxProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -66,9 +68,14 @@ export function SearchBox({ pages, onSelect }: SearchBoxProps) {
                 key={hit.slug}
                 type="button"
                 className="search-result-btn"
+                aria-label={hit.title}
                 onClick={() => choose(hit.slug)}
               >
-                {hit.title}
+                <span>
+                  <span className="search-result-title">{hit.title}</span>
+                  {types?.get(hit.slug) && <span className="search-result-type">{types.get(hit.slug)}</span>}
+                </span>
+                {hit.snippet && <span className="search-result-snippet">{hit.snippet}</span>}
               </button>
             ))
           )}

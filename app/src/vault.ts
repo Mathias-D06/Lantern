@@ -47,6 +47,9 @@ export interface Source {
 export interface VaultInfo {
   path: string | null;
   test_mode: boolean;
+  /** --theme / --mode launch flags, for this run only (Phase 7). */
+  theme?: string | null;
+  mode?: string | null;
 }
 
 export const vaultPath = () => invoke<VaultInfo>("vault_path");

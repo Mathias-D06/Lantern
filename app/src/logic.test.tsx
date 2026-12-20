@@ -7,7 +7,7 @@ import { escapeHtml } from "./escape";
 import { PageMarkdown } from "./markdown";
 import { search } from "./search";
 import type { Graph, Page, Vault } from "./vault";
-import { citedLines, decodeCitation, localDate, pageBody, pageTitle, resolveLink, slugify, stats, todayPicks, visibleGraph } from "./wiki";
+import { backlinks, citedLines, decodeCitation, localDate, pageBody, pageTitle, resolveLink, slugify, stats, todayPicks, visibleGraph } from "./wiki";
 import type { GraphNode } from "./vault";
 
 const APP = join(__dirname, "..");
@@ -219,5 +219,34 @@ describe("safety", () => {
     for (const path of sources) {
       expect(readFileSync(path, "utf-8").includes("dangerouslySetInnerHTML"), path).toBe(false);
     }
+  });
+});
+
+describe("Phase 7 reading helpers", () => {
+  const vault = loadVault("vault");
+
+  it("lists the pages that link to a page, by title, without itself", () => {
+    const from = backlinks(vault.graph, "garden-plan").map((n) => n.id);
+    expect(from).toContain("brass-lantern"); // a one-way link: garden-plan doesn't link back
+    expect(from).not.toContain("garden-plan");
+    expect(backlinks(vault.graph, "restoration-log").map((n) => n.id)).toEqual(["src-inventory", "src-workshop"]); // only their Fed into
+    const titles = backlinks(vault.graph, "wicks").map((n) => n.title);
+    expect(titles).toEqual([...titles].sort());
+  });
+
+  it("gives each search hit the first matching body line as plain text", () => {
+    const hit = search(vault.pages, "seventeen").find((h) => h.slug === "paraffin")!;
+    expect(hit.snippet).toBe("There are seventeen crates of paraffin.");
+    expect(search(vault.pages, "wicks").every((h) => !h.snippet.includes("[^"))).toBe(true);
+  });
+
+  it("shows a bare wikilink as its page title, and an aliased one as written", () => {
+    const titles = new Map([["wicks", "Wicks"], ["paraffin", "Paraffin"]]);
+    render(
+      <PageMarkdown body="See [[wicks]] and [[paraffin|fuel]]." slugs={new Set(["wicks", "paraffin"])} titles={titles}
+        onWikilink={() => {}} onCitation={() => {}} onExternal={() => {}} />,
+    );
+    expect(screen.getByRole("button", { name: "Open page wicks" }).textContent).toBe("Wicks");
+    expect(screen.getByRole("button", { name: "Open page paraffin" }).textContent).toBe("fuel");
   });
 });

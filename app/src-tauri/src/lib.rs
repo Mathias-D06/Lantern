@@ -22,12 +22,17 @@ const TEXT: &[&str] = &["md", "txt", "csv"];
 struct AppState {
     vault: Mutex<Option<PathBuf>>,
     test_mode: bool,
+    theme: Option<String>,
+    mode: Option<String>,
 }
 
 #[derive(Serialize)]
 struct VaultInfo {
     path: Option<String>,
     test_mode: bool,
+    /// `--theme` / `--mode` for this run only; the page checks them against its own list (Phase 7).
+    theme: Option<String>,
+    mode: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -212,7 +217,7 @@ fn current(state: &State<AppState>) -> Result<PathBuf, String> {
 #[tauri::command]
 fn vault_path(state: State<AppState>) -> VaultInfo {
     let path = lock(&state).as_deref().and_then(|p| display(p).ok());
-    VaultInfo { path, test_mode: state.test_mode }
+    VaultInfo { path, test_mode: state.test_mode, theme: state.theme.clone(), mode: state.mode.clone() }
 }
 
 #[tauri::command]
@@ -296,6 +301,12 @@ fn parse_args(args: &[String]) -> (bool, Option<PathBuf>) {
     (test_mode, vault)
 }
 
+/// The word after `name`, if it is a short lowercase name (`--theme glass`, `--mode light`).
+fn word_flag(args: &[String], name: &str) -> Option<String> {
+    let value = args.iter().position(|a| a == name).and_then(|i| args.get(i + 1))?;
+    (value.len() <= 20 && !value.is_empty() && value.bytes().all(|b| b.is_ascii_lowercase())).then(|| value.clone())
+}
+
 fn starting_vault(app: &AppHandle, flag: Option<PathBuf>) -> Option<PathBuf> {
     if let Some(dir) = flag {
         return check_vault(&dir).ok();
@@ -313,14 +324,15 @@ fn starting_vault(app: &AppHandle, flag: Option<PathBuf>) -> Option<PathBuf> {
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
     let (test_mode, flag) = parse_args(&args);
+    let (theme, mode) = (word_flag(&args, "--theme"), word_flag(&args, "--mode"));
     tauri::Builder::default()
         // Initialised for its Rust API only: no capability grants any dialog:* permission to the page.
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let handle = app.handle().clone();
             let vault = if test_mode && flag.is_none() { None } else { starting_vault(&handle, flag.clone()) };
-            log(&handle, &format!("started; test mode {test_mode}; vault {:?}", vault.as_deref().map(display)));
-            app.manage(AppState { vault: Mutex::new(vault), test_mode });
+            log(&handle, &format!("started; test mode {test_mode}; vault {:?}; theme {theme:?}; mode {mode:?}", vault.as_deref().map(display)));
+            app.manage(AppState { vault: Mutex::new(vault), test_mode, theme: theme.clone(), mode: mode.clone() });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -482,5 +494,11 @@ mod tests {
         let args: Vec<String> = ["lantern", "--test-mode", "--vault", "D:/v"].iter().map(|s| s.to_string()).collect();
         assert_eq!(parse_args(&args), (true, Some(PathBuf::from("D:/v"))));
         assert_eq!(parse_args(&["lantern".to_string()]), (false, None));
+        let words = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        assert_eq!(word_flag(&words("lantern --theme glass --mode light"), "--theme"), Some("glass".into()));
+        assert_eq!(word_flag(&words("lantern --theme glass --mode light"), "--mode"), Some("light".into()));
+        assert_eq!(word_flag(&words("lantern --theme"), "--theme"), None);
+        assert_eq!(word_flag(&words("lantern --theme ../x"), "--theme"), None);
+        assert_eq!(word_flag(&words("lantern --theme Glass"), "--theme"), None);
     }
 }

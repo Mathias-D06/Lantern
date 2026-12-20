@@ -1,0 +1,170 @@
+/* Lantern design tokens (docs/plans/phase-7.md). Components in src/styles.css read only these names; each theme in
+   this folder sets them under :root[data-theme=…][data-mode=…]. The values here are Classic, the default theme
+   (the Phase 5 look, app/DESIGN.md), plus the structure every theme shares. */
+:root {
+  color-scheme: dark;
+
+  /* Colour roles */
+  --bg: #0F172A;                 /* behind everything */
+  --bg-image: none;              /* a theme's decorative backdrop layer */
+  --surface: #1E293B;            /* panels, cards, top bar (may be translucent) */
+  --surface-solid: #1E293B;      /* the same surface with no transparency */
+  --surface-read: var(--surface);/* the page reader: kept near-opaque for long text */
+  --surface-2: #0F172A;          /* sunken: inputs, list rows, code */
+  --surface-hover: #273449;      /* hover fill on rows and quiet buttons */
+  --fg: #E2E8F0;
+  --muted: #94A3B8;
+  --accent: #60A5FA;
+  --accent-hover: #93C5FD;
+  --on-accent: #0F172A;
+  --link: var(--accent);
+  --border: #334155;             /* dividers */
+  --border-control: #64748B;     /* edges of controls: at least 3:1 against the surface */
+  --focus: #93C5FD;
+  --mark: #3B3415;
+  --on-mark: #E2E8F0;
+  --danger: #F87171;
+  --tooltip-bg: #0B1220;
+  --tooltip-fg: #E2E8F0;
+  --scrim: rgba(2, 6, 23, 0.6);
+  --scrollbar-thumb: #475569;
+  --scrollbar-track: transparent;
+
+  /* Graph (read by GraphView.tsx) and the Okabe–Ito palette, colour-blind safe */
+  --graph-bg: #0F172A;
+  --graph-link: rgba(148, 163, 184, 0.35);
+  --graph-selected: #F8FAFC;
+  --palette-0: #E69F00;
+  --palette-1: #56B4E9;
+  --palette-2: #009E73;
+  --palette-3: #F0E442;
+  --palette-4: #0072B2;
+  --palette-5: #D55E00;
+  --palette-6: #CC79A7;
+  --palette-7: #999999;
+  --group-0: var(--palette-2);   /* groups start further along the palette, so they don't look like clusters */
+  --group-1: var(--palette-6);
+  --group-2: var(--palette-5);
+  --group-3: var(--palette-4);
+  --group-4: var(--palette-3);
+  --group-5: var(--palette-7);
+  --group-6: var(--palette-0);
+  --group-7: var(--palette-1);
+
+  /* Effects */
+  --surface-filter: none;        /* backdrop-filter on panels (Glassmorphism) */
+  --border-width: 1px;
+  --shadow-1: none;              /* cards and panels */
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.25); /* popovers and the dialog */
+  --shadow-control: none;        /* buttons at rest */
+  --shadow-pressed: none;        /* buttons pressed or on */
+  --inset: none;                 /* sunken fields (Neumorphism) */
+  --press: none;                 /* transform while pressed */
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-button: 6px;
+
+  /* Type */
+  --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --font-read: var(--font-ui);
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+  --weight-display: 700;
+  --display-case: none;
+  --display-tracking: normal;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+  --read-size: 16px;
+  --leading: 1.55;
+  --leading-read: 1.7;
+  --measure: 68ch;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur: 150ms;
+  --dur-slow: 240ms;
+  --ease: ease;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Contrast test only (src/themes.test.ts): backdrop colours a translucent surface may sit on. */
+  --contrast-backdrops: none;
+}
+
+:root[data-theme="classic"][data-mode="light"] {
+  color-scheme: light;
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-solid: #FFFFFF;
+  --surface-2: #F1F5F9;
+  --surface-hover: #EEF2F7;
+  --fg: #1E293B;
+  --muted: #475569;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --on-accent: #FFFFFF;
+  --border: #E2E8F0;
+  --border-control: #7B8BA2;
+  --focus: #1D4ED8;
+  --mark: #FEF3C7;
+  --on-mark: #1E293B;
+  --danger: #DC2626;
+  --tooltip-bg: #1E293B;
+  --tooltip-fg: #F8FAFC;
+  --scrim: rgba(15, 23, 42, 0.35);
+  --scrollbar-thumb: #94A3B8;
+  --graph-bg: #F8FAFC;
+  --graph-link: rgba(71, 85, 105, 0.35);
+  --graph-selected: #0F172A;
+}
+
+/* Classic's swatch strip in the Appearance dialog. */
+.swatch-classic .swatches span:nth-child(1) { background: #0F172A; }
+.swatch-classic .swatches span:nth-child(2) { background: #1E293B; }
+.swatch-classic .swatches span:nth-child(3) { background: #60A5FA; }
+.swatch-classic .swatches span:nth-child(4) { background: #E2E8F0; }
+
+.legend-selected {
+  background: var(--graph-selected);
+  box-shadow: 0 0 0 1px var(--border-control);
+}
+
+/* Shared switches, stronger than any theme's own block (three attributes beat two). */
+:root[data-theme][data-mode][data-transparency="reduce"] {
+  --surface: var(--surface-solid);
+  --surface-read: var(--surface-solid);
+  --surface-filter: none;
+}
+
+@media (prefers-contrast: more) {
+  :root[data-theme][data-mode][data-transparency] {
+    --surface: var(--surface-solid);
+    --surface-read: var(--surface-solid);
+    --surface-filter: none;
+    --border: var(--border-control);
+  }
+}
+
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  transition-duration: 0.01ms !important;
+  animation: none !important;
+}

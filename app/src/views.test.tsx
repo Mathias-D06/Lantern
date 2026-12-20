@@ -1,7 +1,7 @@
 // View tests for App, Dashboard, GraphView, PagePanel and SearchBox (docs/plans/phase-5.md, "Tests").
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Graph, GraphLink, GraphNode, Source, Vault, VaultInfo } from "./vault";
 
@@ -93,6 +93,7 @@ vi.mock("3d-force-graph", () => {
     onNodeClick(fn: (node: GraphNode) => void) { this.record.onNodeClickFn = fn; return this; }
     cooldownTicks(n: number) { this.record.cooldownTicksCalls.push(n); return this; }
     showNavInfo() { return this; }
+    linkColor() { return this; }
     onEngineStop(fn: () => void) { this.record.onEngineStopFn = fn; return this; }
     pauseAnimation() { this.record.paused++; return this; }
     resumeAnimation() { this.record.resumed++; return this; }
@@ -230,7 +231,7 @@ describe("App and Dashboard", () => {
     expect(regions[0]).toBe("Today");
     const picks = within(today).getAllByRole("button");
     expect(picks).toHaveLength(3);
-    const title = picks[0].textContent!;
+    const title = picks[0].getAttribute("aria-label")!;
     fireEvent.click(picks[0]);
     expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
   });
@@ -419,6 +420,54 @@ describe("GraphView and PagePanel", () => {
   });
 });
 
+describe("Phase 7 views", () => {
+  it("shows Linked from on a page and opens a linking page from it", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(within(screen.getByRole("region", { name: "Recently updated" })).getByRole("button", { name: "Garden plan" }));
+    const panel = await screen.findByRole("complementary", { name: "Garden plan" });
+    const linked = within(panel).getByRole("region", { name: "Linked from" });
+    fireEvent.click(within(linked).getByRole("button", { name: "Linked from Brass lantern restoration" }));
+    expect(await screen.findByRole("complementary", { name: "Brass lantern restoration" })).toBeTruthy();
+  });
+
+  it("opens Appearance from the top bar and switches the theme live", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Classic" }));
+    expect(document.documentElement.dataset.theme).toBe("classic");
+    fireEvent.click(screen.getByRole("button", { name: "Close appearance" }));
+    expect(screen.queryByRole("radio", { name: "Classic" })).toBeNull();
+  });
+
+  it("doesn't mark a view tab as current while no vault is loaded", async () => {
+    vaultMocks.vaultPath.mockResolvedValue({ path: null, test_mode: false });
+    render(<App />);
+    await screen.findByText("No vault chosen");
+    expect(screen.getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("repaints the graph on a theme change and highlights the open page's node", async () => {
+    useFixtureVault("vault", true);
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    await screen.findByRole("region", { name: "Pages" });
+    const fg = mockGraphInstances[0];
+    const before = fg.nodeColorFn;
+    act(() => window.dispatchEvent(new Event("lantern-themechange")));
+    await waitFor(() => expect(fg.nodeColorFn).not.toBe(before));
+    expect(screen.getByRole("list", { name: "Cluster colours" })).toBeTruthy();
+    const node = fg.graphDataCalls[0].nodes.find((n) => n.id === "wicks")!;
+    const idle = fg.nodeColorFn!(node);
+    fireEvent.click(within(screen.getByRole("region", { name: "Pages" })).getByRole("button", { name: "Wicks" }));
+    await waitFor(() => expect(fg.nodeColorFn!(node)).not.toBe(idle));
+  });
+});
+
 describe("SearchBox", () => {
   it("ranks 'Pumpkins' first for 'pumpkins', opens it on Enter, and clears on Escape", async () => {
     useFixtureVault("vault");
@@ -430,7 +479,7 @@ describe("SearchBox", () => {
 
     const listbox = screen.getByRole("listbox");
     const buttons = within(listbox).getAllByRole("button");
-    expect(buttons[0].textContent).toBe("Pumpkins");
+    expect(buttons[0].getAttribute("aria-label")).toBe("Pumpkins");
 
     fireEvent.keyDown(input, { key: "Enter" });
     const panel = await screen.findByRole("complementary", { name: "Pumpkins" });
@@ -471,8 +520,8 @@ describe("Hostile vault safety", () => {
 
     const panel = await screen.findByRole("complementary", { name: hostileTitle });
     expect(within(panel).getByRole("heading", { level: 2, name: hostileTitle }).textContent).toBe(hostileTitle);
-    for (const tag of ["script", "img", "iframe", "svg"]) {
-      expect(container.querySelector(tag), tag).toBeNull();
+    for (const tag of ["script", "img", "iframe", "svg:not(.icon):not(.state-icon)"]) {
+      expect(container.querySelector(tag), tag).toBeNull(); // the app's own icons carry those classes
     }
 
     // Safe external link calls openUrl; unsafe links stay plain text

@@ -1,13 +1,22 @@
 import { useMemo } from "react";
-import type { Vault } from "./vault";
+import type { GraphNode, Vault } from "./vault";
 import { localDate, stats, todayPicks } from "./wiki";
 
 const TYPE_ORDER = ["project", "topic", "decision", "person", "source-summary"];
 const PALETTE_SIZE = 8;
 
-function paletteClass(index: number): string {
+function dotClass(kind: "palette" | "group", index: number): string {
   const idx = ((index % PALETTE_SIZE) + PALETTE_SIZE) % PALETTE_SIZE;
-  return `colour-dot palette-${idx}`;
+  return `colour-dot ${kind}-${idx}`;
+}
+
+function PageButton({ node, onSelectPage }: { node: GraphNode; onSelectPage: (slug: string) => void }) {
+  return (
+    <button type="button" className="recent-btn" aria-label={node.title} onClick={() => onSelectPage(node.id)}>
+      <span>{node.title}</span>
+      <span className="recent-meta">{node.updated ? `${node.type} · ${node.updated}` : node.type}</span>
+    </button>
+  );
 }
 
 export interface DashboardProps {
@@ -41,27 +50,21 @@ export function Dashboard({ vault, onSelectPage }: DashboardProps) {
     <div className="dashboard">
       <h1 className="dashboard-heading">Dashboard</h1>
 
-      <section className="dash-card" aria-label="Today">
+      <section className="dash-card dash-card-wide dash-card-today" aria-label="Today">
         <h3>Today</h3>
         {today.length === 0 ? (
-          <p className="recent-meta">Nothing to resurface yet.</p>
+          <p className="dash-empty">Nothing to resurface yet.</p>
         ) : (
           <ul className="recent-list">
             {today.map((node) => (
               <li key={node.id} className="recent-row">
-                <button type="button" className="recent-btn" onClick={() => onSelectPage(node.id)}>
-                  {node.title}
-                </button>
-                <span className="recent-meta">
-                  {node.updated ? `${node.type} · ${node.updated}` : node.type}
-                </span>
+                <PageButton node={node} onSelectPage={onSelectPage} />
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <div className="dashboard-grid">
         <section className="dash-card" aria-label="Pages by type">
           <h3>Pages by type</h3>
           <ul className="stat-list">
@@ -94,7 +97,7 @@ export function Dashboard({ vault, onSelectPage }: DashboardProps) {
             {s.clusters.map((cluster) => (
               <li key={cluster.id} className="stat-row">
                 <span className="stat-label">
-                  <span className={paletteClass(cluster.id)} aria-hidden="true" />
+                  <span className={dotClass("palette", cluster.id)} aria-hidden="true" />
                   {cluster.name}
                 </span>
                 <span className="stat-value">{cluster.size}</span>
@@ -109,7 +112,7 @@ export function Dashboard({ vault, onSelectPage }: DashboardProps) {
             {sortedGroups.map((group, idx) => (
               <li key={group.name} className="stat-row">
                 <span className="stat-label">
-                  <span className={paletteClass(idx)} aria-hidden="true" />
+                  <span className={dotClass("group", idx)} aria-hidden="true" />
                   {group.name}
                 </span>
                 <span className="stat-value">{group.size}</span>
@@ -117,23 +120,13 @@ export function Dashboard({ vault, onSelectPage }: DashboardProps) {
             ))}
           </ul>
         </section>
-      </div>
 
-      <section className="dash-card" aria-label="Recently updated">
+      <section className="dash-card dash-card-full" aria-label="Recently updated">
         <h3>Recently updated</h3>
         <ul className="recent-list">
           {s.recent.map((node) => (
             <li key={node.id} className="recent-row">
-              <button
-                type="button"
-                className="recent-btn"
-                onClick={() => onSelectPage(node.id)}
-              >
-                {node.title}
-              </button>
-              <span className="recent-meta">
-                {node.updated ? `${node.type} · ${node.updated}` : node.type}
-              </span>
+              <PageButton node={node} onSelectPage={onSelectPage} />
             </li>
           ))}
         </ul>
