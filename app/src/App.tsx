@@ -181,9 +181,15 @@ export default function App() {
             <div className="state-box" role="alert">
               <h2>Couldn&apos;t read the vault</h2>
               <p className="error-text">{error}</p>
-              <button type="button" className="btn" onClick={() => void loadVault(true)}>
-                Reload
-              </button>
+              <div className="state-actions">
+                <button type="button" className="btn" onClick={() => void loadVault(true)}>
+                  Reload
+                </button>
+                {/* Reload can't fix a wrong folder, so the way out is here too (docs/plans/phase-6.md, W5). */}
+                <button type="button" className="btn" onClick={() => void handleChooseVault()}>
+                  Choose vault
+                </button>
+              </div>
             </div>
           )}
 

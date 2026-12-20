@@ -186,6 +186,32 @@ describe("App and Dashboard", () => {
     expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
   });
 
+  // Phase 6 (docs/plans/phase-6.md, W5): Reload can't fix a wrong folder, so the error card offers Choose vault.
+  it("offers Choose vault on the error card", async () => {
+    vaultMocks.vaultPath.mockResolvedValue({ path: "C:/wrong", test_mode: false });
+    vaultMocks.readVault.mockRejectedValueOnce(new Error("C:/wrong has no wiki/ or graph/graph.json"));
+    vaultMocks.readVault.mockResolvedValueOnce(loadFixtureVault("vault"));
+    vaultMocks.chooseVault.mockResolvedValue({ path: "fixtures/vault", test_mode: false });
+    render(<App />);
+    const alertBox = await screen.findByRole("alert");
+    fireEvent.click(within(alertBox).getByRole("button", { name: "Choose vault" }));
+    expect(vaultMocks.chooseVault).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
+  });
+
+  it("puts the Today card first, and each pick opens its page (W2)", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+    const today = await screen.findByRole("region", { name: "Today" });
+    const regions = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    expect(regions[0]).toBe("Today");
+    const picks = within(today).getAllByRole("button");
+    expect(picks).toHaveLength(3);
+    const title = picks[0].textContent!;
+    fireEvent.click(picks[0]);
+    expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
+  });
+
   it("re-reads the vault on Reload and on the window focus event", async () => {
     useFixtureVault("vault");
     render(<App />);

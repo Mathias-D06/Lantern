@@ -7,7 +7,8 @@ import { escapeHtml } from "./escape";
 import { PageMarkdown } from "./markdown";
 import { search } from "./search";
 import type { Graph, Page, Vault } from "./vault";
-import { citedLines, decodeCitation, pageBody, pageTitle, resolveLink, slugify, stats, visibleGraph } from "./wiki";
+import { citedLines, decodeCitation, localDate, pageBody, pageTitle, resolveLink, slugify, stats, todayPicks, visibleGraph } from "./wiki";
+import type { GraphNode } from "./vault";
 
 const APP = join(__dirname, "..");
 const REPO = join(APP, "..");
@@ -95,6 +96,53 @@ describe("pages, search and stats", () => {
     shown.nodes[0].title = "mutated";
     expect(vault.graph.nodes.some((n) => n.title === "mutated")).toBe(false);
     expect(visibleGraph(vault.graph, true).nodes).toHaveLength(14);
+  });
+});
+
+describe("today picks (docs/plans/phase-6.md, W6)", () => {
+  const vault = loadVault("vault");
+  const node = (id: string, updated: string, type: GraphNode["type"] = "topic") =>
+    ({ id, title: id, type, group: "g", cluster: 0, links_in: 0, links_out: 0, sources: [], updated }) as GraphNode;
+  const graphOf = (nodes: GraphNode[]) => ({ ...vault.graph, nodes });
+  const ids = (picks: GraphNode[]) => picks.map((n) => n.id);
+
+  it("gives three content pages, the same all day, different on other days", () => {
+    const first = ids(todayPicks(vault.graph, "2026-12-20"));
+    expect(first).toHaveLength(3);
+    expect(ids(todayPicks(vault.graph, "2026-12-20"))).toEqual(first);
+    const content = new Set(vault.graph.nodes.filter((n) => n.type !== "source-summary").map((n) => n.id));
+    expect(first.every((id) => content.has(id))).toBe(true);
+    const days = Array.from({ length: 10 }, (_, i) => ids(todayPicks(vault.graph, `2027-01-${String(i + 1).padStart(2, "0")}`)).join());
+    expect(new Set(days).size).toBeGreaterThan(1);
+  });
+
+  it("favours the oldest pages, rotates ties and small wikis, and never throws", () => {
+    const old = ["a", "b", "c", "d"].map((id) => node(id, "2025-01-01"));
+    const recent = ["e", "f", "g", "h", "i", "j", "k", "l"].map((id) => node(id, "2026-12-01"));
+    // 12 pages: the pool is the 6 oldest (all 4 old ones, plus 2 recent ones that rotate by the day's hash).
+    const oldSeen = new Set<string>();
+    for (let d = 1; d <= 28; d++) {
+      const picks = ids(todayPicks(graphOf([...recent, ...old]), `2027-02-${String(d).padStart(2, "0")}`));
+      expect(picks.some((id) => "abcd".includes(id)), picks.join()).toBe(true); // 3 of 6, with 4 old: at least one
+      picks.filter((id) => "abcd".includes(id)).forEach((id) => oldSeen.add(id));
+    }
+    expect(oldSeen.size).toBe(4);
+    const tied = ["p", "q", "r", "s", "t", "u", "v", "w"].map((id) => node(id, "2026-12-01"));
+    const seen = new Set<string>();
+    for (let d = 1; d <= 28; d++) todayPicks(graphOf(tied), `2027-03-${String(d).padStart(2, "0")}`).forEach((n) => seen.add(n.id));
+    expect(seen.size).toBe(8); // same-day pages all take turns, not just the first slugs
+    const five = ["m", "n", "o", "x", "y"].map((id, i) => node(id, `2026-0${i + 1}-01`));
+    const sets = new Set(Array.from({ length: 14 }, (_, d) => ids(todayPicks(graphOf(five), `2027-04-${String(d + 1).padStart(2, "0")}`)).sort().join()));
+    expect(sets.size).toBeGreaterThan(1); // a five-page wiki doesn't show the same three every day
+    expect(ids(todayPicks(graphOf([node("solo", "2026-01-01"), node("s", "2026-01-01", "source-summary")]), "2027-01-01"))).toEqual(["solo"]);
+    expect(todayPicks(graphOf([]), "2027-01-01")).toEqual([]);
+    const missing = { ...node("bad", ""), updated: undefined } as unknown as GraphNode;
+    expect(() => todayPicks(graphOf([missing, node("ok", "2026-01-01")]), "2027-01-01")).not.toThrow();
+  });
+
+  it("uses the local date, not UTC", () => {
+    expect(localDate(new Date(2026, 11, 31, 23, 59))).toBe("2026-12-31");
+    expect(localDate(new Date(2027, 0, 1, 0, 1))).toBe("2027-01-01");
   });
 });
 

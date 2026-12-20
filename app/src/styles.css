@@ -264,6 +264,12 @@ a {
   word-break: break-word;
 }
 
+.state-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
 /* Dashboard */
 .dashboard {
   padding: 24px 32px;

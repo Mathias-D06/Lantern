@@ -113,3 +113,32 @@ export function visibleGraph(graph: Graph, showSummaries: boolean): { nodes: Gra
     .map(({ source, target, weight }) => ({ source, target, weight }));
   return { nodes, links };
 }
+
+/** The local date as YYYY-MM-DD (not toISOString, which is UTC and can be a day off). */
+export function localDate(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** FNV-1a, 32-bit: a small synchronous hash, the same on every machine (docs/plans/phase-6.md, W6). */
+function fnv1a(text: string): number {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(text)) {
+    hash ^= byte;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+const order = (a: string | number, b: string | number) => (a < b ? -1 : a > b ? 1 : 0); // never localeCompare
+
+/** The "Today" card: three of the longest-unvisited content pages, a different set each day (W6, plan review P3-P4). */
+export function todayPicks(graph: Graph, date: string): GraphNode[] {
+  const day = (n: GraphNode) => fnv1a(`${date}\n${n.id}`);
+  const updated = (n: GraphNode) => (typeof n.updated === "string" && /^\d{4}-\d{2}-\d{2}$/.test(n.updated) ? n.updated : "");
+  const content = graph.nodes
+    .filter((n) => n.type !== "source-summary")
+    .sort((a, b) => order(updated(a), updated(b)) || order(day(a), day(b)) || order(a.id, b.id));
+  const pool = content.slice(0, Math.max(Math.ceil(content.length / 2), Math.min(content.length, 6)));
+  return pool.sort((a, b) => order(day(a), day(b)) || order(a.id, b.id)).slice(0, 3);
+}
