@@ -437,10 +437,10 @@ describe("Phase 7 views", () => {
     render(<App />);
     await screen.findByRole("region", { name: "Pages by type" });
     fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
-    fireEvent.click(await screen.findByRole("radio", { name: "Classic" }));
-    expect(document.documentElement.dataset.theme).toBe("classic");
+    fireEvent.click(await screen.findByRole("radio", { name: "Glassmorphism" }));
+    expect(document.documentElement.dataset.theme).toBe("glass");
     fireEvent.click(screen.getByRole("button", { name: "Close appearance" }));
-    expect(screen.queryByRole("radio", { name: "Classic" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Glassmorphism" })).toBeNull();
   });
 
   it("doesn't mark a view tab as current while no vault is loaded", async () => {

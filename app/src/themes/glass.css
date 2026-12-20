@@ -1,0 +1,169 @@
+/* Glassmorphism (docs/plans/phase-7.md): frosted panels over fixed colour fields of lantern amber, sea teal and moss.
+   Blur sits only on large panels over the static backdrop, never over the graph's canvas or on list rows. Reading
+   surfaces stay at 84 % opacity, so text keeps AA contrast over the brightest field; Reduce transparency (tokens.css)
+   swaps every frosted surface for its solid colour. */
+:root[data-theme="glass"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #0B1417;
+  --bg-image:
+    radial-gradient(38% 42% at 14% 22%, rgba(226, 150, 52, 0.78), transparent 72%),
+    radial-gradient(34% 40% at 86% 12%, rgba(32, 156, 144, 0.72), transparent 72%),
+    radial-gradient(40% 44% at 64% 92%, rgba(96, 140, 72, 0.62), transparent 72%),
+    radial-gradient(26% 30% at 40% 58%, rgba(188, 92, 64, 0.38), transparent 72%),
+    linear-gradient(160deg, #0D171A, #090F12);
+  --surface: rgba(20, 32, 36, 0.52);
+  --surface-solid: #16252A;
+  --surface-read: rgba(16, 27, 31, 0.84);
+  --surface-2: rgba(6, 12, 14, 0.5);
+  --surface-hover: rgba(255, 255, 255, 0.09);
+  --fg: #F1F5F3;
+  --muted: #C6D2CE;
+  --accent: #F4B860;
+  --accent-hover: #F8CC86;
+  --on-accent: #1C1205;
+  --link: #F6C67C;
+  --border: rgba(255, 255, 255, 0.14);
+  --border-control: rgba(255, 255, 255, 0.52);
+  --focus: #FFE2B5;
+  --mark: rgba(244, 184, 96, 0.3);
+  --on-mark: #FFFFFF;
+  --danger: #FFB4A8;
+  --tooltip-bg: rgba(8, 14, 16, 0.92);
+  --tooltip-fg: #F1F5F3;
+  --scrim: rgba(4, 8, 10, 0.5);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.3);
+  --graph-bg: rgba(0, 0, 0, 0);
+  --graph-link: rgba(241, 245, 243, 0.28);
+  --graph-selected: #FFFFFF;
+
+  --surface-filter: blur(18px) saturate(150%);
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 32px rgba(0, 0, 0, 0.28);
+  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 64px rgba(0, 0, 0, 0.5);
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-button: 10px;
+
+  --font-ui: "Manrope", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Manrope", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Literata", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", monospace;
+  --weight-display: 750;
+  --display-tracking: -0.01em;
+  --read-size: 17px;
+  --leading-read: 1.72;
+
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --ease: cubic-bezier(0.3, 0, 0.2, 1);
+
+  --contrast-backdrops: #0B1417 #B37A30 #1E7F76 #4D7139 #9A5236;
+}
+
+:root[data-theme="glass"][data-mode="light"] {
+  color-scheme: light;
+  --bg: #EAF0EE;
+  --bg-image:
+    radial-gradient(38% 42% at 14% 22%, rgba(244, 172, 76, 0.7), transparent 72%),
+    radial-gradient(34% 40% at 86% 12%, rgba(84, 190, 178, 0.62), transparent 72%),
+    radial-gradient(40% 44% at 64% 92%, rgba(160, 200, 120, 0.66), transparent 72%),
+    radial-gradient(26% 30% at 40% 58%, rgba(236, 140, 110, 0.4), transparent 72%),
+    linear-gradient(160deg, #F3F6F4, #E4EBE9);
+  --surface: rgba(255, 255, 255, 0.5);
+  --surface-solid: #F8FAF9;
+  --surface-read: rgba(255, 255, 255, 0.86);
+  --surface-2: rgba(255, 255, 255, 0.62);
+  --surface-hover: rgba(15, 34, 38, 0.07);
+  --fg: #0F2226;
+  --muted: #33474B;
+  --accent: #8A4F00;
+  --accent-hover: #6E3E00;
+  --on-accent: #FFFFFF;
+  --link: #7A4500;
+  --border: rgba(15, 34, 38, 0.12);
+  --border-control: rgba(15, 34, 38, 0.6);
+  --focus: #8A4F00;
+  --mark: rgba(240, 178, 92, 0.5);
+  --on-mark: #0F2226;
+  --danger: #9A1C12;
+  --tooltip-bg: rgba(15, 34, 38, 0.92);
+  --tooltip-fg: #F8FAF9;
+  --scrim: rgba(15, 34, 38, 0.25);
+  --scrollbar-thumb: rgba(15, 34, 38, 0.3);
+  --graph-bg: rgba(0, 0, 0, 0);
+  --graph-link: rgba(15, 34, 38, 0.3);
+  --graph-selected: #0F2226;
+
+  --surface-filter: blur(18px) saturate(160%);
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 8px 30px rgba(15, 34, 38, 0.1);
+  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 24px 64px rgba(15, 34, 38, 0.22);
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-button: 10px;
+
+  --font-ui: "Manrope", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Manrope", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Literata", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", monospace;
+  --weight-display: 750;
+  --display-tracking: -0.01em;
+  --read-size: 17px;
+  --leading-read: 1.72;
+
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --ease: cubic-bezier(0.3, 0, 0.2, 1);
+
+  --contrast-backdrops: #EAF0EE #F1B65E #6CC4B8 #ACCB8C #E7AE9A;
+}
+
+/* Quiet buttons get a faint frosted fill, so they read as glass, not outlines. */
+:root[data-theme="glass"] .btn:not(.btn-active):not([aria-pressed="true"]):not([aria-disabled="true"]),
+:root[data-theme="glass"] .recent-btn {
+  background-color: var(--surface-2);
+}
+
+:root[data-theme="glass"] .btn:hover:not(.btn-active):not([aria-pressed="true"]):not([aria-disabled="true"]),
+:root[data-theme="glass"] .recent-btn:hover {
+  background-color: var(--surface-hover);
+}
+
+/* The results list sits inside the frosted top bar, where a nested backdrop-filter can only blur the bar itself,
+   so it stays solid; the dialog is top-layer and frosts the whole app. */
+:root[data-theme="glass"] .appearance {
+  background: var(--surface-read);
+  backdrop-filter: var(--surface-filter);
+}
+
+:root[data-theme="glass"] .appearance::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+}
+
+:root[data-theme="glass"][data-transparency="reduce"] .appearance::backdrop {
+  backdrop-filter: none;
+}
+
+:root[data-theme="glass"] .page-panel {
+  animation: glass-in var(--dur-slow) var(--ease-out);
+}
+
+@keyframes glass-in {
+  from { transform: translateX(12px); }
+  to { transform: none; }
+}
+
+/* Without backdrop-filter, frosted panels would be see-through: use the solid colours instead. */
+@supports not (backdrop-filter: blur(1px)) {
+  :root[data-theme="glass"] {
+    --surface: var(--surface-solid);
+    --surface-read: var(--surface-solid);
+  }
+}
+
+/* The swatch strip on this theme's card in the Appearance dialog. */
+.swatch-glass .swatches span:nth-child(1) { background: linear-gradient(135deg, #D6943A, #268C82); }
+.swatch-glass .swatches span:nth-child(2) { background: #16252A; }
+.swatch-glass .swatches span:nth-child(3) { background: #F4B860; }
+.swatch-glass .swatches span:nth-child(4) { background: #F1F5F3; }

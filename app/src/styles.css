@@ -3,6 +3,7 @@
    No colour literals here: src/themes.test.ts fails on any. */
 @import "./themes/fonts.css";
 @import "./themes/tokens.css";
+@import "./themes/glass.css";
 
 *,
 *::before,
@@ -16,6 +17,7 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
+  overflow: clip;
   background-color: var(--bg);
   color: var(--fg);
   font-family: var(--font-ui);
@@ -63,7 +65,8 @@ a {
 .app-shell {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100%;
+  overflow: clip;
   min-width: 900px;
   min-height: 600px;
   color: var(--fg);

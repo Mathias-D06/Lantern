@@ -15,7 +15,7 @@ export interface ThemeInfo {
 
 export const THEMES: readonly ThemeInfo[] = [
   { id: "classic", name: "Classic", modes: ["dark", "light"] },
-  // Added one commit per style after the first is approved: neumorph, bauhaus, material, aurora (dark only).
+  { id: "glass", name: "Glassmorphism", modes: ["dark", "light"] },
 ];
 
 export interface Appearance {

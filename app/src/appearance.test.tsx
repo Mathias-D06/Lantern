@@ -38,24 +38,24 @@ describe("appearance store", () => {
     initAppearance();
     let events = 0;
     window.addEventListener(THEME_EVENT, () => events++);
-    setAppearance({ theme: "classic", mode: "light", reduceTransparency: true, reduceMotion: true });
-    expect(root.dataset.theme).toBe("classic");
+    setAppearance({ theme: "glass", mode: "light", reduceTransparency: true, reduceMotion: true });
+    expect(root.dataset.theme).toBe("glass");
     expect(root.dataset.mode).toBe("light");
     expect(root.dataset.transparency).toBe("reduce");
     expect(root.dataset.motion).toBe("reduce");
     expect(events).toBeGreaterThan(0);
-    expect(JSON.parse(localStorage.getItem("lantern.appearance")!).theme).toBe("classic");
+    expect(JSON.parse(localStorage.getItem("lantern.appearance")!).theme).toBe("glass");
   });
 
   it("restores the saved theme on the next start", () => {
-    localStorage.setItem("lantern.appearance", JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "classic", mode: "dark" }));
+    localStorage.setItem("lantern.appearance", JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "glass", mode: "dark" }));
     initAppearance();
-    expect(root.dataset.theme).toBe("classic");
+    expect(root.dataset.theme).toBe("glass");
     expect(root.dataset.mode).toBe("dark");
   });
 
   it("keeps test mode's appearance apart, and never saves a launch flag", () => {
-    localStorage.setItem("lantern.appearance", JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "classic" }));
+    localStorage.setItem("lantern.appearance", JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "glass" }));
     initAppearance();
     startSession({ test_mode: true, theme: "classic", mode: "light" });
     expect(root.dataset.theme).toBe("classic");
@@ -63,14 +63,14 @@ describe("appearance store", () => {
     expect(localStorage.getItem("lantern.test.appearance")).toBeNull(); // the flag wasn't saved
     setAppearance({ theme: "classic" });
     expect(JSON.parse(localStorage.getItem("lantern.test.appearance")!).theme).toBe("classic");
-    expect(JSON.parse(localStorage.getItem("lantern.appearance")!).theme).toBe("classic"); // the real one untouched
+    expect(JSON.parse(localStorage.getItem("lantern.appearance")!).theme).toBe("glass"); // the real one untouched
     startSession({ test_mode: false, theme: "../evil", mode: "sepia" });
     expect(root.dataset.theme).toBe("classic"); // unknown flag values are ignored
   });
 
   it("uses a theme's own mode when it has only one", () => {
     expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "unknown", mode: "light" })).toBe("dark");
-    expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "classic", mode: "light" })).toBe("light");
+    expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "glass", mode: "light" })).toBe("light");
   });
 });
 
@@ -78,15 +78,15 @@ describe("Appearance dialog", () => {
   it("switches the theme and mode live and toggles the comfort settings", () => {
     initAppearance();
     render(<AppearanceDialog open onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Classic" }));
-    expect(root.dataset.theme).toBe("classic");
+    fireEvent.click(screen.getByRole("radio", { name: "Glassmorphism" }));
+    expect(root.dataset.theme).toBe("glass");
     fireEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(root.dataset.mode).toBe("light");
     fireEvent.click(screen.getByRole("checkbox", { name: "Reduce transparency" }));
     expect(root.dataset.transparency).toBe("reduce");
     fireEvent.click(screen.getByRole("checkbox", { name: "Reduce motion" }));
     expect(root.dataset.motion).toBe("reduce");
-    expect(getAppearance()).toMatchObject({ theme: "classic", mode: "light", reduceTransparency: true, reduceMotion: true });
+    expect(getAppearance()).toMatchObject({ theme: "glass", mode: "light", reduceTransparency: true, reduceMotion: true });
   });
 
   it("closes on Escape and on Done", () => {

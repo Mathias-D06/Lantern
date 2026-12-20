@@ -99,8 +99,8 @@ function colour(tokens: Map<string, string>, name: string): RGBA {
 
 describe("WCAG AA contrast in every theme and mode", () => {
   it("reads each theme's own values (the check below isn't vacuous)", () => {
-    expect(tokensFor("classic", "dark").get("--fg")).toBe("#E2E8F0");
-    expect(tokensFor("classic", "light").get("--fg")).toBe("#1E293B");
+    expect(tokensFor("glass", "dark").get("--fg")).toBe("#F1F5F3");
+    expect(tokensFor("glass", "light").get("--fg")).toBe("#0F2226");
     const classic = tokensFor("classic", "dark");
     // Dividers are deliberately quiet: this pair is low, so the ratio maths sees real numbers.
     expect(ratio(colour(classic, "--border"), colour(classic, "--surface-solid"))).toBeLessThan(3);
