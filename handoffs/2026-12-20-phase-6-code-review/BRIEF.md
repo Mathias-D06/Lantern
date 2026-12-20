@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: b85d386
 may_read: ["AGENTS.md", "docs/plans/phase-6.md", "docs/decisions.md", "handoffs/2026-12-20-phase-6-code-review/base.diff", "app/", "tools/", "vault/GUIDE.md", "README.md"]

@@ -91,7 +91,8 @@ export function stats(vault: Vault): Stats {
   for (const n of vault.graph.nodes) byType[n.type] = (byType[n.type] ?? 0) + 1;
   const summarised = new Set(vault.graph.nodes.filter((n) => n.type === "source-summary").flatMap((n) => n.sources));
   const recent = [...vault.graph.nodes]
-    .sort((a, b) => (a.updated === b.updated ? a.id.localeCompare(b.id) : b.updated.localeCompare(a.updated)))
+    // A missing updated sorts last instead of throwing (code review C3).
+    .sort((a, b) => order(b.updated ?? "", a.updated ?? "") || order(a.id, b.id))
     .slice(0, 10);
   return {
     byType,
@@ -134,11 +135,18 @@ const order = (a: string | number, b: string | number) => (a < b ? -1 : a > b ? 
 
 /** The "Today" card: three of the longest-unvisited content pages, a different set each day (W6, plan review P3-P4). */
 export function todayPicks(graph: Graph, date: string): GraphNode[] {
-  const day = (n: GraphNode) => fnv1a(`${date}\n${n.id}`);
+  // Two different hashes: if one hash both chose which tied pages enter the pool and ordered the pool,
+  // the tied pages that got in would also tend to come first, beating older pages (code review C1).
+  const tie = new Map<string, number>();
+  const pick = new Map<string, number>();
+  for (const n of graph.nodes) {
+    tie.set(n.id, fnv1a(`tie\n${date}\n${n.id}`));
+    pick.set(n.id, fnv1a(`pick\n${date}\n${n.id}`));
+  }
   const updated = (n: GraphNode) => (typeof n.updated === "string" && /^\d{4}-\d{2}-\d{2}$/.test(n.updated) ? n.updated : "");
   const content = graph.nodes
     .filter((n) => n.type !== "source-summary")
-    .sort((a, b) => order(updated(a), updated(b)) || order(day(a), day(b)) || order(a.id, b.id));
+    .sort((a, b) => order(updated(a), updated(b)) || order(tie.get(a.id)!, tie.get(b.id)!) || order(a.id, b.id));
   const pool = content.slice(0, Math.max(Math.ceil(content.length / 2), Math.min(content.length, 6)));
-  return pool.sort((a, b) => order(day(a), day(b)) || order(a.id, b.id)).slice(0, 3);
+  return pool.sort((a, b) => order(pick.get(a.id)!, pick.get(b.id)!) || order(a.id, b.id)).slice(0, 3);
 }

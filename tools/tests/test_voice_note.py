@@ -8,6 +8,7 @@ import io
 import shutil
 import sys
 import tempfile
+import unicodedata
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -21,7 +22,8 @@ FAKE_VAULT = Path(__file__).resolve().parents[2] / "app" / "fixtures" / "vault"
 def write_note(vault, text, now):
     """The contract: clean, then create raw/notes/YYYY-MM-DD-HHMMSS-voice.md (or -voice-2 … -voice-99), never overwrite."""
     text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
-    if not text or len(text) > 4000 or any(ord(c) < 32 and c not in "\n\t" for c in text):
+    # Every Unicode control character (C0, DEL, C1) except \n and \t, as Wisp's clean_text checks (code review C2).
+    if not text or len(text) > 4000 or any(unicodedata.category(c) == "Cc" and c not in "\n\t" for c in text):
         raise ValueError("refused before the card")
     folder = vault / "raw" / "notes"
     folder.mkdir(parents=True, exist_ok=True)
@@ -70,10 +72,12 @@ class VoiceNoteContractTest(unittest.TestCase):
 
     def test_refusals_before_the_card(self):
         now = datetime(2026, 12, 20, 9, 30, 15)
-        for bad in ["", "   \n ", "a\x00b", "x" * 4001, "bell\x07"]:
+        for bad in ["", "   \n ", "a\x00b", "x" * 4001, "bell\x07", "del\x7fchar", "c1\x85in the middle"]:
             with self.assertRaises(ValueError, msg=repr(bad)):
                 write_note(self.vault, bad, now)
         self.assertEqual(list((self.vault / "raw" / "notes").glob("*-voice*.md")), [])  # nothing written
+        path = write_note(self.vault, "tab\tkept", now)  # \t is allowed
+        self.assertIn("tab\tkept", (self.vault / path).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

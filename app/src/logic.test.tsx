@@ -140,6 +140,19 @@ describe("today picks (docs/plans/phase-6.md, W6)", () => {
     expect(() => todayPicks(graphOf([missing, node("ok", "2026-01-01")]), "2027-01-01")).not.toThrow();
   });
 
+  // Added after Neon's code review (C5): fixed picks, so a change to the rule shows up as a failing test.
+  it("pins the fake vault's picks for one date, and ranks a missing updated as oldest", () => {
+    expect(ids(todayPicks(vault.graph, "2026-12-20"))).toEqual(["jane-doe", "choose-wick-type", "seed-swap"]);
+    const nodes = [...["a", "b", "c", "d", "e", "f", "g", "h"].map((id) => node(id, "2026-06-01")),
+                   ...["w", "x", "y", "z"].map((id) => node(id, "2026-12-01"))];
+    const missing = { ...node("undated", ""), updated: undefined } as unknown as GraphNode;
+    let seen = 0;
+    for (let d = 1; d <= 28; d++) {
+      if (ids(todayPicks(graphOf([...nodes, missing]), `2027-05-${String(d).padStart(2, "0")}`)).includes("undated")) seen++;
+    }
+    expect(seen).toBeGreaterThan(0); // in the pool every day as the oldest, so it comes up
+  });
+
   it("uses the local date, not UTC", () => {
     expect(localDate(new Date(2026, 11, 31, 23, 59))).toBe("2026-12-31");
     expect(localDate(new Date(2027, 0, 1, 0, 1))).toBe("2027-01-01");

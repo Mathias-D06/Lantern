@@ -181,7 +181,7 @@ describe("App and Dashboard", () => {
     expect(await screen.findByText("Couldn't read the vault")).toBeTruthy();
     expect(screen.getByText("broken graph.json")).toBeTruthy();
 
-    const alertBox = screen.getByRole("alert");
+    const alertBox = screen.getByRole("region", { name: "Vault error" });
     fireEvent.click(within(alertBox).getByRole("button", { name: "Reload" }));
     expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
   });
@@ -193,10 +193,26 @@ describe("App and Dashboard", () => {
     vaultMocks.readVault.mockResolvedValueOnce(loadFixtureVault("vault"));
     vaultMocks.chooseVault.mockResolvedValue({ path: "fixtures/vault", test_mode: false });
     render(<App />);
-    const alertBox = await screen.findByRole("alert");
+    const alertBox = await screen.findByRole("region", { name: "Vault error" });
     fireEvent.click(within(alertBox).getByRole("button", { name: "Choose vault" }));
     expect(vaultMocks.chooseVault).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
+  });
+
+  it("focuses the error heading, and says when there's nothing to resurface (code review C4, C5)", async () => {
+    vaultMocks.vaultPath.mockResolvedValue({ path: "C:/wrong", test_mode: false });
+    vaultMocks.readVault.mockRejectedValueOnce(new Error("broken"));
+    const empty = loadFixtureVault("vault");
+    vaultMocks.readVault.mockResolvedValueOnce({
+      ...empty,
+      graph: { ...empty.graph, nodes: empty.graph.nodes.filter((n) => n.type === "source-summary") },
+    });
+    render(<App />);
+    const heading = await screen.findByRole("heading", { name: "Couldn't read the vault" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    fireEvent.click(within(screen.getByRole("region", { name: "Vault error" })).getByRole("button", { name: "Reload" }));
+    const today = await screen.findByRole("region", { name: "Today" });
+    expect(within(today).getByText("Nothing to resurface yet.")).toBeTruthy();
   });
 
   it("puts the Today card first, and each pick opens its page (W2)", async () => {

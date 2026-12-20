@@ -53,7 +53,7 @@ export function Dashboard({ vault, onSelectPage }: DashboardProps) {
                   {node.title}
                 </button>
                 <span className="recent-meta">
-                  {node.type} · {node.updated}
+                  {node.updated ? `${node.type} · ${node.updated}` : node.type}
                 </span>
               </li>
             ))}
@@ -132,7 +132,7 @@ export function Dashboard({ vault, onSelectPage }: DashboardProps) {
                 {node.title}
               </button>
               <span className="recent-meta">
-                {node.type} · {node.updated}
+                {node.updated ? `${node.type} · ${node.updated}` : node.type}
               </span>
             </li>
           ))}

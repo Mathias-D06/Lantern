@@ -114,3 +114,6 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-20 step | Phase 6 steps 6-7: Today card, Choose vault on the error card, voice-note rule, README lines, contract test; Vitest 28, cargo test 8, Python 146, tsc clean, none skipped; release rebuilt; Cua scenarios 9 and 10 pass
 ## 2026-12-20 step | Phase 6 step 8 NEON CODE REVIEW started: docs/plans/phase-6 status reviewing
 ## 2026-12-20 handoff | handoffs/2026-12-20-phase-6-code-review to neon (isolated, --diff-base fdf4206)
+## 2026-12-20 handoff | handoffs/2026-12-20-phase-6-code-review reviewed: C1-C5 accepted (C2, C3, C5 in part), fixed with tests (docs/decisions.md)
+## 2026-12-20 step | Phase 6 step 8 done: Vitest 30, cargo test 8, Python 146, tsc clean, none skipped; Wisp branch lantern-voice-note (8f57380, D-062) checked against the contract, 20 of 20 with LANTERN_REPO
+- Report given to the user for Gate 2; status stays `reviewing` until they approve.

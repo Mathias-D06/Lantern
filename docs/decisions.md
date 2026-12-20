@@ -406,3 +406,19 @@ Isolated hand-off `handoffs/2026-12-19-phase-6-plan-review/` (no denied actions;
 | P4 | Ties by slug starve half the pages after a bulk ingest; small wikis repeat the same three | ACCEPT, **refines W6** | Ties break by the day's hash; the pool is `max(ceil(n/2), min(n, 6))`. |
 | P5 | `--uningested` hides lint errors; awkward note text untested | ACCEPT | The end-to-end check runs `lint_wiki.py` (exit 0) and `--uningested`, with `---`, `[[ghost]]`, `<script>`, CRLF and same-second notes. |
 | P6 | Two-repo split: a Lantern path in Wisp's tests breaks its CI; README scope; merging the Wisp branch | ACCEPT | Wisp's tests use a fake vault; the cross-repo lint is manual or gated on `LANTERN_REPO`; README gets two lines; the Wisp branch stays local and unmerged, merging is the user's call. |
+
+## 2026-12-20 — Neon's review of the Phase 6 code
+
+Isolated hand-off `handoffs/2026-12-20-phase-6-code-review/`, reviewing `base.diff` from `fdf4206` (Phase 5's completion, the parent of the plan commit). No denied actions; `handoff verify` clean.
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| C1 | One hash both breaks `updated` ties for the pool and orders the pool, so tied recent pages that got in also come first | ACCEPT | Two hashes (`tie` and `pick` prefixes over `date + slug`). The fake vault's picks for 2026-12-20 are pinned in a test. |
+| C2 | The contract test's control-character check misses DEL and C1 characters | ACCEPT the check, REJECT reordering | Any Unicode control character except `\n` and `\t` is refused, as Wisp's `clean_text` already does (checked on its branch). Trimming first stays: both sides do it, and only whitespace-like characters at the edges are lost. |
+| C3 | A missing `updated` throws in `stats`; a blank one leaves a dangling separator; impossible dates | ACCEPT the first two, REJECT the third | `stats` sorts without `localeCompare`; the separator is dropped when blank. `graph.json` dates come from lint-checked frontmatter, so checking calendar validity adds nothing. |
+| C4 | Buttons inside `role="alert"`; focus lost after a failed retry; no explicit `aria-label`s | ACCEPT | Only the error text is the alert; the card is a region "Vault error" whose heading takes focus when shown; both buttons are labelled. A no-op CSS rule removed. |
+| C5 | Missing tests | ACCEPT in part | Added: pinned picks, a missing `updated` ranking oldest, the empty Today message, the focused error heading, DEL/C1 refusals and `\t` kept. Not added: a midnight-refresh test (the picks are recomputed with the vault, covered by `localDate`'s tests) and `-voice-99` exhaustion (Wisp's suite owns the writer). |
+
+## 2026-12-20 — The Wisp side (W4)
+
+Built in its own session in `C:\Users\mathi\Documents\Wisp` as commit `8f57380` on the local branch `lantern-voice-note` (Wisp decision D-062). Claude checked it against the contract: one-argument schema, text cleaned before the card, the whole text on the card, the vault re-checked at write time, links and junctions refused, `-voice-2` … `-voice-99`, only the relative path returned. Its 19 tests and Ruff pass; with `LANTERN_REPO` set, the cross-repo check passes too (20 of 20). Not pushed or merged; merging is the user's call. One unrelated Wisp test (calendar, expects "October 2026") fails on `main` as well.

@@ -17,6 +17,7 @@ export default function App() {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const loadIdRef = useRef(0);
   const choosingRef = useRef(false);
+  const errorHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const loadVault = useCallback(async (showLoading: boolean) => {
     const id = ++loadIdRef.current;
@@ -58,6 +59,10 @@ export default function App() {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [loadVault]);
+
+  useEffect(() => {
+    if (status === "error") errorHeadingRef.current?.focus();
+  }, [status]);
 
   async function handleChooseVault() {
     const id = ++loadIdRef.current;
@@ -178,19 +183,24 @@ export default function App() {
           )}
 
           {status === "error" && (
-            <div className="state-box" role="alert">
-              <h2>Couldn&apos;t read the vault</h2>
-              <p className="error-text">{error}</p>
+            <section className="state-box" aria-label="Vault error">
+              {/* Focused when shown, so keyboard focus isn't lost after a failed retry (code review C4). */}
+              <h2 ref={errorHeadingRef} tabIndex={-1}>
+                Couldn&apos;t read the vault
+              </h2>
+              <p className="error-text" role="alert">
+                {error}
+              </p>
               <div className="state-actions">
-                <button type="button" className="btn" onClick={() => void loadVault(true)}>
+                <button type="button" className="btn" aria-label="Reload" onClick={() => void loadVault(true)}>
                   Reload
                 </button>
                 {/* Reload can't fix a wrong folder, so the way out is here too (docs/plans/phase-6.md, W5). */}
-                <button type="button" className="btn" onClick={() => void handleChooseVault()}>
+                <button type="button" className="btn" aria-label="Choose vault" onClick={() => void handleChooseVault()}>
                   Choose vault
                 </button>
               </div>
-            </div>
+            </section>
           )}
 
           {status === "ready" && vault && view === "dashboard" && (

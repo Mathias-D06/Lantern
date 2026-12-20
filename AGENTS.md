@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `docs/`
-- next: Phase 6 step 8, NEON CODE REVIEW (`docs/GUIDE.md`): isolated `phase-6-code-review` with `--diff-base fdf4206`; the Wisp session is building its side
-- waiting: `handoffs/2026-12-20-phase-6-code-review/` (Neon reviews the Phase 6 code)
+- next: Phase 6 step 9, GATE 2 (`docs/GUIDE.md`): on the user's approval, log the `done` gate, set `status: done`, commit `Complete Phase 6: Extras`
+- waiting: the user, at Gate 2 for Phase 6 (step 9 report given)
 - updated: 2026-12-20
 
 ## Map
