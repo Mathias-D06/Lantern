@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 ---
 # Phase 7 — UI redesign: theme system and five switchable styles
 

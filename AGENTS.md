@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 7 Gate 2 (Neon code review done, C1-C7 in decisions). Then Phase 8, graph visual styles
-- waiting: user foreground checks (title bar sync, edge resize) and Gate 2 approval
+- next: Phase 8, graph visual styles (switchable graph styles, research first): record and grill
+- waiting: nothing
 - updated: 2026-12-21
 
 ## Map

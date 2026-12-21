@@ -1,11 +1,6 @@
 <!-- waymark:generated -->
 # Index
 
-Next: [Phase 7 — UI redesign: theme system and five switchable styles](plans/phase-7.md) (first record in file order that isn't closed)
-
-## reviewing
-- [Phase 7 — UI redesign: theme system and five switchable styles](plans/phase-7.md)
-
 ## done
 - [Lantern — Phase 1 plan: the vault and its rules](plans/phase-1.md)
 - [Phase 2 — Claude export importer](plans/phase-2.md)
@@ -14,3 +9,4 @@ Next: [Phase 7 — UI redesign: theme system and five switchable styles](plans/p
 - [Phase 4 — Graph builder](plans/phase-4.md)
 - [Phase 5 — Lantern app](plans/phase-5.md)
 - [Phase 6 — Extras](plans/phase-6.md)
+- [Phase 7 — UI redesign: theme system and five switchable styles](plans/phase-7.md)
