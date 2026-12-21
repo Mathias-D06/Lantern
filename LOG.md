@@ -135,3 +135,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-21 gate | docs/plans/phase-7 done approved by user
 - "Approve Gate 2", after the step 9 report and the user's foreground checks (title bar sync, edge resize): Vitest 63, tsc clean, Python 146, cargo test 8, CDP 18/18 on the rebuilt release; Neon code review C1-C7 in docs/decisions.md.
 ## 2026-12-21 handoff | handoffs/2026-12-21-phase-8-plan-review/ (Neon, review only) reviewed by Claude: P1-P5 accepted (renderer-adapter interface, research probe and domains, frame-time bench, planted clusters and a self-contained bench file, idle sleep and light mode); plan updated
+## 2026-12-21 gate | docs/plans/phase-8 approved approved by user
+- "Approve Gate 1", after Neon's plan review (P1-P5 accepted) and the F1-F9 grill.
