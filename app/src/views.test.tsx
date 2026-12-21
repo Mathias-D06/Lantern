@@ -463,8 +463,10 @@ describe("Phase 7 views", () => {
     expect(screen.getByRole("list", { name: "Cluster colours" })).toBeTruthy();
     const node = fg.graphDataCalls[0].nodes.find((n) => n.id === "wicks")!;
     const idle = fg.nodeColorFn!(node);
+    const idleSize = fg.nodeValFn!(node);
     fireEvent.click(within(screen.getByRole("region", { name: "Pages" })).getByRole("button", { name: "Wicks" }));
     await waitFor(() => expect(fg.nodeColorFn!(node)).not.toBe(idle));
+    expect(fg.nodeValFn!(node)).toBe(idleSize * 4); // drawn larger too
   });
 });
 
