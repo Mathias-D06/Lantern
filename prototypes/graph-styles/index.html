@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="classic" data-mode="dark" data-transparency="full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lantern graph styles (prototypes)</title>
+  </head>
+  <body>
+    <header class="bar" aria-label="Prototype controls">
+      <label>Style <select id="style" aria-label="Graph style"></select></label>
+      <label>Size <select id="size" aria-label="Fixture size"></select></label>
+      <label>Quality
+        <select id="quality" aria-label="Quality preset">
+          <option value="low">Low</option><option value="medium">Medium</option>
+          <option value="high" selected>High</option><option value="ultra">Ultra</option>
+        </select>
+      </label>
+      <label>Mode
+        <select id="mode" aria-label="Light or dark"><option value="dark">Dark</option><option value="light">Light</option></select>
+      </label>
+      <label><input type="checkbox" id="motion" aria-label="Reduce motion" /> Reduce motion</label>
+      <label><input type="checkbox" id="bygroup" aria-label="Colour by group" /> By group</label>
+      <label><input type="checkbox" id="hud" aria-label="Show fps and draw calls" checked /> Stats</label>
+      <form id="search-form" role="search">
+        <input id="search" list="titles" placeholder="Search a note…" aria-label="Search a note" autocomplete="off" />
+        <datalist id="titles"></datalist>
+      </form>
+      <span class="spacer"></span>
+      <button type="button" id="record" aria-label="Record 8 seconds">Record 8 s</button>
+      <button type="button" id="bench" aria-label="Open the benchmark">Bench…</button>
+    </header>
+    <main id="stage" aria-label="Graph"></main>
+    <div id="labels" aria-hidden="true"></div>
+    <pre id="hudbox" aria-label="Frame statistics"></pre>
+    <aside id="info" aria-live="polite" aria-label="Selected note"></aside>
+    <p id="status" role="status"></p>
+    <dialog id="benchdlg" aria-label="Benchmark">
+      <h2>Benchmark</h2>
+      <p>Runs every ticked style × size × quality: load (timed), 2 s warm-up, then 10 s of a scripted orbit with
+        hover changes, scored on frame time. Keep this window in front and don't touch it while it runs.</p>
+      <fieldset id="bench-pick"><legend>Quality presets</legend></fieldset>
+      <p id="bench-est"></p>
+      <div class="row">
+        <button type="button" id="bench-start" aria-label="Start the benchmark">Start</button>
+        <button type="button" id="bench-save" aria-label="Download results" disabled>Download results</button>
+        <button type="button" id="bench-close" aria-label="Close">Close</button>
+      </div>
+      <table id="bench-table"></table>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

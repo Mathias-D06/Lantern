@@ -486,3 +486,10 @@ Isolated hand-off `handoffs/2026-12-21-phase-8-research-styles/` (visual styles 
 | R2 | Network probe: `curl.exe` can fetch but can't write files in the sandbox; Neon saved stdout with its write tool; `read_url_content` isn't in its toolset; Codrops is behind a Cloudflare challenge | ACCEPT | Recorded for later research briefs: allow `write_file` saving, expect Cloudflare on Codrops. |
 | R3 | `handoff land --remove` copied only RESULT.md: the git-ignored `cache/` wasn't seen as changed, and the snapshot was deleted with it | NOTE | Waymark gap: a git-ignored `may_write` path never lands. No harm here (Claude re-opened every source, F4), but a future brief that needs its cache back must not ignore it, or land without `--remove` and copy it first. |
 | R4 | Neon's top 6: constellation, neural, lantern festival, galaxy, black hole, topographic archipelago | ACCEPT, as the proposed shortlist | Same six from Claude's side; three work in light mode, three are dark-only. Goes to the user at Stop 1. |
+
+## 2026-12-21 — Phase 8 Stop 1
+
+| # | Decision |
+|---|---|
+| F10 | Shortlist approved by the user, all six: neural, galaxy, black hole, lantern festival, constellation, topographic archipelago (`docs/research/graph-visuals.md`). |
+| F11 | Prototype installs approved, into `prototypes/graph-styles/node_modules/` only: `three` 0.188.0, `3d-force-graph` 1.81.5, `d3-force-3d` 3.0.9, `@cosmos.gl/graph` 3.6.2, `vite` 8.4.5, `typescript` 7.1.2, `playwright-core` 1.66.1. |

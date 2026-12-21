@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "graph-styles",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "prototypes/graph-styles", "run", "dev", "--", "--port", "5179", "--strictPort"],
+      "port": 5179
+    }
+  ]
+}

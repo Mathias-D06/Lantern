@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 8 Stop 1: the user approves the shortlist and prototype installs (docs/research/graph-visuals.md); then step 3 prototypes
-- waiting: user shortlist and install approval (Stop 1)
+- next: Phase 8 step 3: prototypes of the six styles in `prototypes/graph-styles/` (F10), then the bench and gallery
+- waiting: nothing
 - updated: 2026-12-21
 
 ## Map
@@ -27,6 +27,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 | `vault/outputs/` | - | Saved query answers: personal content, kept out of every hand-off | no |
 | `vault/graph/` | - | The graph built from the wiki (Phase 4): personal content, kept out of every hand-off | no |
 | `app/` | - | The viewer (Phase 5). Leave it as it is until then | yes |
+| `prototypes/` | - | Phase 8 graph-style prototypes on the fixture graphs only; no personal content. Deleted in Phase 9 (F9) | yes |
 
 ## Rules
 - Never push.

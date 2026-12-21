@@ -1,0 +1,38 @@
+/* The prototype page's own chrome, on the app's tokens. */
+html, body { margin: 0; height: 100%; background: var(--graph-bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
+body { display: grid; grid-template-rows: auto 1fr; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 8px 12px;
+  background: var(--surface-solid); border-bottom: 1px solid var(--border); position: relative; z-index: 3; }
+.bar label { display: flex; gap: 6px; align-items: center; }
+.bar .spacer { flex: 1; }
+select, input, button { font: inherit; color: var(--fg); background: var(--surface-2); border: 1px solid var(--border-control);
+  border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#search { width: 220px; }
+#stage { position: relative; overflow: hidden; min-height: 0; }
+#stage canvas { display: block; }
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+.label { position: absolute; transform: translate(10px, -50%); padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  background: var(--tooltip-bg); color: var(--tooltip-fg); font-size: 12px; }
+.label.main { font-weight: 600; outline: 1px solid var(--border-control); }
+.label.cluster { background: transparent; color: var(--muted); font: italic 13px Georgia, serif; letter-spacing: 0.06em;
+  transform: translate(-50%, -50%); }
+#hudbox { position: fixed; right: 12px; bottom: 12px; margin: 0; padding: 6px 10px; z-index: 3; font: 12px ui-monospace, monospace;
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: 6px; }
+#hudbox:empty { display: none; }
+#info { position: fixed; left: 12px; bottom: 12px; max-width: 360px; z-index: 3; }
+#info:not(:empty) { padding: 8px 12px; background: var(--surface-solid); border: 1px solid var(--border); border-radius: 6px; }
+#info h3 { margin: 0 0 4px; font-size: 15px; }
+#info p { margin: 0; color: var(--muted); }
+#status { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); margin: 0; z-index: 3; color: var(--muted); }
+dialog { color: var(--fg); background: var(--surface-solid); border: 1px solid var(--border-control); border-radius: 8px;
+  max-width: 980px; width: 90vw; max-height: 85vh; }
+dialog::backdrop { background: var(--scrim); }
+dialog .row { display: flex; gap: 8px; margin: 8px 0; }
+dialog fieldset { border: 1px solid var(--border); border-radius: 6px; display: flex; gap: 14px; }
+#bench-table { border-collapse: collapse; font: 12px ui-monospace, monospace; width: 100%; }
+#bench-table td, #bench-table th { border-bottom: 1px solid var(--border); padding: 3px 6px; text-align: right; }
+#bench-table td:first-child, #bench-table th:first-child { text-align: left; }
+.pass { color: var(--fg); }
+.fail { color: var(--danger); font-weight: 600; }
