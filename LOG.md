@@ -138,3 +138,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-21 gate | docs/plans/phase-8 approved approved by user
 - "Approve Gate 1", after Neon's plan review (P1-P5 accepted) and the F1-F9 grill.
 ## 2026-12-21 step | Phase 8 step 1: fixture graphs app/fixtures/graphs/graph-{small,medium}.json (150/1,500 nodes, committed) and graph-large.json (10,000, git-ignored), from tools/tests/make_graph_fixtures.py (planted communities, clusters_of on small/medium, created dates over 3 years); test_graph_fixtures.py; Python 149
+## 2026-12-21 step | Phase 8 step 2: research report docs/research/graph-visuals.md (13 visual styles, 14 interaction styles, rendering approaches, black-hole technique and cost, 17 prior-art projects; every source opened, licences noted); Neon's half re-checked source by source (R1-R4 in decisions); shortlist of 6 for Stop 1

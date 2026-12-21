@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 8 building: step 1 fixtures, then step 2 research (Neon + Claude), then Stop 1 (shortlist)
-- waiting: `handoffs/2026-12-21-phase-8-research-styles/`
+- next: Phase 8 Stop 1: the user approves the shortlist and prototype installs (docs/research/graph-visuals.md); then step 3 prototypes
+- waiting: user shortlist and install approval (Stop 1)
 - updated: 2026-12-21
 
 ## Map
