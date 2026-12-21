@@ -44,7 +44,7 @@ export abstract class ThreeStyle implements StyleAdapter {
   protected focusDistance = 60;
 
   private fly: { from: THREE.Vector3; to: THREE.Vector3; fromT: THREE.Vector3; toT: THREE.Vector3; t0: number; ms: number } | null = null;
-  private home = { position: new THREE.Vector3(0, 0, 300), target: new THREE.Vector3() };
+  protected home = { position: new THREE.Vector3(0, 0, 300), target: new THREE.Vector3() };
   private damping = false;
   private size = { w: 1, h: 1, dpr: 1 };
   private v = new THREE.Vector3();
@@ -59,6 +59,9 @@ export abstract class ThreeStyle implements StyleAdapter {
     container.appendChild(this.renderer.domElement);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.zoomToCursor = true;
+    this.controls.addEventListener("start", () => {
+      this.fly = null;
+    });
     this.scene.add(this.root);
     this.root.add(this.nodeSpace);
     this.composer = new EffectComposer(this.renderer);
@@ -70,6 +73,8 @@ export abstract class ThreeStyle implements StyleAdapter {
 
   async setData(ctx: StyleContext) {
     this.clear(this.root);
+    this.nodeSpace.rotation.set(0, 0, 0);
+    this.nodeSpace.position.set(0, 0, 0);
     this.root.add(this.nodeSpace);
     this.ctx = ctx;
     this.state = ctx.state;
@@ -173,6 +178,10 @@ export abstract class ThreeStyle implements StyleAdapter {
     this.composer.setSize(w, h);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    this.root.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      if (m?.uniforms?.uPixel) m.uniforms.uPixel.value = ratio;
+    });
   }
 
   /** Nearest node within 14 px of the point, by its undistorted position. */
@@ -180,11 +189,17 @@ export abstract class ThreeStyle implements StyleAdapter {
     let best: number | null = null;
     let bestD = 14 * 14;
     const n = this.pos.length / 3;
+    const halfW = this.size.w * 0.5;
+    const halfH = this.size.h * 0.5;
+    const v = this.v;
     this.nodeSpace.updateWorldMatrix(true, false);
+    const mw = this.nodeSpace.matrixWorld;
     for (let i = 0; i < n; i++) {
-      const p = this.project(i);
-      if (!p) continue;
-      const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      v.set(this.pos[3 * i], this.pos[3 * i + 1], this.pos[3 * i + 2]).applyMatrix4(mw).project(this.camera);
+      if (v.z > 1 || v.z < -1) continue;
+      const dx = (v.x + 1) * halfW - x;
+      const dy = (1 - v.y) * halfH - y;
+      const d = dx * dx + dy * dy;
       if (d < bestD) {
         bestD = d;
         best = i;
@@ -267,6 +282,9 @@ export abstract class ThreeStyle implements StyleAdapter {
       for (const mat of mats) {
         for (const v of Object.values((mat as THREE.ShaderMaterial).uniforms ?? {})) {
           (v.value as THREE.Texture | undefined)?.isTexture && (v.value as THREE.Texture).dispose();
+        }
+        for (const v of Object.values(mat as unknown as Record<string, unknown>)) {
+          if (v && typeof v === "object" && (v as THREE.Texture).isTexture) (v as THREE.Texture).dispose();
         }
         mat.dispose();
       }

@@ -9,15 +9,18 @@ import { colour, nodeColours } from "../common/tokens";
 const VERT = /* glsl */ `
   varying float vH;
   varying vec3 vNormal;
+  varying vec2 vUv;
   void main() {
     vH = position.y;
     vNormal = normalize(normalMatrix * normal);
+    vUv = uv;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 const FRAG = /* glsl */ `
   uniform float uPeak;
   uniform float uSea;
+  uniform vec3 uBg;
   uniform vec3 uDeep;
   uniform vec3 uShallow;
   uniform vec3 uLow;
@@ -26,6 +29,7 @@ const FRAG = /* glsl */ `
   uniform float uBands;
   varying float vH;
   varying vec3 vNormal;
+  varying vec2 vUv;
   void main() {
     float h = vH / uPeak;
     vec3 land = mix(uLow, uHigh, smoothstep(uSea, 1.0, h));
@@ -40,7 +44,11 @@ const FRAG = /* glsl */ `
     float major = 1.0 - smoothstep(0.0, fwidth(y) * 1.6, min(fract(y), 1.0 - fract(y)));
     float coast = 1.0 - smoothstep(0.0, fwidth(h) * 1.5, abs(h - uSea));
     float lineA = max(max(minor * 0.35, major * 0.7), coast * 0.9) * step(uSea - 0.02, h);
-    gl_FragColor = vec4(mix(c, uInk, lineA), 1.0);
+    vec3 col = mix(c, uInk, lineA);
+    // Feather the outer sea border into the background so the map never cuts off as a hard slab.
+    float edge = max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0;
+    float fade = smoothstep(0.78, 1.0, edge);
+    gl_FragColor = vec4(mix(col, uBg, fade), 1.0);
   }
 `;
 
@@ -54,6 +62,7 @@ export class TopographicStyle extends ThreeStyle {
   private hot!: THREE.LineSegments;
   private extent = 100;
   private peak = 30;
+  private gridRes = 0;
   private flat: Float32Array = new Float32Array(0);
   private level = new Float32Array(0);
 
@@ -61,11 +70,15 @@ export class TopographicStyle extends ThreeStyle {
     const n = this.ctx.data.graph.nodes.length;
     this.flat = await this.ctx.layout(2);
     this.level = new Float32Array(n);
+    this.gridRes = 0;
     this.makeTerrain();
   }
 
   /** Terrain resolution follows the quality preset, so this rebuilds on a quality change. */
   private makeTerrain() {
+    const G = { low: 128, medium: 192, high: 256, ultra: 320 }[this.quality];
+    if (this.terrain && G === this.gridRes) return;
+    this.gridRes = G;
     const { data } = this.ctx;
     const nodes = data.graph.nodes;
     const n = nodes.length;
@@ -81,7 +94,6 @@ export class TopographicStyle extends ThreeStyle {
     const size = box.getSize(new THREE.Vector3());
     this.extent = Math.max(size.x, size.y) * 0.62 + 20;
     this.peak = this.extent * 0.16;
-    const G = { low: 128, medium: 192, high: 256, ultra: 320 }[this.quality];
     const S = this.extent * 2;
     // Splat weights onto the grid, then a separable Gaussian blur.
     const grid = new Float32Array(G * G);
@@ -99,7 +111,7 @@ export class TopographicStyle extends ThreeStyle {
       for (let j = -R; j <= R; j++) { const xx = x + j; if (xx >= 0 && xx < G) s += grid[y * G + xx] * k[j + R]; }
       tmp[y * G + x] = s;
     }
-    let max = 0;
+    let max = 1e-6;
     for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
       let s = 0;
       for (let j = -R; j <= R; j++) { const yy = y + j; if (yy >= 0 && yy < G) s += tmp[yy * G + x] * k[j + R]; }
@@ -121,6 +133,7 @@ export class TopographicStyle extends ThreeStyle {
       fragmentShader: FRAG,
       uniforms: {
         uPeak: { value: this.peak }, uSea: { value: 0.14 }, uBands: { value: 18 },
+        uBg: { value: new THREE.Color() },
         uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
         uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uInk: { value: new THREE.Color() },
       },
@@ -155,7 +168,7 @@ export class TopographicStyle extends ThreeStyle {
   }
 
   protected cameraHome() {
-    return { position: new THREE.Vector3(0, this.extent * 1.05, this.extent * 1.15), target: new THREE.Vector3(0, 0, 0) };
+    return { position: new THREE.Vector3(0, this.extent * 1.15, this.extent * 1.28), target: new THREE.Vector3(0, 0, 0) };
   }
 
   protected paint() {
@@ -167,6 +180,7 @@ export class TopographicStyle extends ThreeStyle {
     const u = (this.terrain.material as THREE.ShaderMaterial).uniforms;
     const bg = colour(t.bg);
     const accent = colour(t.accent);
+    u.uBg.value.copy(bg);
     if (dark) {
       // Bathymetric relief: dark water, slate land, muted ridges.
       u.uDeep.value.copy(bg).multiplyScalar(0.7);

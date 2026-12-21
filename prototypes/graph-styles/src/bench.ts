@@ -82,33 +82,46 @@ export function setupBench(api: Api) {
   $<HTMLButtonElement>("bench").onclick = () => dlg.showModal();
   $<HTMLButtonElement>("bench-close").onclick = () => dlg.close();
   $<HTMLButtonElement>("bench-save").onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(results, null, 2)], { type: "application/json" }));
     const a = Object.assign(document.createElement("a"), {
-      href: URL.createObjectURL(new Blob([JSON.stringify(results, null, 2)], { type: "application/json" })),
+      href: url,
       download: `bench-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`,
     });
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $<HTMLButtonElement>("bench-start").onclick = async () => {
     const start = $<HTMLButtonElement>("bench-start");
+    const qs = chosen();
+    if (!qs.length) return;
     start.disabled = true;
     table.replaceChildren();
     const head = table.insertRow();
     for (const h of ["style", "size", "quality", "load ms", "P50 ms", "P99 ms", "fps", "CPU P50", "draws", "verdict"]) {
       head.append(Object.assign(document.createElement("th"), { textContent: h }));
     }
-    const runs = await runAll(api, chosen(), (r) => {
-      const row = table.insertRow();
-      const target = r.size === "large" ? 33.3 : 16.7;
-      const ok = r.p50 <= target && (r.size === "large" || r.p99 <= 22);
-      for (const v of [r.style, r.size, r.quality, r.loadMs.toFixed(0), r.p50.toFixed(1), r.p99.toFixed(1),
-        r.fpsMedian.toFixed(0), r.cpuP50.toFixed(2), String(r.drawCalls), ok ? "pass (desktop)" : "over desktop target"]) {
-        row.insertCell().textContent = v;
-      }
-      row.cells[9].className = ok ? "pass" : "fail";
-    });
-    results = runs;
-    $<HTMLButtonElement>("bench-save").disabled = false;
-    start.disabled = false;
+    // Close the modal while scoring so the backdrop scrim and table never composite over the WebGL canvas.
+    dlg.close();
+    try {
+      const runs = await runAll(api, qs, (r) => {
+        const row = table.insertRow();
+        const desktopTarget = r.size === "large" ? 33.3 : 16.7;
+        const desktopOk = r.p50 <= desktopTarget && (r.size === "large" || r.p99 <= 22);
+        const laptopOk = r.size !== "large" && r.p50 <= 33.3;
+        const verdict = desktopOk ? "pass (desktop)" : laptopOk ? "pass (laptop)" : "over target";
+        for (const v of [r.style, r.size, r.quality, r.loadMs.toFixed(0), r.p50.toFixed(1), r.p99.toFixed(1),
+          r.fpsMedian.toFixed(0), r.cpuP50.toFixed(2), String(r.drawCalls), verdict]) {
+          row.insertCell().textContent = v;
+        }
+        row.cells[9].className = desktopOk || laptopOk ? "pass" : "fail";
+      });
+      results = runs;
+      $<HTMLButtonElement>("bench-save").disabled = false;
+    } finally {
+      start.disabled = false;
+      api.setStatus("");
+      if (!dlg.open) dlg.showModal();
+    }
   };
 }
 
@@ -128,12 +141,18 @@ export async function runAll(api: Api, qualities: Quality[], onRun: (r: Run) => 
     scoredMs: SCORE,
   };
   const runs: Run[] = [];
+  const sizes = only?.sizes ?? api.sizes;
+  const styles = only?.styles ?? api.styles;
+  const total = sizes.length * styles.length * qualities.length;
+  let index = 0;
   api.stayAwake(true);
   try {
-    for (const size of only?.sizes ?? api.sizes) {
+    for (const size of sizes) {
       await api.setSize(size as never);
-      for (const style of only?.styles ?? api.styles) {
+      for (const style of styles) {
         for (const quality of qualities) {
+          index++;
+          api.setStatus(`Bench ${index}/${total}: ${style} · ${size} · ${quality}…`);
           const t0 = performance.now();
           if (api.current().style !== style) await api.setStyle(style);
           api.setQuality(quality);
@@ -168,10 +187,10 @@ export async function runAll(api: Api, qualities: Quality[], onRun: (r: Run) => 
           api.hover(null);
           const s = a.getStats();
           const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
-          const layoutKey = Object.keys(api.layoutTimes).find((k) => k.startsWith(`${size}-`));
+          const layoutKey = api.lastLayoutKey();
           const r: Run = {
             style, size, quality, loadMs,
-            layoutMs: layoutKey ? api.layoutTimes[layoutKey] : null,
+            layoutMs: layoutKey ? (api.layoutTimes[layoutKey] ?? null) : null,
             frames: frameMs.length,
             p50: pct(frameMs, 50),
             p99: pct(frameMs, 99),

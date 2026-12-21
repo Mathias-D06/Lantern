@@ -24,6 +24,7 @@ export class GalaxyStyle extends ThreeStyle {
   private hot!: THREE.LineSegments;
   private radius = 300;
   private nebulaBase = new Float32Array(0);
+  private dustCount = -1;
 
   private spiral(arm: number, s: number, out: number[], r: ReturnType<typeof rng>, spread: number) {
     const R = this.radius;
@@ -77,22 +78,34 @@ export class GalaxyStyle extends ThreeStyle {
     const neb: number[] = [];
     const nebSize: number[] = [];
     const nebCol: number[] = [];
+    const nebGroup: number[] = [];
     for (const [cid, members] of byCluster) {
       const c = new THREE.Vector3();
-      for (const i of members) c.add(new THREE.Vector3().fromArray(pos, 3 * i));
+      const gCounts = new Map<number, number>();
+      for (const i of members) {
+        c.add(new THREE.Vector3().fromArray(pos, 3 * i));
+        const gi = data.groupIndex.get(nodes[i].group) ?? 0;
+        gCounts.set(gi, (gCounts.get(gi) ?? 0) + 1);
+      }
       c.divideScalar(members.length);
+      let topGroup = 0;
+      let topN = -1;
+      for (const [gi, cnt] of gCounts) if (cnt > topN) { topN = cnt; topGroup = gi; }
       for (let k = 0; k < 3; k++) {
         neb.push(c.x + r.normal() * 20, c.y + r.normal() * 4, c.z + r.normal() * 20);
-        nebSize.push(200 + 45 * Math.sqrt(members.length));
+        nebSize.push(140 + 30 * Math.sqrt(members.length));
         nebCol.push(cid);
+        nebGroup.push(topGroup);
       }
     }
-    this.nebulae = cloud(new Float32Array(neb), new Float32Array(nebSize), { scale: 700, maxSize: 900, soft: 1 });
+    this.nebulae = cloud(new Float32Array(neb), new Float32Array(nebSize), { scale: 520, maxSize: 420, soft: 1 });
     this.nebulae.points.userData.cluster = nebCol;
-    this.nebulaBase = new Float32Array(nebCol.length).fill(0.12);
+    this.nebulae.points.userData.group = nebGroup;
+    this.nebulaBase = new Float32Array(nebCol.length).fill(0.055);
 
     this.dust = cloud(new Float32Array(0), new Float32Array(0));
     this.sky = cloud(new Float32Array(0), new Float32Array(0));
+    this.dustCount = -1;
     this.makeDust();
 
     const lp = new Float32Array(data.pairs.length * 3);
@@ -109,8 +122,10 @@ export class GalaxyStyle extends ThreeStyle {
 
   /** Galactic dust and the far starfield; their amount follows the quality preset. */
   private makeDust() {
-    const r = rng(11);
     const count = Math.round(16000 * this.amount());
+    if (count === this.dustCount) return;
+    this.dustCount = count;
+    const r = rng(11);
     const d: number[] = [];
     for (let i = 0; i < count; i++) this.spiral(i % ARMS, Math.pow(r.u(), 0.8), d, r, 1.6);
     const arms = d.length / 3;
@@ -170,8 +185,9 @@ export class GalaxyStyle extends ThreeStyle {
     focusLevels(n, this.state, this.stars.level.array as Float32Array);
     this.stars.level.needsUpdate = true;
 
-    const pal = (this.state.colourMode === "group" ? t.groups : t.palette).map(colour);
-    const nc = this.nebulae.points.userData.cluster as number[];
+    const byGroup = this.state.colourMode === "group";
+    const pal = (byGroup ? t.groups : t.palette).map(colour);
+    const nc = (byGroup ? this.nebulae.points.userData.group : this.nebulae.points.userData.cluster) as number[];
     nc.forEach((cid, k) => this.nebulae.colour.setXYZ(k, pal[cid % 8].r, pal[cid % 8].g, pal[cid % 8].b));
     this.nebulae.colour.needsUpdate = true;
     const dustCol = colour(t.muted).lerp(new THREE.Color(1, 0.85, 0.7), 0.4);
@@ -194,7 +210,7 @@ export class GalaxyStyle extends ThreeStyle {
   }
 
   protected tick(dt: number, t: number) {
-    if (!this.state.reducedMotion) this.root.rotation.y += dt * 0.015;
+    if (!this.state.reducedMotion) this.nodeSpace.rotation.y += dt * 0.015;
     for (const c of [this.stars, this.dust, this.sky]) c.material.uniforms.uTime.value = t;
     // Nebulae clear as the camera comes close to them.
     const lvl = this.nebulae.level.array as Float32Array;

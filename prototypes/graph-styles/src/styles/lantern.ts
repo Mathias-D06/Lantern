@@ -46,7 +46,8 @@ const FRAG = /* glsl */ `
     vec3 day = paper * (0.72 + 0.28 * vH) * (1.0 - 0.55 * rim);
     vec3 c = mix(day, glow, uDark);
     c = mix(uBg, c, clamp(vLevel, 0.2, 1.0));
-    c *= vLevel > 1.5 ? 1.15 : 1.0;
+    c *= vLevel > 1.9 ? 1.35 : vLevel > 1.5 ? 1.12 : 1.0;
+    if (vLevel > 1.9 && uDark > 0.5) c += uCandle * 0.28;
     gl_FragColor = vec4(c, 1.0);
   }
 `;
@@ -65,6 +66,7 @@ export class LanternStyle extends ThreeStyle {
   private level!: THREE.InstancedBufferAttribute;
   private extent = 100;
   private top = 60;
+  private emberCount = -1;
   private time = 0;
 
   protected async build() {
@@ -108,6 +110,7 @@ export class LanternStyle extends ThreeStyle {
 
     this.halos = cloud(this.pos, Float32Array.from(scale, (s) => s * 14), { scale: 300, maxSize: 90 });
     this.embers = cloud(new Float32Array(0), new Float32Array(0), { scale: 300, maxSize: 6 });
+    this.emberCount = -1;
     this.makeEmbers();
 
     const tp = new Float32Array(data.pairs.length * 3);
@@ -122,8 +125,10 @@ export class LanternStyle extends ThreeStyle {
   }
 
   private makeEmbers() {
-    const r = rng(23);
     const count = Math.round(2500 * this.amount());
+    if (count === this.emberCount) return;
+    this.emberCount = count;
+    const r = rng(23);
     const p: number[] = [];
     for (let i = 0; i < count; i++) p.push((r.u() - 0.5) * this.extent * 2, r.u() * this.top * 1.4, (r.u() - 0.5) * this.extent * 2);
     const g = this.embers.points.geometry;
@@ -202,7 +207,8 @@ export class LanternStyle extends ThreeStyle {
     this.time += dt;
     (this.lanterns.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;
     for (const cl of [this.halos, this.embers]) cl.material.uniforms.uTime.value = this.time;
-    // Embers rise and wrap round.
+    // Embers rise and wrap round (dark mode only).
+    if (!this.embers.points.visible) return;
     const p = this.embers.points.geometry.getAttribute("position") as THREE.BufferAttribute;
     const arr = p.array as Float32Array;
     const h = this.top * 1.4;

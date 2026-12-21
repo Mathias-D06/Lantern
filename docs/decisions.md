@@ -493,3 +493,16 @@ Isolated hand-off `handoffs/2026-12-21-phase-8-research-styles/` (visual styles 
 |---|---|
 | F10 | Shortlist approved by the user, all six: neural, galaxy, black hole, lantern festival, constellation, topographic archipelago (`docs/research/graph-visuals.md`). |
 | F11 | Prototype installs approved, into `prototypes/graph-styles/node_modules/` only: `three` 0.188.0, `3d-force-graph` 1.81.5, `d3-force-3d` 3.0.9, `@cosmos.gl/graph` 3.6.2, `vite` 8.4.5, `typescript` 7.1.2, `playwright-core` 1.66.1. |
+
+## 2026-12-21 — Neon's review of the Phase 8 prototypes (step 5)
+
+Run through the usage-limit hand-off (`gemini-handoff`, `.handoff/CLAUDE-HANDOFF-20261221-phase-8.md`), not as the isolated hand-off the plan names: Neon worked in the main checkout. Its changes were checked to touch only `prototypes/graph-styles/src/` and the gallery screenshots (`vault/`, `app/src/`, `app/src-tauri/`, `tools/build_graph.py` untouched); Claude reviewed the diff, rebuilt, and re-ran the smoke checks (36/36).
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| N1 | Neural's light-mode dendrites rendered near-black | ACCEPT | One uniform line colour and opacity for all dendrites, plus a small overlay for the focused note's links; the new screenshot reads as pale ink. |
+| N2 | Hot-path costs: Neural rewrote every dendrite colour on each hover (the bench hovers every 500 ms) and scanned all links; Black hole rebuilt its focus geometry every frame; Constellation's bench orbit recomputed the home box per frame; `pick()` allocated per node | ACCEPT | Overlay plus a per-node link list; a reused dynamic buffer; precomputed orbit speeds; the stored home; an allocation-free pick loop. These would have skewed P99 in the bench. |
+| N3 | The bench dialog and its scrim stayed over the canvas while scoring; `layoutMs` took the wrong key; no `finally` | ACCEPT | The dialog closes during runs with progress in the status line; the exact layout key is recorded (null for analytic layouts); `try/finally`; blob URLs revoked; a laptop verdict added. |
+| N4 | Baseline's By group used clusters; the lens drew a phantom horizon when behind the camera; Galaxy spun its starfield, blew out its nebulae and ignored By group; Lantern updated hidden embers; Topographic built its terrain twice, had a hard slab edge and clipped the near island | ACCEPT | All fixed; screenshots regenerated and checked. |
+| N5 | `uPixel` not set on HiDPI until a quality change; a drag didn't cancel fly-to; rapid style switches could mount two styles; unbounded `dt`; spread over all dates; recorder re-entrancy | ACCEPT | All fixed; the switch guard disposes a mount that lost the race. |
+| N6 | Phase 9 notes: cosmos.gl unused; black-hole stars don't group by cluster; lanterns are small at the home camera; topo headlamp shading and nearest-cell pin heights; `contexts.ts` keeps lost contexts | NOTE | Carried to Phase 9. cosmos.gl stays installed but unused in Phase 8 (the 10,000-node styles build without it; their speed is for the bench to show). |

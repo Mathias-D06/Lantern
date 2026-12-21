@@ -45,6 +45,8 @@ let frames = 0;
 let fpsEma = 0;
 let keepAwake = false; // the bench and the recorder hold the loop awake
 let frameHook: ((now: number, cpuMs: number) => void) | null = null;
+let switchSeq = 0;
+let lastLayoutKey: string | null = null;
 
 const tokensFor = (a: StyleAdapter): Tokens => (a.darkOnly || mode === "dark" ? darkTokens : lightTokens);
 
@@ -54,7 +56,10 @@ function ctx(a: StyleAdapter): StyleContext {
     tokens: { ...tokensFor(a) },
     state: { ...state, mode: a.darkOnly ? "dark" : mode },
     quality,
-    layout: (dims) => layout(data!, size, dims),
+    layout: (dims) => {
+      lastLayoutKey = `${size}-${dims}`;
+      return layout(data!, size, dims);
+    },
   };
 }
 
@@ -66,14 +71,20 @@ async function loadData() {
 }
 
 async function setStyle(id: string) {
+  const seq = ++switchSeq;
   const def = STYLES.find((s) => s.id === id) ?? STYLES[0];
   styleId = def.id;
   $<HTMLSelectElement>("style").value = styleId;
   adapter?.dispose();
   adapter = null;
+  lastLayoutKey = null;
   const a = def.make();
   status.textContent = `Building ${def.name}…`;
   await a.mount(stage, ctx(a));
+  if (seq !== switchSeq) {
+    a.dispose();
+    return;
+  }
   adapter = a;
   sizeToStage();
   pushState();
@@ -82,13 +93,17 @@ async function setStyle(id: string) {
 }
 
 async function setSize(s: Size) {
+  const seq = ++switchSeq;
   size = s;
   $<HTMLSelectElement>("size").value = s;
   state.hover = state.selected = null;
+  lastLayoutKey = null;
   await loadData();
+  if (seq !== switchSeq) return;
   if (adapter) {
     status.textContent = `Building ${adapter.name}…`;
     await adapter.setData(ctx(adapter));
+    if (seq !== switchSeq) return;
     pushState();
     status.textContent = "";
   }
@@ -187,7 +202,8 @@ function drawHud(dt: number) {
 function frame(now: number) {
   raf = 0;
   if (document.hidden || !adapter) return;
-  const dt = now - last;
+  const rawDt = now - last;
+  const dt = Math.min(Math.max(rawDt, 0), 100);
   last = now;
   const c0 = performance.now();
   adapter.update(dt / 1000, now / 1000);
@@ -195,7 +211,7 @@ function frame(now: number) {
   frames++;
   frameHook?.(now, cpu);
   drawLabels();
-  drawHud(dt);
+  drawHud(rawDt);
   const still = (state.reducedMotion || !adapter.animated) && now - lastInput > 2000 && !adapter.moving();
   if (still && !keepAwake) return; // idle sleep (P5): nothing moves and nothing was touched for 2 s
   raf = requestAnimationFrame(frame);
@@ -231,6 +247,7 @@ stage.addEventListener("pointermove", (e) => {
   wake();
 });
 stage.addEventListener("pointerleave", () => {
+  pendingPick = null;
   if (state.hover !== null) {
     state.hover = null;
     pushState();
@@ -305,6 +322,10 @@ const api = {
   },
   current: () => ({ style: styleId, size, quality, mode, reducedMotion: state.reducedMotion }),
   layoutTimes,
+  lastLayoutKey: () => lastLayoutKey,
+  setStatus(text: string) {
+    status.textContent = text;
+  },
 };
 export type Api = typeof api;
 (window as unknown as { __proto: Api }).__proto = api;

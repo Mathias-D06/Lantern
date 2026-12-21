@@ -39,10 +39,16 @@ export class BaselineStyle extends ThreeStyle {
   protected paint() {
     if (!this.fg) return;
     const t = this.ctx.tokens;
-    const pal = (this.state.colourMode === "group" ? t.groups : t.palette);
-    const nodes = this.ctx.data.graph.nodes;
+    const byGroup = this.state.colourMode === "group";
+    const pal = byGroup ? t.groups : t.palette;
+    const { data } = this.ctx;
+    const nodes = data.graph.nodes;
     this.fg
-      .nodeColor((n: N) => (n.id === this.state.selected ? t.selected : pal[nodes[n.id].cluster % 8]))
+      .nodeColor((n: N) => {
+        if (n.id === this.state.selected || n.id === this.state.hover) return t.selected;
+        const idx = byGroup ? (data.groupIndex.get(nodes[n.id].group) ?? 0) : nodes[n.id].cluster;
+        return pal[((idx % 8) + 8) % 8];
+      })
       .linkColor(() => t.link)
       .linkOpacity(t.linkAlpha);
     this.scene.background = colour(t.bg);

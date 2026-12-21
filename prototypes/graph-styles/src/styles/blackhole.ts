@@ -31,6 +31,10 @@ const LENS = {
     uniform float uStrength;
     varying vec2 vUv;
     void main() {
+      if (uStrength <= 0.001) {
+        gl_FragColor = texture2D(tDiffuse, vUv);
+        return;
+      }
       vec2 d = vUv - uCentre;
       d.x *= uAspect;
       float r = max(length(d), 1e-5);
@@ -111,6 +115,10 @@ export class BlackHoleStyle extends ThreeStyle {
   private orbitR = new Float32Array(0);
   private orbitA = new Float32Array(0);
   private orbitY = new Float32Array(0);
+  private orbitW = new Float32Array(0);
+  private hotPairs: number[] = [];
+  private hotAttr: THREE.BufferAttribute | null = null;
+  private dustCount = -1;
   private outer = 400;
   private time = 0;
 
@@ -128,12 +136,14 @@ export class BlackHoleStyle extends ThreeStyle {
     this.orbitR = new Float32Array(n);
     this.orbitA = new Float32Array(n);
     this.orbitY = new Float32Array(n);
+    this.orbitW = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const score = 0.6 * linkRank[i] + 0.4 * data.age[i];
       const rad = inner * Math.exp(Math.log(this.outer / inner) * (1 - score) ** 0.85);
       this.orbitR[i] = rad * (0.97 + 0.06 * r.u());
       this.orbitA[i] = r.u() * Math.PI * 2;
       this.orbitY[i] = r.normal() * (1 + rad * 0.025);
+      this.orbitW[i] = 0.48 / Math.pow(this.orbitR[i] / H, 1.5);
     }
     this.pos = new Float32Array(n * 3);
     this.placeNodes(0);
@@ -170,14 +180,19 @@ export class BlackHoleStyle extends ThreeStyle {
       blending: THREE.AdditiveBlending,
     }));
     this.dust.frustumCulled = false;
+    this.dustCount = -1;
+    this.hotPairs = [];
+    this.hotAttr = null;
     this.makeDust();
     this.nodeSpace.add(this.disc, this.dust, horizon, this.hot, this.stars.points);
     this.focusDistance = 70;
   }
 
   private makeDust() {
-    const r = rng(5);
     const count = Math.round(20000 * this.amount());
+    if (count === this.dustCount) return;
+    this.dustCount = count;
+    const r = rng(5);
     const aR = new Float32Array(count);
     const aP = new Float32Array(count);
     const aY = new Float32Array(count);
@@ -196,7 +211,7 @@ export class BlackHoleStyle extends ThreeStyle {
   private placeNodes(time: number) {
     for (let i = 0; i < this.orbitR.length; i++) {
       const R = this.orbitR[i];
-      const a = this.orbitA[i] + time * 0.48 / Math.pow(R / H, 1.5);
+      const a = this.orbitA[i] + time * this.orbitW[i];
       this.pos[3 * i] = R * Math.cos(a);
       this.pos[3 * i + 1] = this.orbitY[i];
       this.pos[3 * i + 2] = R * Math.sin(a);
@@ -235,15 +250,28 @@ export class BlackHoleStyle extends ThreeStyle {
     (this.disc.material as THREE.ShaderMaterial).uniforms.uWarm.value.copy(colour(t.palette[0])).lerp(new THREE.Color(0.6, 0.45, 0.35), 0.5);
     (this.dust.material as THREE.ShaderMaterial).uniforms.uColour.value.copy(colour(t.muted)).multiplyScalar(0.55);
     (this.hot.material as THREE.LineBasicMaterial).color.copy(colour(t.accent));
-    this.drawHot();
+    this.hotPairs = focusPairs(data.pairs, centreOf(this.state));
+    this.syncHot(true);
   }
 
-  private drawHot() {
-    const fp = focusPairs(this.ctx.data.pairs, centreOf(this.state));
-    const hp = new Float32Array(fp.length * 3);
-    fp.forEach((i, k) => hp.set(this.pos.subarray(3 * i, 3 * i + 3), 3 * k));
-    this.hot.geometry.dispose();
-    this.hot.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(hp, 3));
+  private syncHot(reallocate = false) {
+    const count = this.hotPairs.length;
+    if (reallocate || !this.hotAttr || this.hotAttr.count < count) {
+      this.hot.geometry.dispose();
+      const attr = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+      attr.setUsage(THREE.DynamicDrawUsage);
+      this.hotAttr = attr;
+      this.hot.geometry = new THREE.BufferGeometry().setAttribute("position", attr);
+    }
+    const arr = this.hotAttr.array as Float32Array;
+    for (let k = 0; k < count; k++) {
+      const i = 3 * this.hotPairs[k];
+      arr[3 * k] = this.pos[i];
+      arr[3 * k + 1] = this.pos[i + 1];
+      arr[3 * k + 2] = this.pos[i + 2];
+    }
+    this.hot.geometry.setDrawRange(0, count);
+    this.hotAttr.needsUpdate = true;
   }
 
   protected tick(dt: number) {
@@ -251,7 +279,7 @@ export class BlackHoleStyle extends ThreeStyle {
       this.time += dt;
       this.placeNodes(this.time);
       (this.stars.points.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
-      if (centreOf(this.state) !== null) this.drawHot();
+      if (this.hotPairs.length > 0) this.syncHot(false);
     }
     (this.disc.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;
     (this.dust.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;

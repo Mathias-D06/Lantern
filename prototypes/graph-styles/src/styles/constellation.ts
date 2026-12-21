@@ -125,11 +125,11 @@ export class ConstellationStyle extends ThreeStyle {
 
   /** The bench's orbit for a flat chart: a slow circular pan, never edge-on. */
   orbit(phase: number) {
-    const home = this.cameraHome();
     const a = phase * Math.PI * 2;
-    const off = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(this.extent * 0.3);
-    this.camera.position.copy(home.position).add(off);
-    this.controls.target.copy(home.target).add(off);
+    const ox = Math.cos(a) * this.extent * 0.3;
+    const oy = Math.sin(a) * this.extent * 0.3;
+    this.camera.position.set(this.home.position.x + ox, this.home.position.y + oy, this.home.position.z);
+    this.controls.target.set(this.home.target.x + ox, this.home.target.y + oy, this.home.target.z);
   }
 
   protected paint() {

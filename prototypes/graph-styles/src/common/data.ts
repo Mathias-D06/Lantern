@@ -31,15 +31,23 @@ export function prepare(graph: Graph): Data {
   });
   const groups = [...new Set(graph.nodes.map((n) => n.group))].sort();
   const times = graph.nodes.map((n) => Date.parse(n.created));
-  const t0 = Math.min(...times);
-  const span = Math.max(1, Math.max(...times) - t0);
+  let t0 = Infinity;
+  let t1 = -Infinity;
+  for (const t of times) {
+    if (!Number.isNaN(t)) {
+      if (t < t0) t0 = t;
+      if (t > t1) t1 = t;
+    }
+  }
+  if (!Number.isFinite(t0)) t0 = t1 = 0;
+  const span = Math.max(1, t1 - t0);
   return {
     graph,
     index,
     pairs,
     neighbours,
     groupIndex: new Map(groups.map((g, i) => [g, i])),
-    age: Float32Array.from(times, (t) => (t - t0) / span),
+    age: Float32Array.from(times, (t) => (Number.isNaN(t) ? 0 : (t - t0) / span)),
   };
 }
 
