@@ -129,9 +129,10 @@ export abstract class ThreeStyle implements StyleAdapter {
 
   private rebuildPasses() {
     if (!this.composer) return;
+    const kept = new Set<Pass>([...this.extraPasses(), ...(this.bloom ? [this.bloom] : [])]); // reused, not disposed
     for (const p of [...this.composer.passes]) {
       this.composer.removePass(p);
-      if (p !== this.bloom) p.dispose?.();
+      if (!kept.has(p)) p.dispose?.();
     }
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     for (const p of this.extraPasses()) this.composer.addPass(p);
@@ -283,7 +284,7 @@ export abstract class ThreeStyle implements StyleAdapter {
 }
 
 /** Highlight factor per node: 1 = normal, >1 = in focus, <1 = dimmed because something else is in focus. */
-export function focusLevels(n: number, state: ViewState, out = new Float32Array(n)) {
+export function focusLevels(n: number, state: ViewState, out: Float32Array = new Float32Array(n)) {
   const any = state.focus.size > 0;
   for (let i = 0; i < n; i++) out[i] = !any ? 1 : state.focus.has(i) ? 1.6 : 0.25;
   if (state.selected !== null) out[state.selected] = 2.2;
