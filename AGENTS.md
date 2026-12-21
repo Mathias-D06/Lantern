@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 7 polish of Glassmorphism (user's pick) on branch `glass-polish`: calmer page tiles, gap-free dashboard, larger open-page node; user to review it and say whether to merge into `main`. Still open: foreground checks (title bar sync, edge resize) and the Aurora idle CPU decision (4-6 % animated; 0 % with Reduce motion)
-- waiting: user review and merge of `glass-polish`, foreground checks, Aurora CPU decision
+- next: Phase 7 Glassmorphism polish merged into `main` 2026-12-21. Still open: foreground checks (title bar sync, edge resize) and the Aurora idle CPU decision (4-6 % animated; 0 % with Reduce motion)
+- waiting: user foreground checks and the Aurora CPU decision
 - updated: 2026-12-21
 
 ## Map

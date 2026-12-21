@@ -130,3 +130,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Open: Aurora animated idle CPU 4-6 % is over the +2 % budget (user to choose slower steps, static blobs or keep); foreground checks; theme to polish.
 ## 2026-12-21 step | Phase 7: ui-redesign merged into main (no push)
 ## 2026-12-21 step | Phase 7 polish: Glassmorphism chosen by the user; calmer page tiles (hover/focus lift), gap-free dashboard grid, open-page node 4x larger (teal in Glass light); tile contrast added to the AA test; Vitest 61, tsc clean; idle CPU 0.15 % dashboard and graph; gallery glass-* images updated
+## 2026-12-21 step | Phase 7: glass-polish merged into main (no push)
