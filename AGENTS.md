@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 8 planned (F1-F9): Neon plan review, then Gate 1, then fixtures and research
-- waiting: `handoffs/2026-12-21-phase-8-plan-review/`
+- next: Phase 8 planned (F1-F9, Neon plan review P1-P5 accepted): Gate 1, then fixtures and research
+- waiting: user Gate 1 approval of docs/plans/phase-8.md
 - updated: 2026-12-21
 
 ## Map

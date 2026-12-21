@@ -18,27 +18,39 @@ benchmark and gallery image uses the fixture graphs, never `vault/` (F3).
 ## Scope
 - **In:** fixture graphs; research report; 4–6 prototypes; a benchmark page; a gallery with screenshots,
   recordings and fps numbers; Neon's review of the prototypes; your style picks.
-- **Out (Phase 9):** any change to `app/`, `build_graph.py` or `vault/`; the style picker, quality presets with
+- **Out (Phase 9):** any change to `app/src/`, `app/src-tauri/`, `build_graph.py` or `vault/` (the fixtures go in
+  `app/fixtures/graphs/`, beside the app's other fixtures); the style picker, quality presets with
   auto-downgrade, the token interface for styles, UI overlays and focus mode, 2D fallback, launch flags, Cua
   Driver click-throughs on the packaged app.
 
 ## Steps (stops marked ■)
 1. **Fixtures (F2, F3).** `tools/tests/make_graph_fixtures.py`, fixed seed, writes
    `app/fixtures/graphs/graph-{small,medium,large}.json` (150 / 1,500 / 10,000 nodes): `graph.json`'s schema
-   plus `created`; types in roughly the real mix; 6–12 groups; power-law links (a few hubs, many leaves, about 3
-   links per node); clusters from `build_graph.clusters_of` (so they're real modularity clusters) or, if that is
-   too slow at 10,000, from the generator's own planted communities; dates spread over 3 years with `updated ≥
-   created`; fake titles from a word list. Small and medium committed; large git-ignored (`app/fixtures/graphs/.gitignore`).
-   Test `tools/tests/test_graph_fixtures.py`: same bytes on two runs, keys = `build_graph.py`'s keys plus
-   `created`, every link endpoint exists, cluster and group lists match the nodes. Commit.
+   plus `created`; types in roughly the real mix; 6–12 groups. Links come from **planted communities** (P4): hubs,
+   a few bridges between communities, source-summary leaves, power-law degrees, about 3 links per node. Clusters:
+   `build_graph.clusters_of` on small and medium (real modularity clusters); on large it is O(N²) (Neon measured
+   0.33 s at 500 nodes, so minutes at 10,000), so large uses the planted communities, numbered and named by
+   `build_graph`'s own rules (size descending, then name; named after the best-linked member). Dates spread over
+   3 years with `updated ≥ created`; fake titles from a word list. Small and medium committed; large git-ignored
+   (`app/fixtures/graphs/.gitignore`) and rebuilt by the script; the bench bundle (step 4) inlines all three, so
+   the desktop needs no copy of the repo.
+   Test `tools/tests/test_graph_fixtures.py`: same bytes on two runs (small and medium; large checked once for
+   shape), keys = `build_graph.py`'s keys plus `created`, every link endpoint exists, cluster and group lists
+   match the nodes. Commit.
 2. **Research (F4).** Two halves at once:
-   - *Neon* (isolated hand-off `phase-8-research-styles`, network limited to `github.com`,
-     `raw.githubusercontent.com`, `threejs.org`, `tympanus.net`, `obsidian.md`, `npmjs.com`, `observablehq.com`,
-     `shadertoy.com`, `dribbble.com`, `behance.net` plus web search): at least 12 visual styles (neural, galaxy,
-     black hole, constellation, mycelium, bioluminescent ocean, orrery, lantern festival, and 4 or more found in
-     real projects), and prior art (Obsidian 3D graph plugins, nashsu/llm_wiki, Neomas, open-source "second
-     brain 3D" builds): what each does well and badly. Every page it cites is saved (`curl.exe -sL`, logged
-     with url, file, size); only saved pages are cited; a domain it can't reach goes on a list for me.
+   - *Neon* (isolated hand-off `phase-8-research-styles`): at least 12 visual styles (neural, galaxy, black
+     hole, constellation, mycelium, bioluminescent ocean, orrery, lantern festival, and 4 or more found in real
+     projects), and prior art (Obsidian 3D graph plugins, nashsu/llm_wiki, Neomas, open-source "second brain 3D"
+     builds): what each does well and badly. **Network (P2):** the first step is a probe of one URL with
+     `curl.exe` and with its `read_url_content` tool, recorded in RESULT.md; then only these domains:
+     `github.com`, `api.github.com`, `raw.githubusercontent.com`, `*.github.io`, `threejs.org`, `tympanus.net`,
+     `obsidian.md`, `registry.npmjs.org`, plus web search to find URLs. Dribbble, Behance, Shadertoy, Observable
+     and npmjs.com pages are bot-gated, so Neon lists any it wants and I open them. Every cited page is saved
+     under `handoffs/<folder>/cache/` (in `may_write`, git-ignored) and logged (url, file, size); only saved
+     pages are cited. The brief gives the output schema (the style table's columns below) and Lantern's
+     constraints: light and dark themes read the same tokens, Classic uses the Okabe–Ito palette, no remote
+     assets (the app's CSP), a desktop RX 9070 XT and a laptop with integrated graphics. If no fetch works in
+     the sandbox, Neon stops at the probe and I do its half.
    - *Me:* at least 10 interaction styles; rendering approaches (3d-force-graph / react-force-graph with custom
      objects and bloom, plain Three.js with instancing and shaders, sigma.js, cosmos.gl, regl, WebGPU) for this
      job; how the black-hole look is done (screen-space lensing, ray-marched disc) and its fps cost.
@@ -50,16 +62,31 @@ benchmark and gallery image uses the fixture graphs, never `vault/` (F3).
    - ■ **Stop 1:** you approve the shortlist, and the prototype installs it needs (listed with sizes).
 3. **Prototypes (F7).** `prototypes/graph-styles/`: Vite + plain TypeScript, own `package.json`.
    `common/` holds the fixture loader, one interaction layer (orbit/fly camera, hover highlight of neighbours,
-   click to focus and fly in, search that flies to a note, reduce motion) and the bench harness. Each style is
-   one module behind one interface: `nodes`, `links`, `background`, `postprocessing`, `layout` tweaks, `camera`
-   defaults, `setQuality(level)`, `dispose()`. A style switcher on the page; switching disposes everything of
-   the old style (checked by counting renderer resources). One commit per style.
-4. **Bench and gallery (F5, F6, F8).** `prototypes/graph-styles/bench.html` runs each style × size for about
-   10 s (median fps, 1 % low, frame time, JS heap, draw calls), shows a table, offers **Download results**
-   (JSON) and **Record 8 s** (`.webm`). I run headless Edge (Playwright, `playwright-core`) for smoke checks:
-   every style loads with no WebGL errors, and screenshots at a fixed seed and camera. You run the bench on the
-   desktop and laptop and save the JSON into `docs/research/graph-gallery/bench/`; you record the clips on the
-   desktop. `docs/research/graph-gallery/README.md` compares the styles with both machines' numbers against the
+   click to focus and fly in, search that flies to a note, reduce motion) and the bench harness. **Each style
+   is a renderer adapter (P1)**, because a style may own its whole renderer (a cosmos.gl context, a lensing
+   pass with its own render targets): `mount(container, ctx)`, `setData(graph)`, `setState({hover, selected,
+   neighbours, colourMode, palette, mode, reducedMotion})`, `update(dt, t)`, `resize(w, h, dpr)`,
+   `pick(x, y) → id | null` (on undistorted positions, so lensing never breaks picking), `flyTo(id)`,
+   `setQuality(level)`, `getStats()` (draw calls, triangles, textures, contexts), `dispose()`. The shared layer
+   owns the data, input, search and state; the adapter owns drawing and camera. A style switcher on the page;
+   switching disposes everything of the old style, checked by `getStats()` and by counting live WebGL
+   contexts. **Idle sleep (P5):** the loop stops when the window is hidden, or when Reduce motion is on (or the
+   style is static) and nothing has moved or been touched for 2 s; the bench turns sleep off. Each style also
+   gets a light-mode look from the Classic light tokens, or is marked dark-only, as Aurora is. One commit per
+   style.
+4. **Bench and gallery (F5, F6, F8).** `prototypes/graph-styles/bench.html` runs each style × size × quality
+   as: load and shader compile (timed, not scored), layout settling (timed, not scored), 2 s warm-up, then 10 s
+   of a scripted orbit with hover changes, scored (P3). It records P50 / P99 frame time, CPU time per frame,
+   display refresh rate and device pixel ratio, `renderer.info` (draw calls, triangles, textures), JS heap
+   (Edge rounds it; VRAM isn't visible to a page), the preset used and the user agent. F8 is read in frame
+   time: "60 fps median" = P50 ≤ 16.7 ms, "45 fps 1 % low" = P99 ≤ 22 ms, "30 fps" = P50 ≤ 33.3 ms, because
+   `requestAnimationFrame` is capped at the display's refresh rate and a 59.8 fps reading is a pass. It shows a
+   table and offers **Download results** (JSON); **Record 8 s** (`.webm`) is a separate run so recording
+   doesn't skew the numbers. The bench is built as one self-contained HTML file (fixtures inlined) so it opens
+   on a machine with no repo or Node. I run headless Edge (Playwright, `playwright-core`) for smoke checks:
+   every style loads with no WebGL errors, and screenshots at a fixed seed and camera, in dark and light. You
+   run the bench on the desktop and laptop and save the JSON into `docs/research/graph-gallery/bench/`; you
+   record the clips on the desktop. `docs/research/graph-gallery/README.md` compares the styles with both machines' numbers against the
    targets (F8), marking any that fail.
 5. **Neon review** of the prototypes (isolated, review only): visual quality, readability, performance problems.
    ACCEPT/REJECT each point in `docs/decisions.md`, fix what's accepted.
@@ -80,8 +107,8 @@ Into `prototypes/graph-styles/node_modules/` (git-ignored) only, likely `vite`, 
 
 ## Tests and checks
 Python: the fixture test, and the existing suite unchanged. Prototypes: `tests/smoke.mjs` (each style loads, no
-console or WebGL errors, a canvas that isn't blank, switching styles leaves no old resources, reduce motion stops
-pulses and drift). `tools/waymark.py check` clean.
+console or WebGL errors, a canvas that isn't blank, switching styles leaves no old resources or extra WebGL
+contexts, reduce motion stops pulses and drift, `pick` returns the node under a known screen point). `tools/waymark.py check` clean.
 
 ## UI testing (Cua Driver)
 Not used in this phase: the prototypes are browser pages, so Playwright covers them, and fps needs your
