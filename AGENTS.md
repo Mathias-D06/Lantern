@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 8, graph visual styles (switchable graph styles, research first): record and grill
-- waiting: nothing
+- next: Phase 8 planned (F1-F9): Neon plan review, then Gate 1, then fixtures and research
+- waiting: `handoffs/2026-12-21-phase-8-plan-review/`
 - updated: 2026-12-21
 
 ## Map
