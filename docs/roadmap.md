@@ -1,10 +1,13 @@
 <!-- waymark:generated -->
 # Index
 
-Next: [Phase 8 — Graph visual styles](plans/phase-8.md) (first record in file order that isn't closed)
+Next: [Phase 8 — Graph visual styles: research and prototypes](plans/phase-8.md) (first record in file order that isn't closed)
 
 ## todo
-- [Phase 8 — Graph visual styles](plans/phase-8.md)
+- [Phase 9 — Graph styles in the app](plans/phase-9.md)
+
+## planned
+- [Phase 8 — Graph visual styles: research and prototypes](plans/phase-8.md)
 
 ## done
 - [Lantern — Phase 1 plan: the vault and its rules](plans/phase-1.md)

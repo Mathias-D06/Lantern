@@ -447,3 +447,19 @@ Isolated hand-off `handoffs/2026-12-21-phase-7-code-review/`, reviewing `base.di
 | C7 | Hex-scan loopholes; a vacuous focus-return test; untested unmount cleanup | ACCEPT | The scan needs a path separator after `themes`, keeps `//` inside URLs, and matches `RGB(`, `oklch(`, `color-mix(` and the other colour functions in any case. The focus test moves focus into the dialog first. New test: after the graph unmounts, a theme change or pointer input doesn't reach it. |
 
 Tests after the fixes: Vitest 63 (was 61), `tsc` clean.
+
+## 2026-12-21 — Phase 8 grill
+
+Graph visual styles. The user's brief (research → prototypes → integration, with stops after each) is summarised in `docs/plans/phase-8.md`.
+
+| # | Decision |
+|---|---|
+| F1 | Two records: Phase 8 = research + prototypes, closed by the user's style picks; Phase 9 = integration into `app/`, with its own grill, plan, Neon review and gates. |
+| F2 | `tools/tests/make_graph_fixtures.py` (fixed seed) writes `app/fixtures/graphs/graph-{small,medium,large}.json` at 150 / 1,500 / 10,000 nodes; small and medium committed, large git-ignored and rebuilt on demand; a Python test checks determinism and the schema. |
+| F3 | The fixtures carry `created` now; Phase 9 adds `created` to `build_graph.py` and the app. Phase 8 doesn't touch `vault/`. |
+| F4 | Research split: Neon takes visual styles (the 8 named + 4 or more found) and prior art; Claude takes interaction styles, rendering approaches and the black-hole technique and its cost. Claude opens every URL Neon cites. Neon gets 10 approved domains plus web search and cites only pages it saved. |
+| F5 | The user runs a benchmark page on the desktop (RX 9070 XT) and the laptop (Yoga Pro 7) and saves its JSON; Claude's headless Edge run is a smoke check only. Claude's sessions run on the laptop. |
+| F6 | Recordings: an in-page 8 s canvas capture (`captureStream` + `MediaRecorder`) made in the user's foreground desktop run, about 1–2 MB each. Screenshots: Claude's headless run, fixed seed and camera, 1400 px wide. |
+| F7 | `prototypes/graph-styles/` is its own Vite + plain TypeScript project with a shared `common/` (loader, interaction layer, bench) and one module per style behind the interface Phase 9 lifts into the app; `prototypes/` gets an AGENTS.md Map row. |
+| F8 | Pass targets: desktop medium ≥ 60 fps median and ≥ 45 fps 1 % low, large ≥ 30 fps or the style states it stops at medium; laptop medium ≥ 30 fps at a reduced setting; the loop sleeps when idle. A style that misses stays in the gallery, marked failing. |
+| F9 | `prototypes/` is deleted in Phase 9's last commit; the gallery, bench results and research stay in `docs/research/`. |
