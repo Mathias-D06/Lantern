@@ -37,7 +37,8 @@ const KEY = "lantern.appearance";
 const TEST_KEY = "lantern.test.appearance"; // test runs never touch the real preference
 
 let key = KEY;
-let current: Appearance = DEFAULT_APPEARANCE;
+let current: Appearance = DEFAULT_APPEARANCE; // what's shown: saved, plus this run's launch flags
+let saved: Appearance = DEFAULT_APPEARANCE; // what's stored: a flag never gets here unless the user changes it
 let listening = false;
 const listeners = new Set<() => void>();
 
@@ -96,8 +97,9 @@ export function subscribe(listener: () => void) {
 export function setAppearance(patch: Partial<Appearance>, { save = true } = {}) {
   current = { ...current, ...patch };
   if (save) {
+    saved = { ...saved, ...patch };
     try {
-      localStorage.setItem(key, JSON.stringify(current));
+      localStorage.setItem(key, JSON.stringify(saved));
     } catch {
       // storage full or blocked: the change still applies for this run
     }
@@ -119,14 +121,16 @@ function syncHidden() {
 
 /** Before the first render, so the app never flashes the wrong theme. */
 export function initAppearance() {
-  current = read();
+  current = saved = read();
   paint();
   syncHidden();
   if (!listening) {
     listening = true;
     document.addEventListener("visibilitychange", syncHidden);
     // System changes (dark mode, reduced motion) apply live when the setting follows the system.
-    for (const q of ["(prefers-color-scheme: light)", "(prefers-reduced-motion: reduce)", "(prefers-contrast: more)"]) {
+    const queries = ["(prefers-color-scheme: light)", "(prefers-reduced-motion: reduce)",
+      "(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)"];
+    for (const q of queries) {
       if (typeof window.matchMedia === "function") window.matchMedia(q).addEventListener?.("change", paint);
     }
   }
@@ -136,7 +140,7 @@ export function initAppearance() {
 export function startSession(info: { test_mode: boolean; theme?: string | null; mode?: string | null }) {
   if (info.test_mode && key !== TEST_KEY) {
     key = TEST_KEY;
-    current = read();
+    current = saved = read();
   }
   const patch: Partial<Appearance> = {};
   if (isTheme(info.theme)) patch.theme = info.theme;
@@ -152,6 +156,6 @@ export function token(name: string, fallback: string): string {
 /** For tests: forget the in-memory state. */
 export function resetAppearanceForTests() {
   key = KEY;
-  current = DEFAULT_APPEARANCE;
+  current = saved = DEFAULT_APPEARANCE;
   listeners.clear();
 }

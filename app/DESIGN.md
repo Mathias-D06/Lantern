@@ -15,7 +15,7 @@ CSS variables on `:root`, dark by default, light under `@media (prefers-color-sc
 | `--accent` | `#60A5FA` | `#2563EB` | links, focus ring, the selected view (5.8:1 / 5.2:1) |
 | `--border` | `#334155` | `#E2E8F0` | dividers, input borders |
 | `--mark` | `#3B3415` | `#FEF3C7` | background of the cited page or line in the source view (text on it 10:1 / 13:1) |
-| `--danger` | `#F87171` | `#DC2626` | errors, "broken link" text |
+| `--danger` | `#F87171` | `#B91C1C` | errors, "broken link" text |
 
 Cluster colours (Okabe–Ito, colour-blind safe), by cluster id, repeating after 8: `#E69F00 #56B4E9 #009E73 #F0E442 #0072B2 #D55E00 #CC79A7 #999999`. Groups use the same list, by their sorted position. The colour is never the only cue: the panel and the "Pages" list name each page's cluster or group in text.
 

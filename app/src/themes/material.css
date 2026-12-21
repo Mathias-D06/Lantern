@@ -152,6 +152,12 @@
   border-color: transparent;
 }
 
+@media (prefers-contrast: more) {
+  :root[data-theme="material"] .dash-card {
+    border-color: var(--border-control);
+  }
+}
+
 :root[data-theme="material"] .dash-card-today {
   background: var(--m3-container-high);
 }

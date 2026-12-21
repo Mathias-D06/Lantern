@@ -431,3 +431,19 @@ The plan's own decisions are in `docs/plans/phase-7.md` ("Decisions"); these cam
 |---|---|
 | T1 | Glassmorphism is the theme to polish (user, 2026-12-21); Classic stays the default for new installs. |
 | T2 | Aurora keeps its animated drift (24 s, `steps(24, end)`) at 4–6 % idle CPU, over the +2 % budget: an accepted exception (user, 2026-12-21). It costs only while Aurora is chosen with motion on; Reduce motion or a hidden window gives 0 %. |
+
+## 2026-12-21 — Neon's review of the Phase 7 code
+
+Isolated hand-off `handoffs/2026-12-21-phase-7-code-review/`, reviewing `base.diff` from `c47441d` (the parent of the plan commit). No denied actions; `handoff verify` clean. Neon couldn't run Vitest (no `node_modules` in the snapshot) and checked the contrast maths with `node`.
+
+| # | Neon's point | Verdict | Reason |
+|---|---|---|---|
+| C1 | A later edit saves a `--theme` / `--mode` flag: `setAppearance` stored all of `current` | ACCEPT | `theme.ts` keeps `saved` apart from what's shown; only the patch a user makes reaches storage. Test: flag, then Reduce motion, stores the defaults plus that toggle. |
+| C2 | Glass's `@supports not (backdrop-filter)` fallback loses to the mode blocks on specificity | ACCEPT | Selector is `:root[data-theme="glass"][data-mode]`, later in the file, so it wins. WebView2 supports `backdrop-filter`, so this was dormant in the app. |
+| C3 | The contrast test skips `--surface-2`, `--surface-hover` and `--m3-container-high`, and checks the tile edge and `--mark` over one backdrop | ACCEPT | Nested fills are checked over `--surface` and every backdrop. It found two real AA failures: Classic light `--danger` → `#B91C1C` (was 4.41:1 on inputs and code), Glass dark `--danger` → `#FFD0C8` (was 3.80:1 on hover rows). `app/DESIGN.md` updated. |
+| C4 | `.graph-legend` blurs over the WebGL canvas; the dashboard blurs more than 5 surfaces | ACCEPT the legend, REJECT the count | The legend is solid now. The dashboard's frosted cards stay: measured idle CPU is 0.15 % with them (`docs/ui-redesign/README.md`), so the ≤5 limit, set to protect performance, isn't needed. |
+| C5 | The error card's Reload re-applies the launch flags; the plan removed that duplicate Reload | ACCEPT the flags, REJECT removing the button | `startSession` runs once per app run (`sessionStartedRef`). The card keeps Reload beside the error, its primary action with focus handling from Phase 5 (C4) and Phase 6 (W5); the plan's "duplicate removed" isn't done, and this row records that deviation. |
+| C6 | No listener for `prefers-reduced-transparency`; Material card borders and Glass's dialog backdrop under `prefers-contrast: more` | ACCEPT the first two, REJECT the third | The listener is added; Material cards get `--border-control` edges under more contrast. The dialog backdrop's blur sits behind the modal, not under text, and only applies when the user turned Reduce transparency off. |
+| C7 | Hex-scan loopholes; a vacuous focus-return test; untested unmount cleanup | ACCEPT | The scan needs a path separator after `themes`, keeps `//` inside URLs, and matches `RGB(`, `oklch(`, `color-mix(` and the other colour functions in any case. The focus test moves focus into the dialog first. New test: after the graph unmounts, a theme change or pointer input doesn't reach it. |
+
+Tests after the fixes: Vitest 63 (was 61), `tsc` clean.

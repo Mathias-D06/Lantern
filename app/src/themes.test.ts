@@ -1,7 +1,7 @@
 // Theme checks (docs/plans/phase-7.md, "UI testing"): no colour literal outside src/themes/, and every theme and
 // mode meets WCAG AA for its text and controls, computed from the token files themselves.
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { THEMES } from "./theme";
 
@@ -17,13 +17,14 @@ function files(dir: string): string[] {
 
 describe("no hard-coded colours outside src/themes/", () => {
   it("finds no hex, rgb() or hsl() literal in components, styles or logic", () => {
-    const literal = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
+    const literal = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix|color)\(/i;
     const offenders: string[] = [];
     for (const path of files(SRC)) {
-      if (path.startsWith(THEME_DIR) || !/\.(css|tsx?)$/.test(path) || /\.test\.tsx?$/.test(path)) continue;
+      if (path.startsWith(THEME_DIR + sep) || !/\.(css|tsx?)$/.test(path) || /\.test\.tsx?$/.test(path)) continue;
       readFileSync(path, "utf-8").split("\n").forEach((line, i) => {
         // SVG path data and `#` in prose aren't colours: only flag a literal that looks like one.
-        const code = line.replace(/\/\/.*$|\/\*.*?\*\//g, "");
+        // A `//` inside a URL (`https://`) isn't a comment, so only one at the line start or after a space is cut.
+        const code = line.replace(/(^|\s)\/\/.*$|\/\*.*?\*\//g, "$1");
         if (literal.test(code)) offenders.push(`${relative(SRC, path)}:${i + 1}: ${line.trim()}`);
       });
     }
@@ -139,6 +140,16 @@ describe("WCAG AA contrast in every theme and mode", () => {
             if (r < min) failures.push(`${fg} on ${bg}: ${r.toFixed(2)} < ${min}`);
           }
         };
+        // Nested fills (inputs, code, cards, hover rows) sit on a panel, so they're checked over --surface.
+        for (const fill of ["--surface-2", "--surface-hover", "--m3-container-high"].filter((n) => t.has(n))) {
+          for (const back of backdrops) {
+            const ground = over(c(fill), over(c("--surface"), back));
+            for (const fg of ["--fg", "--muted", "--danger"]) {
+              const r = ratio(over(c(fg), ground), ground);
+              if (r < 4.5) failures.push(`${fg} on ${fill}: ${r.toFixed(2)} < 4.5`);
+            }
+          }
+        }
         for (const bg of ["--surface", "--surface-solid", "--surface-read"]) {
           check("--fg", bg, 4.5);
           check("--muted", bg, 4.5);
@@ -160,13 +171,17 @@ describe("WCAG AA contrast in every theme and mode", () => {
               if (r < min) failures.push(`${fg} on ${tile}: ${r.toFixed(2)} < ${min}`);
             }
           }
-          const hovered = over(c("--tile-bg-hover"), over(c("--surface"), backdrops[0]));
-          const edge = ratio(over(c("--border-control"), hovered), hovered);
-          if (edge < 3) failures.push(`--border-control on --tile-bg-hover: ${edge.toFixed(2)} < 3`);
+          for (const back of backdrops) {
+            const hovered = over(c("--tile-bg-hover"), over(c("--surface"), back));
+            const edge = ratio(over(c("--border-control"), hovered), hovered);
+            if (edge < 3) failures.push(`--border-control on --tile-bg-hover: ${edge.toFixed(2)} < 3`);
+          }
         }
-        const mark = over(c("--mark"), over(c("--surface-2"), over(c("--surface-read"), backdrops[0])));
-        const markRatio = ratio(over(c("--on-mark"), mark), mark);
-        if (markRatio < 4.5) failures.push(`--on-mark on --mark: ${markRatio.toFixed(2)}`);
+        for (const back of backdrops) {
+          const mark = over(c("--mark"), over(c("--surface-2"), over(c("--surface-read"), back)));
+          const markRatio = ratio(over(c("--on-mark"), mark), mark);
+          if (markRatio < 4.5) failures.push(`--on-mark on --mark: ${markRatio.toFixed(2)}`);
+        }
         expect(failures).toEqual([]);
       });
     }

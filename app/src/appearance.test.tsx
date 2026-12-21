@@ -68,6 +68,15 @@ describe("appearance store", () => {
     expect(root.dataset.theme).toBe("classic"); // unknown flag values are ignored
   });
 
+  it("keeps a launch flag out of storage when another setting is changed later (code review, Phase 7)", () => {
+    initAppearance();
+    startSession({ test_mode: false, theme: "aurora", mode: "dark" });
+    setAppearance({ reduceMotion: true });
+    expect(root.dataset.theme).toBe("aurora"); // the flag still shows for this run
+    const saved = JSON.parse(localStorage.getItem("lantern.appearance")!);
+    expect(saved).toEqual({ ...DEFAULT_APPEARANCE, reduceMotion: true });
+  });
+
   it("uses a theme's own mode when it has only one", () => {
     expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "unknown", mode: "light" })).toBe("dark");
     expect(effectiveMode({ ...DEFAULT_APPEARANCE, theme: "glass", mode: "light" })).toBe("light");
@@ -120,6 +129,8 @@ describe("Appearance dialog", () => {
     document.body.appendChild(opener);
     opener.focus();
     const { rerender } = render(<AppearanceDialog open onClose={() => {}} />);
+    act(() => screen.getAllByRole("radio")[0].focus()); // focus is inside the dialog, so the return is real
+    expect(document.activeElement).not.toBe(opener);
     act(() => rerender(<AppearanceDialog open={false} onClose={() => {}} />));
     expect(document.activeElement).toBe(opener);
     opener.remove();

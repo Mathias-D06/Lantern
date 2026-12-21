@@ -27,7 +27,7 @@
   --focus: #FFE2B5;
   --mark: rgba(244, 184, 96, 0.3);
   --on-mark: #FFFFFF;
-  --danger: #FFB4A8;
+  --danger: #FFD0C8;
   --tooltip-bg: rgba(8, 14, 16, 0.92);
   --tooltip-fg: #F1F5F3;
   --scrim: rgba(4, 8, 10, 0.5);
@@ -216,7 +216,7 @@
 
 /* Without backdrop-filter, frosted panels would be see-through: use the solid colours instead. */
 @supports not (backdrop-filter: blur(1px)) {
-  :root[data-theme="glass"] {
+  :root[data-theme="glass"][data-mode] { /* as specific as the mode blocks above, and later, so it wins */
     --surface: var(--surface-solid);
     --surface-read: var(--surface-solid);
   }

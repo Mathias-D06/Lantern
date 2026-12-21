@@ -716,8 +716,7 @@ a {
   gap: var(--space-1);
   font-size: var(--text-sm);
   color: var(--fg);
-  background: var(--surface);
-  backdrop-filter: var(--surface-filter);
+  background: var(--surface-solid); /* solid: nothing blurs over the WebGL canvas (docs/plans/phase-7.md) */
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-1);

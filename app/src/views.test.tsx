@@ -468,6 +468,24 @@ describe("Phase 7 views", () => {
     await waitFor(() => expect(fg.nodeColorFn!(node)).not.toBe(idle));
     expect(fg.nodeValFn!(node)).toBe(idleSize * 4); // drawn larger too
   });
+
+  it("stops listening for theme changes and input once the graph is gone (code review, Phase 7)", async () => {
+    useFixtureVault("vault", true);
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    await screen.findByRole("region", { name: "Pages" });
+    const fg = mockGraphInstances[0];
+    const canvas = fg.el;
+    fireEvent.click(screen.getByRole("button", { name: "Dashboard" })); // unmounts the graph view
+    await screen.findByRole("region", { name: "Pages by type" });
+    expect(fg.destructorCalled).toBe(true);
+    const [colour, resumed] = [fg.nodeColorFn, fg.resumed];
+    act(() => window.dispatchEvent(new Event("lantern-themechange")));
+    fireEvent.pointerDown(canvas);
+    expect(fg.nodeColorFn).toBe(colour);
+    expect(fg.resumed).toBe(resumed);
+  });
 });
 
 describe("SearchBox", () => {
