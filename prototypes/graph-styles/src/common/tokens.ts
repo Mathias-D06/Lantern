@@ -33,10 +33,12 @@ export function readTokens(): Tokens {
   };
 }
 
-/** `rgba(r, g, b, a)` → ["rgb(r, g, b)", a]; anything else has alpha 1. */
+/** `rgba(r, g, b, a)` or `#rrggbbaa` (what the CSS minifier turns rgba into) → [opaque colour, alpha]. */
 export function splitAlpha(css: string): [string, number] {
   const m = /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i.exec(css);
-  return m ? [`rgb(${m[1]}, ${m[2]}, ${m[3]})`, Number(m[4])] : [css, 1];
+  if (m) return [`rgb(${m[1]}, ${m[2]}, ${m[3]})`, Number(m[4])];
+  const h = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(css);
+  return h ? [`#${h[1]}`, parseInt(h[2], 16) / 255] : [css, 1];
 }
 
 export const colour = (css: string) => new THREE.Color().setStyle(splitAlpha(css)[0], THREE.SRGBColorSpace);

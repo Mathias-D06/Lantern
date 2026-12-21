@@ -104,9 +104,11 @@ export abstract class ThreeStyle implements StyleAdapter {
   }
 
   setState(state: ViewState) {
+    const modeChanged = this.state?.mode !== state.mode;
     this.state = state;
     this.controls.enableDamping = !state.reducedMotion;
     this.paint();
+    if (modeChanged) this.rebuildPasses(); // bloom is dark-only: over a light background it whites the frame out
   }
 
   setTokens(tokens: Tokens) {

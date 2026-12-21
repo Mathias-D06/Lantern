@@ -222,7 +222,7 @@ export class NeuralStyle extends ThreeStyle {
     const any = this.state.focus.size > 0;
     const centre = centreOf(this.state);
     const arr = (this.dendrites.geometry.getAttribute("color") as THREE.BufferAttribute).array as Float32Array;
-    const base = dark ? t.linkAlpha * 0.4 : t.linkAlpha * 0.9;
+    const base = dark ? t.linkAlpha * 0.4 : t.linkAlpha * 0.45;
     const L = data.pairs.length / 2;
     for (let k = 0; k < L; k++) {
       const touches = centre !== null && (data.pairs[2 * k] === centre || data.pairs[2 * k + 1] === centre);

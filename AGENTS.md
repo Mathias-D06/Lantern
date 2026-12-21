@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 8 step 3: prototypes of the six styles in `prototypes/graph-styles/` (F10), then the bench and gallery
-- waiting: nothing
+- next: Phase 8 step 4: the user's bench runs (desktop, laptop) and desktop clips; step 5 Neon review of the prototypes in parallel
+- waiting: user bench JSON from both machines (docs/research/graph-gallery/bench/) and clips
 - updated: 2026-12-21
 
 ## Map
