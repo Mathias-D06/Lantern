@@ -1,0 +1,3823 @@
+{
+  "clusters": [
+    {
+      "id": 0,
+      "name": "finn-oakes",
+      "size": 39
+    },
+    {
+      "id": 1,
+      "name": "notes-on-tidal-lantern",
+      "size": 33
+    },
+    {
+      "id": 2,
+      "name": "notes-on-juniper-festival",
+      "size": 28
+    },
+    {
+      "id": 3,
+      "name": "use-salt-archive",
+      "size": 19
+    },
+    {
+      "id": 4,
+      "name": "paper-beacon",
+      "size": 18
+    },
+    {
+      "id": 5,
+      "name": "notes-on-ember-voyage",
+      "size": 13
+    }
+  ],
+  "groups": [
+    {
+      "name": "family",
+      "size": 46
+    },
+    {
+      "name": "garden",
+      "size": 2
+    },
+    {
+      "name": "harbour",
+      "size": 6
+    },
+    {
+      "name": "health",
+      "size": 5
+    },
+    {
+      "name": "kitchen",
+      "size": 3
+    },
+    {
+      "name": "music",
+      "size": 18
+    },
+    {
+      "name": "reading",
+      "size": 4
+    },
+    {
+      "name": "travel",
+      "size": 26
+    },
+    {
+      "name": "work",
+      "size": 14
+    },
+    {
+      "name": "workshop",
+      "size": 26
+    }
+  ],
+  "links": [
+    {
+      "source": "ada-ash",
+      "target": "brass-trellis",
+      "weight": 1
+    },
+    {
+      "source": "ada-ash",
+      "target": "cobalt-trellis",
+      "weight": 1
+    },
+    {
+      "source": "ada-ash",
+      "target": "granite-voyage",
+      "weight": 1
+    },
+    {
+      "source": "ada-ash",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "ada-ash",
+      "target": "oren-ivory",
+      "weight": 1
+    },
+    {
+      "source": "ada-hale",
+      "target": "granite-kiln",
+      "weight": 1
+    },
+    {
+      "source": "amber-bridge",
+      "target": "willow-sail",
+      "weight": 1
+    },
+    {
+      "source": "brass-beacon",
+      "target": "early-workshop",
+      "weight": 1
+    },
+    {
+      "source": "brass-beacon",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "brass-beacon",
+      "target": "use-northern-sketch",
+      "weight": 1
+    },
+    {
+      "source": "brass-trellis",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "brass-trellis",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "cedar-festival",
+      "target": "notes-on-juniper-festival",
+      "weight": 1
+    },
+    {
+      "source": "cedar-festival",
+      "target": "use-northern-garden",
+      "weight": 1
+    },
+    {
+      "source": "cleo-ivory",
+      "target": "golden-sketch",
+      "weight": 2
+    },
+    {
+      "source": "cleo-ivory",
+      "target": "granite-kiln",
+      "weight": 1
+    },
+    {
+      "source": "cleo-ivory",
+      "target": "notes-on-early-almanac",
+      "weight": 1
+    },
+    {
+      "source": "cobalt-bridge",
+      "target": "distant-lantern",
+      "weight": 1
+    },
+    {
+      "source": "cobalt-bridge",
+      "target": "use-wide-compass",
+      "weight": 2
+    },
+    {
+      "source": "cobalt-trellis",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "cobalt-trellis",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "cobalt-trellis",
+      "target": "notes-on-winter-garden",
+      "weight": 1
+    },
+    {
+      "source": "cobalt-trellis",
+      "target": "velvet-hinge",
+      "weight": 1
+    },
+    {
+      "source": "cobalt-trellis",
+      "target": "willow-sparrow",
+      "weight": 1
+    },
+    {
+      "source": "copper-garden",
+      "target": "velvet-almanac",
+      "weight": 1
+    },
+    {
+      "source": "copper-kettle",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "copper-voyage",
+      "target": "early-workshop",
+      "weight": 4
+    },
+    {
+      "source": "copper-voyage",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "copper-voyage",
+      "target": "notes-on-juniper-festival",
+      "weight": 1
+    },
+    {
+      "source": "copper-voyage",
+      "target": "silver-ledger",
+      "weight": 1
+    },
+    {
+      "source": "crimson-heron",
+      "target": "cleo-ivory",
+      "weight": 1
+    },
+    {
+      "source": "crimson-heron",
+      "target": "ivo-elm",
+      "weight": 1
+    },
+    {
+      "source": "distant-bridge",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "distant-glaze",
+      "target": "use-cobalt-compass",
+      "weight": 1
+    },
+    {
+      "source": "distant-lantern",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "distant-lantern",
+      "target": "glass-sail",
+      "weight": 2
+    },
+    {
+      "source": "distant-lantern",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "distant-lantern",
+      "target": "use-cobalt-compass",
+      "weight": 1
+    },
+    {
+      "source": "distant-lantern",
+      "target": "use-harbour-river",
+      "weight": 1
+    },
+    {
+      "source": "early-workshop",
+      "target": "cobalt-bridge",
+      "weight": 1
+    },
+    {
+      "source": "early-workshop",
+      "target": "distant-lantern",
+      "weight": 4
+    },
+    {
+      "source": "early-workshop",
+      "target": "notes-on-granite-lantern",
+      "weight": 3
+    },
+    {
+      "source": "early-workshop",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "early-workshop",
+      "target": "summer-melody",
+      "weight": 1
+    },
+    {
+      "source": "ember-hinge",
+      "target": "cleo-ivory",
+      "weight": 1
+    },
+    {
+      "source": "ember-hinge",
+      "target": "golden-sketch",
+      "weight": 3
+    },
+    {
+      "source": "ember-thicket",
+      "target": "mossy-lantern",
+      "weight": 1
+    },
+    {
+      "source": "ember-thicket",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "esme-birch",
+      "target": "notes-on-early-almanac",
+      "weight": 2
+    },
+    {
+      "source": "esme-birch",
+      "target": "saffron-archive",
+      "weight": 1
+    },
+    {
+      "source": "finn-oakes",
+      "target": "glass-sail",
+      "weight": 1
+    },
+    {
+      "source": "finn-oakes",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "finn-oakes",
+      "target": "use-northern-sketch",
+      "weight": 1
+    },
+    {
+      "source": "glass-bridge",
+      "target": "hollow-voyage",
+      "weight": 1
+    },
+    {
+      "source": "glass-bridge",
+      "target": "notes-on-ember-voyage",
+      "weight": 1
+    },
+    {
+      "source": "glass-bridge",
+      "target": "notes-on-rustic-quilt",
+      "weight": 1
+    },
+    {
+      "source": "glass-hinge",
+      "target": "granite-quilt",
+      "weight": 1
+    },
+    {
+      "source": "glass-sail",
+      "target": "finn-oakes",
+      "weight": 4
+    },
+    {
+      "source": "glass-sail",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "glass-sail",
+      "target": "quiet-festival",
+      "weight": 1
+    },
+    {
+      "source": "glass-workshop",
+      "target": "harbour-beacon",
+      "weight": 1
+    },
+    {
+      "source": "glass-workshop",
+      "target": "lunar-heron",
+      "weight": 1
+    },
+    {
+      "source": "glass-workshop",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "golden-anvil",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "golden-anvil",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "golden-anvil",
+      "target": "velvet-hinge",
+      "weight": 1
+    },
+    {
+      "source": "golden-archive",
+      "target": "early-workshop",
+      "weight": 2
+    },
+    {
+      "source": "golden-archive",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "golden-sketch",
+      "target": "notes-on-juniper-festival",
+      "weight": 3
+    },
+    {
+      "source": "granite-garden",
+      "target": "use-salt-archive",
+      "weight": 2
+    },
+    {
+      "source": "granite-garden",
+      "target": "velvet-hinge",
+      "weight": 1
+    },
+    {
+      "source": "granite-kiln",
+      "target": "golden-sketch",
+      "weight": 3
+    },
+    {
+      "source": "granite-quilt",
+      "target": "paper-beacon",
+      "weight": 3
+    },
+    {
+      "source": "granite-voyage",
+      "target": "lena-frost",
+      "weight": 1
+    },
+    {
+      "source": "granite-voyage",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "granite-voyage",
+      "target": "notes-on-meadow-orchard",
+      "weight": 1
+    },
+    {
+      "source": "granite-voyage",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "granite-voyage",
+      "target": "oren-ivory",
+      "weight": 1
+    },
+    {
+      "source": "granite-voyage",
+      "target": "paper-bridge",
+      "weight": 1
+    },
+    {
+      "source": "harbour-beacon",
+      "target": "cobalt-trellis",
+      "weight": 1
+    },
+    {
+      "source": "harbour-beacon",
+      "target": "granite-voyage",
+      "weight": 3
+    },
+    {
+      "source": "harbour-garden",
+      "target": "saffron-archive",
+      "weight": 1
+    },
+    {
+      "source": "hollow-mortar",
+      "target": "cobalt-trellis",
+      "weight": 1
+    },
+    {
+      "source": "hollow-voyage",
+      "target": "notes-on-ember-voyage",
+      "weight": 2
+    },
+    {
+      "source": "hollow-workshop",
+      "target": "golden-sketch",
+      "weight": 1
+    },
+    {
+      "source": "iron-archive",
+      "target": "notes-on-early-cellar",
+      "weight": 1
+    },
+    {
+      "source": "iron-sparrow",
+      "target": "granite-garden",
+      "weight": 1
+    },
+    {
+      "source": "iron-sparrow",
+      "target": "notes-on-juniper-festival",
+      "weight": 1
+    },
+    {
+      "source": "iron-sparrow",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "iron-sparrow",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "iron-sparrow",
+      "target": "velvet-almanac",
+      "weight": 2
+    },
+    {
+      "source": "ivo-elm",
+      "target": "cedar-festival",
+      "weight": 1
+    },
+    {
+      "source": "ivo-elm",
+      "target": "granite-kiln",
+      "weight": 1
+    },
+    {
+      "source": "ivo-elm",
+      "target": "use-northern-garden",
+      "weight": 1
+    },
+    {
+      "source": "juniper-chimney",
+      "target": "copper-garden",
+      "weight": 1
+    },
+    {
+      "source": "juniper-chimney",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "juniper-chimney",
+      "target": "oren-ivory",
+      "weight": 1
+    },
+    {
+      "source": "juniper-tide",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "juno-dunn",
+      "target": "silver-ledger",
+      "weight": 1
+    },
+    {
+      "source": "kai-pike",
+      "target": "iron-sparrow",
+      "weight": 1
+    },
+    {
+      "source": "lantern-compass",
+      "target": "notes-on-rustic-bridge",
+      "weight": 1
+    },
+    {
+      "source": "lantern-compass",
+      "target": "notes-on-salt-sail",
+      "weight": 1
+    },
+    {
+      "source": "lantern-compass",
+      "target": "use-saffron-sail",
+      "weight": 1
+    },
+    {
+      "source": "lantern-harvest",
+      "target": "cobalt-bridge",
+      "weight": 1
+    },
+    {
+      "source": "lantern-harvest",
+      "target": "distant-glaze",
+      "weight": 1
+    },
+    {
+      "source": "lantern-harvest",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "lantern-harvest",
+      "target": "silver-ledger",
+      "weight": 1
+    },
+    {
+      "source": "lantern-harvest",
+      "target": "use-saffron-melody",
+      "weight": 1
+    },
+    {
+      "source": "lantern-harvest",
+      "target": "use-wide-compass",
+      "weight": 1
+    },
+    {
+      "source": "late-notebook",
+      "target": "finn-oakes",
+      "weight": 3
+    },
+    {
+      "source": "late-notebook",
+      "target": "use-harbour-river",
+      "weight": 2
+    },
+    {
+      "source": "lena-frost",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "lena-jett",
+      "target": "use-northern-garden",
+      "weight": 1
+    },
+    {
+      "source": "linen-trellis",
+      "target": "copper-voyage",
+      "weight": 1
+    },
+    {
+      "source": "linen-voyage",
+      "target": "glass-workshop",
+      "weight": 1
+    },
+    {
+      "source": "linen-voyage",
+      "target": "lunar-heron",
+      "weight": 1
+    },
+    {
+      "source": "linen-voyage",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "lunar-heron",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "lunar-letter",
+      "target": "cleo-ivory",
+      "weight": 1
+    },
+    {
+      "source": "lunar-letter",
+      "target": "notes-on-linen-archive",
+      "weight": 1
+    },
+    {
+      "source": "meadow-kettle",
+      "target": "hollow-voyage",
+      "weight": 1
+    },
+    {
+      "source": "meadow-kettle",
+      "target": "notes-on-summer-ferry",
+      "weight": 3
+    },
+    {
+      "source": "misty-heron",
+      "target": "lena-frost",
+      "weight": 1
+    },
+    {
+      "source": "misty-heron",
+      "target": "notes-on-tidal-lantern",
+      "weight": 5
+    },
+    {
+      "source": "misty-heron",
+      "target": "velvet-almanac",
+      "weight": 1
+    },
+    {
+      "source": "misty-sail",
+      "target": "use-salt-archive",
+      "weight": 1
+    },
+    {
+      "source": "mossy-lantern",
+      "target": "iron-sparrow",
+      "weight": 1
+    },
+    {
+      "source": "mossy-lantern",
+      "target": "notes-on-early-almanac",
+      "weight": 2
+    },
+    {
+      "source": "mossy-lantern",
+      "target": "saffron-archive",
+      "weight": 1
+    },
+    {
+      "source": "mossy-ledger",
+      "target": "notes-on-ember-voyage",
+      "weight": 1
+    },
+    {
+      "source": "mossy-workshop",
+      "target": "notes-on-summer-ferry",
+      "weight": 1
+    },
+    {
+      "source": "narrow-ferry",
+      "target": "iron-sparrow",
+      "weight": 2
+    },
+    {
+      "source": "narrow-ferry",
+      "target": "rustic-sail",
+      "weight": 1
+    },
+    {
+      "source": "narrow-ferry",
+      "target": "use-salt-archive",
+      "weight": 3
+    },
+    {
+      "source": "narrow-ferry",
+      "target": "winter-archive",
+      "weight": 1
+    },
+    {
+      "source": "narrow-recipe",
+      "target": "finn-oakes",
+      "weight": 3
+    },
+    {
+      "source": "narrow-recipe",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "narrow-recipe",
+      "target": "notes-on-willow-loom",
+      "weight": 1
+    },
+    {
+      "source": "narrow-recipe",
+      "target": "notes-on-willow-river",
+      "weight": 1
+    },
+    {
+      "source": "narrow-recipe",
+      "target": "use-wide-compass",
+      "weight": 1
+    },
+    {
+      "source": "narrow-recipe",
+      "target": "velvet-anvil",
+      "weight": 1
+    },
+    {
+      "source": "northern-lantern",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-amber-anvil",
+      "target": "glass-hinge",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-amber-fern",
+      "target": "lena-jett",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-amber-fern",
+      "target": "use-saffron-sail",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-brass-melody",
+      "target": "notes-on-juniper-festival",
+      "weight": 3
+    },
+    {
+      "source": "notes-on-copper-hinge",
+      "target": "notes-on-juniper-festival",
+      "weight": 3
+    },
+    {
+      "source": "notes-on-distant-kettle",
+      "target": "notes-on-juniper-festival",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-distant-kettle",
+      "target": "willow-quilt",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-distant-workshop",
+      "target": "early-workshop",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-distant-workshop",
+      "target": "silver-ledger",
+      "weight": 3
+    },
+    {
+      "source": "notes-on-distant-workshop",
+      "target": "use-saffron-melody",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-early-almanac",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-early-almanac",
+      "target": "saffron-archive",
+      "weight": 3
+    },
+    {
+      "source": "notes-on-early-cellar",
+      "target": "iron-sparrow",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-early-cellar",
+      "target": "kai-pike",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-early-cellar",
+      "target": "use-salt-archive",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-ember-harvest",
+      "target": "use-salt-archive",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-ember-voyage",
+      "target": "use-salt-archive",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-ember-voyage",
+      "target": "winter-thicket",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-golden-voyage",
+      "target": "iron-sparrow",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-golden-voyage",
+      "target": "lunar-letter",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-granite-archive",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-granite-archive",
+      "target": "use-cobalt-compass",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-granite-lantern",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-granite-lantern",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-harbour-garden",
+      "target": "rustic-sail",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-harbour-garden",
+      "target": "use-salt-archive",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-harbour-orchard",
+      "target": "copper-kettle",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-harbour-orchard",
+      "target": "notes-on-early-almanac",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-harbour-orchard",
+      "target": "saffron-archive",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-hollow-melody",
+      "target": "notes-on-juniper-festival",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-hollow-melody",
+      "target": "quiet-festival",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-hollow-workshop",
+      "target": "copper-kettle",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-hollow-workshop",
+      "target": "paper-beacon",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-iron-sketch",
+      "target": "copper-voyage",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-iron-sketch",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-juniper-festival",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-juniper-orchard",
+      "target": "hollow-voyage",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-lantern-bridge",
+      "target": "notes-on-winter-garden",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-late-wick",
+      "target": "kai-pike",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-late-wick",
+      "target": "quiet-orchard",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-linen-archive",
+      "target": "granite-kiln",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-meadow-orchard",
+      "target": "notes-on-tidal-lantern",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-misty-lantern",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-misty-lantern",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-misty-letter",
+      "target": "copper-garden",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-misty-letter",
+      "target": "sol-vale",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-narrow-ferry",
+      "target": "golden-sketch",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-narrow-mortar",
+      "target": "use-salt-archive",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-northern-anvil",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-northern-anvil",
+      "target": "saffron-archive",
+      "weight": 4
+    },
+    {
+      "source": "notes-on-northern-pumpkin",
+      "target": "notes-on-juniper-festival",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-orchard-workshop",
+      "target": "notes-on-early-almanac",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-orchard-workshop",
+      "target": "saffron-archive",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-rustic-bridge",
+      "target": "cedar-festival",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-rustic-bridge",
+      "target": "golden-sketch",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-rustic-bridge",
+      "target": "notes-on-juniper-festival",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-rustic-quilt",
+      "target": "mossy-ledger",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-rustic-quilt",
+      "target": "notes-on-juniper-orchard",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-saffron-harvest",
+      "target": "saffron-archive",
+      "weight": 3
+    },
+    {
+      "source": "notes-on-saffron-quilt",
+      "target": "brass-beacon",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-saffron-quilt",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-salt-heron",
+      "target": "cleo-ivory",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-salt-heron",
+      "target": "ivo-elm",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-salt-sail",
+      "target": "cleo-ivory",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-salt-sail",
+      "target": "notes-on-juniper-festival",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-summer-archive",
+      "target": "use-cobalt-compass",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-summer-archive",
+      "target": "velvet-anvil",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-summer-ferry",
+      "target": "hollow-voyage",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-summer-ferry",
+      "target": "notes-on-ember-voyage",
+      "weight": 3
+    },
+    {
+      "source": "notes-on-tidal-lantern",
+      "target": "granite-voyage",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-tidal-lantern",
+      "target": "notes-on-juniper-festival",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-tidal-lantern",
+      "target": "paper-beacon",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-tidal-lantern",
+      "target": "velvet-almanac",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-velvet-orchard",
+      "target": "notes-on-meadow-orchard",
+      "weight": 2
+    },
+    {
+      "source": "notes-on-velvet-orchard",
+      "target": "oren-ivory",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-willow-loom",
+      "target": "early-workshop",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-willow-river",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-winter-garden",
+      "target": "distant-lantern",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-winter-garden",
+      "target": "silver-ledger",
+      "weight": 1
+    },
+    {
+      "source": "notes-on-winter-garden",
+      "target": "summer-melody",
+      "weight": 1
+    },
+    {
+      "source": "oren-ivory",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "oren-ivory",
+      "target": "notes-on-tidal-lantern",
+      "weight": 3
+    },
+    {
+      "source": "pale-beacon",
+      "target": "granite-voyage",
+      "weight": 1
+    },
+    {
+      "source": "paper-beacon",
+      "target": "saffron-archive",
+      "weight": 1
+    },
+    {
+      "source": "paper-bridge",
+      "target": "lunar-heron",
+      "weight": 1
+    },
+    {
+      "source": "quiet-festival",
+      "target": "golden-archive",
+      "weight": 1
+    },
+    {
+      "source": "quiet-orchard",
+      "target": "iron-sparrow",
+      "weight": 4
+    },
+    {
+      "source": "quiet-orchard",
+      "target": "notes-on-early-cellar",
+      "weight": 1
+    },
+    {
+      "source": "quiet-orchard",
+      "target": "use-salt-archive",
+      "weight": 1
+    },
+    {
+      "source": "quiet-orchard",
+      "target": "winter-archive",
+      "weight": 1
+    },
+    {
+      "source": "quiet-workshop",
+      "target": "notes-on-meadow-orchard",
+      "weight": 1
+    },
+    {
+      "source": "rustic-river",
+      "target": "notes-on-orchard-workshop",
+      "weight": 1
+    },
+    {
+      "source": "rustic-river",
+      "target": "paper-beacon",
+      "weight": 1
+    },
+    {
+      "source": "rustic-river",
+      "target": "summer-melody",
+      "weight": 1
+    },
+    {
+      "source": "rustic-sail",
+      "target": "iron-sparrow",
+      "weight": 2
+    },
+    {
+      "source": "rustic-sail",
+      "target": "quiet-orchard",
+      "weight": 1
+    },
+    {
+      "source": "rustic-sail",
+      "target": "velvet-hinge",
+      "weight": 1
+    },
+    {
+      "source": "saffron-archive",
+      "target": "paper-beacon",
+      "weight": 2
+    },
+    {
+      "source": "saffron-harvest",
+      "target": "granite-voyage",
+      "weight": 3
+    },
+    {
+      "source": "saffron-trellis",
+      "target": "early-workshop",
+      "weight": 1
+    },
+    {
+      "source": "saffron-trellis",
+      "target": "juniper-tide",
+      "weight": 1
+    },
+    {
+      "source": "saffron-trellis",
+      "target": "silver-ledger",
+      "weight": 3
+    },
+    {
+      "source": "salt-heron",
+      "target": "notes-on-summer-ferry",
+      "weight": 3
+    },
+    {
+      "source": "salt-pumpkin",
+      "target": "glass-sail",
+      "weight": 3
+    },
+    {
+      "source": "silver-garden",
+      "target": "cobalt-bridge",
+      "weight": 1
+    },
+    {
+      "source": "silver-garden",
+      "target": "rustic-sail",
+      "weight": 1
+    },
+    {
+      "source": "silver-ledger",
+      "target": "glass-sail",
+      "weight": 1
+    },
+    {
+      "source": "silver-ledger",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "sol-thorn",
+      "target": "notes-on-northern-pumpkin",
+      "weight": 1
+    },
+    {
+      "source": "sol-thorn",
+      "target": "notes-on-rustic-bridge",
+      "weight": 1
+    },
+    {
+      "source": "sol-thorn",
+      "target": "summer-melody",
+      "weight": 1
+    },
+    {
+      "source": "sol-thorn-2",
+      "target": "brass-beacon",
+      "weight": 1
+    },
+    {
+      "source": "sol-thorn-2",
+      "target": "distant-lantern",
+      "weight": 1
+    },
+    {
+      "source": "sol-thorn-2",
+      "target": "northern-lantern",
+      "weight": 1
+    },
+    {
+      "source": "sol-thorn-2",
+      "target": "notes-on-granite-lantern",
+      "weight": 3
+    },
+    {
+      "source": "sol-thorn-2",
+      "target": "silver-ledger",
+      "weight": 1
+    },
+    {
+      "source": "sol-vale",
+      "target": "notes-on-meadow-orchard",
+      "weight": 1
+    },
+    {
+      "source": "sol-vale",
+      "target": "notes-on-misty-lantern",
+      "weight": 3
+    },
+    {
+      "source": "sol-vale",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "summer-melody",
+      "target": "finn-oakes",
+      "weight": 1
+    },
+    {
+      "source": "summer-melody",
+      "target": "use-harbour-river",
+      "weight": 1
+    },
+    {
+      "source": "summer-notebook",
+      "target": "notes-on-northern-anvil",
+      "weight": 1
+    },
+    {
+      "source": "tidal-notebook",
+      "target": "granite-voyage",
+      "weight": 2
+    },
+    {
+      "source": "tidal-notebook",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "tidal-notebook",
+      "target": "sol-vale",
+      "weight": 1
+    },
+    {
+      "source": "tidal-thicket",
+      "target": "notes-on-meadow-orchard",
+      "weight": 1
+    },
+    {
+      "source": "uma-kerr",
+      "target": "misty-heron",
+      "weight": 1
+    },
+    {
+      "source": "uma-kerr",
+      "target": "notes-on-tidal-lantern",
+      "weight": 4
+    },
+    {
+      "source": "use-cobalt-compass",
+      "target": "summer-melody",
+      "weight": 1
+    },
+    {
+      "source": "use-ember-sail",
+      "target": "ada-ash",
+      "weight": 3
+    },
+    {
+      "source": "use-harbour-river",
+      "target": "copper-voyage",
+      "weight": 1
+    },
+    {
+      "source": "use-harbour-river",
+      "target": "finn-oakes",
+      "weight": 3
+    },
+    {
+      "source": "use-northern-garden",
+      "target": "cleo-ivory",
+      "weight": 1
+    },
+    {
+      "source": "use-northern-garden",
+      "target": "notes-on-linen-archive",
+      "weight": 1
+    },
+    {
+      "source": "use-northern-sketch",
+      "target": "late-notebook",
+      "weight": 1
+    },
+    {
+      "source": "use-saffron-melody",
+      "target": "finn-oakes",
+      "weight": 3
+    },
+    {
+      "source": "use-saffron-sail",
+      "target": "cleo-ivory",
+      "weight": 3
+    },
+    {
+      "source": "use-saffron-sail",
+      "target": "granite-kiln",
+      "weight": 2
+    },
+    {
+      "source": "use-saffron-sail",
+      "target": "notes-on-juniper-festival",
+      "weight": 2
+    },
+    {
+      "source": "use-salt-archive",
+      "target": "notes-on-early-cellar",
+      "weight": 1
+    },
+    {
+      "source": "use-salt-kettle",
+      "target": "use-wide-compass",
+      "weight": 2
+    },
+    {
+      "source": "use-wide-compass",
+      "target": "cobalt-bridge",
+      "weight": 1
+    },
+    {
+      "source": "use-wide-compass",
+      "target": "finn-oakes",
+      "weight": 3
+    },
+    {
+      "source": "velvet-almanac",
+      "target": "glass-workshop",
+      "weight": 1
+    },
+    {
+      "source": "velvet-almanac",
+      "target": "notes-on-tidal-lantern",
+      "weight": 4
+    },
+    {
+      "source": "velvet-anvil",
+      "target": "salt-pumpkin",
+      "weight": 1
+    },
+    {
+      "source": "velvet-hinge",
+      "target": "iron-sparrow",
+      "weight": 1
+    },
+    {
+      "source": "velvet-hinge",
+      "target": "use-salt-archive",
+      "weight": 2
+    },
+    {
+      "source": "velvet-thicket",
+      "target": "copper-garden",
+      "weight": 1
+    },
+    {
+      "source": "velvet-thicket",
+      "target": "linen-voyage",
+      "weight": 1
+    },
+    {
+      "source": "wide-notebook",
+      "target": "rustic-sail",
+      "weight": 3
+    },
+    {
+      "source": "willow-quilt",
+      "target": "cleo-ivory",
+      "weight": 1
+    },
+    {
+      "source": "willow-quilt",
+      "target": "notes-on-juniper-festival",
+      "weight": 1
+    },
+    {
+      "source": "willow-sail",
+      "target": "hollow-voyage",
+      "weight": 1
+    },
+    {
+      "source": "willow-sail",
+      "target": "notes-on-ember-voyage",
+      "weight": 1
+    },
+    {
+      "source": "willow-sail",
+      "target": "notes-on-juniper-orchard",
+      "weight": 1
+    },
+    {
+      "source": "willow-sail",
+      "target": "notes-on-rustic-quilt",
+      "weight": 1
+    },
+    {
+      "source": "willow-sparrow",
+      "target": "notes-on-meadow-orchard",
+      "weight": 1
+    },
+    {
+      "source": "willow-sparrow",
+      "target": "notes-on-tidal-lantern",
+      "weight": 1
+    },
+    {
+      "source": "willow-sparrow",
+      "target": "oren-ivory",
+      "weight": 1
+    },
+    {
+      "source": "winter-archive",
+      "target": "iron-sparrow",
+      "weight": 2
+    },
+    {
+      "source": "winter-thicket",
+      "target": "glass-bridge",
+      "weight": 1
+    },
+    {
+      "source": "winter-thicket",
+      "target": "notes-on-ember-voyage",
+      "weight": 2
+    },
+    {
+      "source": "winter-thicket",
+      "target": "willow-sail",
+      "weight": 2
+    }
+  ],
+  "nodes": [
+    {
+      "cluster": 1,
+      "created": "2025-11-20",
+      "group": "travel",
+      "id": "ada-ash",
+      "links_in": 1,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/trellis-192.md"
+      ],
+      "title": "Ada Ash",
+      "type": "person",
+      "updated": "2025-11-24"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-07-05",
+      "group": "workshop",
+      "id": "ada-hale",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/journal-193.md",
+        "raw/notes/ledger-105.md"
+      ],
+      "title": "Ada Hale",
+      "type": "person",
+      "updated": "2026-07-10"
+    },
+    {
+      "cluster": 5,
+      "created": "2026-07-27",
+      "group": "family",
+      "id": "amber-bridge",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/recipe-165.md",
+        "raw/notes/voyage-322.md"
+      ],
+      "title": "Amber bridge",
+      "type": "project",
+      "updated": "2026-08-09"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-09-08",
+      "group": "reading",
+      "id": "brass-beacon",
+      "links_in": 2,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/fern-103.md",
+        "raw/notes/garden-189.md"
+      ],
+      "title": "Brass beacon",
+      "type": "project",
+      "updated": "2025-09-12"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-07-27",
+      "group": "travel",
+      "id": "brass-trellis",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/compass-166.md",
+        "raw/notes/orchard-248.md",
+        "raw/notes/pumpkin-344.md"
+      ],
+      "title": "Brass trellis",
+      "type": "topic",
+      "updated": "2025-09-22"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-07-19",
+      "group": "harbour",
+      "id": "cedar-festival",
+      "links_in": 2,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/ledger-98.md",
+        "raw/notes/river-136.md",
+        "raw/notes/workshop-364.md"
+      ],
+      "title": "Cedar festival",
+      "type": "topic",
+      "updated": "2024-10-23"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-03-24",
+      "group": "workshop",
+      "id": "cleo-ivory",
+      "links_in": 8,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/loom-232.md",
+        "raw/notes/tide-57.md"
+      ],
+      "title": "Cleo Ivory",
+      "type": "person",
+      "updated": "2024-04-09"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-09-16",
+      "group": "reading",
+      "id": "cobalt-bridge",
+      "links_in": 4,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/anvil-289.md",
+        "raw/notes/anvil-38.md",
+        "raw/notes/sketch-90.md"
+      ],
+      "title": "Cobalt bridge",
+      "type": "project",
+      "updated": "2024-09-19"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-02-09",
+      "group": "travel",
+      "id": "cobalt-trellis",
+      "links_in": 3,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/fern-179.md",
+        "raw/notes/notebook-69.md",
+        "raw/notes/sparrow-362.md"
+      ],
+      "title": "Cobalt trellis",
+      "type": "topic",
+      "updated": "2025-03-23"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-04-01",
+      "group": "travel",
+      "id": "copper-garden",
+      "links_in": 3,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/voyage-165.md",
+        "raw/notes/workshop-201.md"
+      ],
+      "title": "Copper garden",
+      "type": "topic",
+      "updated": "2025-04-12"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-10-08",
+      "group": "work",
+      "id": "copper-kettle",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/almanac-371.md"
+      ],
+      "title": "Copper kettle",
+      "type": "project",
+      "updated": "2024-11-02"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-08-03",
+      "group": "family",
+      "id": "copper-voyage",
+      "links_in": 3,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/almanac-203.md",
+        "raw/notes/trellis-262.md",
+        "raw/notes/workshop-327.md"
+      ],
+      "title": "Copper voyage",
+      "type": "topic",
+      "updated": "2025-08-25"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-08-25",
+      "group": "workshop",
+      "id": "crimson-heron",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/kettle-54.md",
+        "raw/notes/sail-20.md",
+        "raw/notes/trellis-199.md"
+      ],
+      "title": "Crimson heron",
+      "type": "topic",
+      "updated": "2025-10-30"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-05-29",
+      "group": "travel",
+      "id": "distant-bridge",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/heron-71.md",
+        "raw/notes/journal-49.md",
+        "raw/notes/loom-50.md"
+      ],
+      "title": "Distant bridge",
+      "type": "topic",
+      "updated": "2025-06-19"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-01-25",
+      "group": "family",
+      "id": "distant-glaze",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/workshop-272.md"
+      ],
+      "title": "Distant glaze",
+      "type": "topic",
+      "updated": "2026-05-18"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-08-03",
+      "group": "family",
+      "id": "distant-lantern",
+      "links_in": 4,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/melody-265.md",
+        "raw/notes/sparrow-113.md"
+      ],
+      "title": "Distant lantern",
+      "type": "topic",
+      "updated": "2024-08-11"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-02-01",
+      "group": "health",
+      "id": "early-workshop",
+      "links_in": 6,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/glaze-2.md"
+      ],
+      "title": "Early workshop",
+      "type": "topic",
+      "updated": "2025-04-08"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-12-12",
+      "group": "workshop",
+      "id": "ember-hinge",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/cellar-69.md",
+        "raw/notes/compass-114.md",
+        "raw/notes/recipe-109.md"
+      ],
+      "title": "Ember hinge",
+      "type": "topic",
+      "updated": "2026-12-20"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-02-10",
+      "group": "kitchen",
+      "id": "ember-thicket",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/glaze-359.md",
+        "raw/notes/ledger-128.md"
+      ],
+      "title": "Ember thicket",
+      "type": "topic",
+      "updated": "2024-02-17"
+    },
+    {
+      "cluster": 4,
+      "created": "2026-02-01",
+      "group": "garden",
+      "id": "esme-birch",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/beacon-302.md"
+      ],
+      "title": "Esme Birch",
+      "type": "person",
+      "updated": "2026-05-13"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-02-24",
+      "group": "family",
+      "id": "finn-oakes",
+      "links_in": 15,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/ferry-375.md",
+        "raw/notes/festival-301.md",
+        "raw/notes/thicket-222.md"
+      ],
+      "title": "Finn Oakes",
+      "type": "person",
+      "updated": "2024-04-22"
+    },
+    {
+      "cluster": 5,
+      "created": "2026-03-24",
+      "group": "family",
+      "id": "glass-bridge",
+      "links_in": 1,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/journal-314.md"
+      ],
+      "title": "Glass bridge",
+      "type": "topic",
+      "updated": "2026-04-10"
+    },
+    {
+      "cluster": 4,
+      "created": "2026-06-27",
+      "group": "work",
+      "id": "glass-hinge",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/beacon-391.md",
+        "raw/notes/garden-180.md",
+        "raw/notes/lantern-176.md"
+      ],
+      "title": "Glass hinge",
+      "type": "topic",
+      "updated": "2026-09-21"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-03-10",
+      "group": "family",
+      "id": "glass-sail",
+      "links_in": 4,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/cellar-201.md",
+        "raw/notes/heron-383.md"
+      ],
+      "title": "Glass sail",
+      "type": "project",
+      "updated": "2024-04-22"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-09-30",
+      "group": "travel",
+      "id": "glass-workshop",
+      "links_in": 2,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/trellis-170.md"
+      ],
+      "title": "Glass workshop",
+      "type": "project",
+      "updated": "2024-10-02"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-08-17",
+      "group": "travel",
+      "id": "golden-anvil",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/hinge-307.md",
+        "raw/notes/journal-358.md"
+      ],
+      "title": "Golden anvil",
+      "type": "topic",
+      "updated": "2026-08-27"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-03-17",
+      "group": "family",
+      "id": "golden-archive",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/anvil-34.md"
+      ],
+      "title": "Golden archive",
+      "type": "topic",
+      "updated": "2025-03-22"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-01-19",
+      "group": "family",
+      "id": "golden-sketch",
+      "links_in": 6,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/cellar-187.md",
+        "raw/notes/quilt-326.md"
+      ],
+      "title": "Golden sketch",
+      "type": "project",
+      "updated": "2024-03-10"
+    },
+    {
+      "cluster": 3,
+      "created": "2025-06-05",
+      "group": "music",
+      "id": "granite-garden",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/river-109.md"
+      ],
+      "title": "Granite garden",
+      "type": "topic",
+      "updated": "2025-08-10"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-02-17",
+      "group": "workshop",
+      "id": "granite-kiln",
+      "links_in": 5,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/festival-388.md",
+        "raw/notes/harvest-173.md",
+        "raw/notes/notebook-65.md"
+      ],
+      "title": "Granite kiln",
+      "type": "topic",
+      "updated": "2024-03-17"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-06-13",
+      "group": "work",
+      "id": "granite-quilt",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/glaze-217.md",
+        "raw/notes/thicket-272.md"
+      ],
+      "title": "Granite quilt",
+      "type": "topic",
+      "updated": "2024-07-12"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-07-05",
+      "group": "travel",
+      "id": "granite-voyage",
+      "links_in": 6,
+      "links_out": 6,
+      "sources": [
+        "raw/notes/trellis-268.md"
+      ],
+      "title": "Granite voyage",
+      "type": "project",
+      "updated": "2025-07-12"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-11-06",
+      "group": "health",
+      "id": "harbour-beacon",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/sparrow-107.md"
+      ],
+      "title": "Harbour beacon",
+      "type": "topic",
+      "updated": "2026-12-20"
+    },
+    {
+      "cluster": 4,
+      "created": "2025-03-24",
+      "group": "work",
+      "id": "harbour-garden",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/wick-133.md"
+      ],
+      "title": "Harbour garden",
+      "type": "project",
+      "updated": "2025-04-19"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-01-10",
+      "group": "travel",
+      "id": "hollow-mortar",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/glaze-251.md"
+      ],
+      "title": "Hollow mortar",
+      "type": "topic",
+      "updated": "2026-05-21"
+    },
+    {
+      "cluster": 5,
+      "created": "2025-01-25",
+      "group": "family",
+      "id": "hollow-voyage",
+      "links_in": 5,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/garden-160.md",
+        "raw/notes/orchard-328.md"
+      ],
+      "title": "Hollow voyage",
+      "type": "project",
+      "updated": "2025-01-31"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-09-01",
+      "group": "workshop",
+      "id": "hollow-workshop",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/beacon-152.md",
+        "raw/notes/glaze-112.md",
+        "raw/notes/sparrow-96.md"
+      ],
+      "title": "Hollow workshop",
+      "type": "project",
+      "updated": "2026-12-08"
+    },
+    {
+      "cluster": 3,
+      "created": "2024-08-10",
+      "group": "music",
+      "id": "iron-archive",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/orchard-148.md",
+        "raw/notes/sparrow-177.md",
+        "raw/notes/voyage-33.md"
+      ],
+      "title": "Iron archive",
+      "type": "topic",
+      "updated": "2024-08-30"
+    },
+    {
+      "cluster": 3,
+      "created": "2024-02-02",
+      "group": "music",
+      "id": "iron-sparrow",
+      "links_in": 9,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/notebook-337.md",
+        "raw/notes/quilt-138.md",
+        "raw/notes/river-293.md"
+      ],
+      "title": "Iron sparrow",
+      "type": "topic",
+      "updated": "2024-03-27"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-04-08",
+      "group": "workshop",
+      "id": "ivo-elm",
+      "links_in": 2,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/trellis-118.md"
+      ],
+      "title": "Ivo Elm",
+      "type": "person",
+      "updated": "2025-04-17"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-11-13",
+      "group": "travel",
+      "id": "juniper-chimney",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/archive-32.md",
+        "raw/notes/hinge-223.md",
+        "raw/notes/hinge-252.md"
+      ],
+      "title": "Juniper chimney",
+      "type": "topic",
+      "updated": "2026-11-18"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-02-23",
+      "group": "family",
+      "id": "juniper-tide",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/glaze-350.md"
+      ],
+      "title": "Juniper tide",
+      "type": "topic",
+      "updated": "2025-03-31"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-04-08",
+      "group": "family",
+      "id": "juno-dunn",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/workshop-95.md"
+      ],
+      "title": "Juno Dunn",
+      "type": "person",
+      "updated": "2026-05-28"
+    },
+    {
+      "cluster": 3,
+      "created": "2025-01-18",
+      "group": "music",
+      "id": "kai-pike",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/fern-290.md",
+        "raw/notes/mortar-16.md"
+      ],
+      "title": "Kai Pike",
+      "type": "person",
+      "updated": "2025-01-19"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-09-23",
+      "group": "workshop",
+      "id": "lantern-compass",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/lantern-335.md",
+        "raw/notes/sail-203.md",
+        "raw/notes/sketch-128.md"
+      ],
+      "title": "Lantern compass",
+      "type": "topic",
+      "updated": "2026-10-05"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-11-06",
+      "group": "family",
+      "id": "lantern-harvest",
+      "links_in": 0,
+      "links_out": 6,
+      "sources": [
+        "raw/notes/hinge-270.md",
+        "raw/notes/hinge-334.md",
+        "raw/notes/ledger-1.md"
+      ],
+      "title": "Lantern harvest",
+      "type": "project",
+      "updated": "2024-11-17"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-04-15",
+      "group": "family",
+      "id": "late-notebook",
+      "links_in": 8,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/cellar-399.md",
+        "raw/notes/ledger-391.md",
+        "raw/notes/thicket-243.md"
+      ],
+      "title": "Late notebook",
+      "type": "topic",
+      "updated": "2024-04-16"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-06-20",
+      "group": "travel",
+      "id": "lena-frost",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/cellar-204.md",
+        "raw/notes/melody-45.md"
+      ],
+      "title": "Lena Frost",
+      "type": "person",
+      "updated": "2024-06-21"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-05-07",
+      "group": "kitchen",
+      "id": "lena-jett",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/pumpkin-323.md"
+      ],
+      "title": "Lena Jett",
+      "type": "person",
+      "updated": "2025-05-15"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-09-23",
+      "group": "family",
+      "id": "linen-trellis",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/mortar-248.md",
+        "raw/notes/tide-324.md"
+      ],
+      "title": "Linen trellis",
+      "type": "topic",
+      "updated": "2025-10-15"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-10-22",
+      "group": "travel",
+      "id": "linen-voyage",
+      "links_in": 1,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/mortar-89.md"
+      ],
+      "title": "Linen voyage",
+      "type": "topic",
+      "updated": "2024-12-13"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-09-01",
+      "group": "travel",
+      "id": "lunar-heron",
+      "links_in": 3,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/quilt-76.md"
+      ],
+      "title": "Lunar heron",
+      "type": "project",
+      "updated": "2024-09-12"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-09-01",
+      "group": "workshop",
+      "id": "lunar-letter",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/kiln-105.md",
+        "raw/notes/kiln-326.md",
+        "raw/notes/sparrow-126.md"
+      ],
+      "title": "Lunar letter",
+      "type": "project",
+      "updated": "2025-09-26"
+    },
+    {
+      "cluster": 5,
+      "created": "2025-12-05",
+      "group": "family",
+      "id": "meadow-kettle",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/voyage-317.md",
+        "raw/notes/wick-249.md",
+        "raw/notes/workshop-225.md"
+      ],
+      "title": "Meadow kettle",
+      "type": "topic",
+      "updated": "2026-03-13"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-05-15",
+      "group": "workshop",
+      "id": "misty-heron",
+      "links_in": 8,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/pumpkin-224.md"
+      ],
+      "title": "Misty heron",
+      "type": "topic",
+      "updated": "2024-05-16"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-12-05",
+      "group": "music",
+      "id": "misty-sail",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/ferry-144.md",
+        "raw/notes/lantern-347.md",
+        "raw/notes/workshop-205.md"
+      ],
+      "title": "Misty sail",
+      "type": "topic",
+      "updated": "2026-12-20"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-09-08",
+      "group": "work",
+      "id": "mossy-lantern",
+      "links_in": 1,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/heron-241.md",
+        "raw/notes/sail-238.md",
+        "raw/notes/sketch-315.md"
+      ],
+      "title": "Mossy lantern",
+      "type": "topic",
+      "updated": "2024-11-05"
+    },
+    {
+      "cluster": 5,
+      "created": "2025-10-29",
+      "group": "family",
+      "id": "mossy-ledger",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/orchard-268.md",
+        "raw/notes/sketch-176.md"
+      ],
+      "title": "Mossy ledger",
+      "type": "topic",
+      "updated": "2026-01-03"
+    },
+    {
+      "cluster": 5,
+      "created": "2026-07-19",
+      "group": "family",
+      "id": "mossy-workshop",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/voyage-331.md"
+      ],
+      "title": "Mossy workshop",
+      "type": "topic",
+      "updated": "2026-07-30"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-06-20",
+      "group": "music",
+      "id": "narrow-ferry",
+      "links_in": 0,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/beacon-111.md",
+        "raw/notes/beacon-124.md",
+        "raw/notes/chimney-279.md"
+      ],
+      "title": "Narrow ferry",
+      "type": "project",
+      "updated": "2026-07-01"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-07-12",
+      "group": "family",
+      "id": "narrow-recipe",
+      "links_in": 0,
+      "links_out": 6,
+      "sources": [
+        "raw/notes/almanac-136.md",
+        "raw/notes/festival-23.md"
+      ],
+      "title": "Narrow recipe",
+      "type": "project",
+      "updated": "2026-09-20"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-10-22",
+      "group": "family",
+      "id": "northern-lantern",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/ledger-41.md"
+      ],
+      "title": "Northern lantern",
+      "type": "topic",
+      "updated": "2026-12-20"
+    },
+    {
+      "cluster": 4,
+      "created": "2026-08-25",
+      "group": "work",
+      "id": "notes-on-amber-anvil",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-amber-anvil.md"
+      ],
+      "title": "Notes on amber anvil",
+      "type": "source-summary",
+      "updated": "2026-09-19"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-05-15",
+      "group": "workshop",
+      "id": "notes-on-amber-fern",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-amber-fern.md"
+      ],
+      "title": "Notes on amber fern",
+      "type": "source-summary",
+      "updated": "2026-05-21"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-09-16",
+      "group": "workshop",
+      "id": "notes-on-brass-melody",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-brass-melody.md"
+      ],
+      "title": "Notes on brass melody",
+      "type": "source-summary",
+      "updated": "2025-11-08"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-09-30",
+      "group": "workshop",
+      "id": "notes-on-copper-hinge",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-copper-hinge.md"
+      ],
+      "title": "Notes on copper hinge",
+      "type": "source-summary",
+      "updated": "2026-10-07"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-08-10",
+      "group": "workshop",
+      "id": "notes-on-distant-kettle",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-distant-kettle.md"
+      ],
+      "title": "Notes on distant kettle",
+      "type": "source-summary",
+      "updated": "2026-08-24"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-03-03",
+      "group": "family",
+      "id": "notes-on-distant-workshop",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/notes-on-distant-workshop.md"
+      ],
+      "title": "Notes on distant workshop",
+      "type": "source-summary",
+      "updated": "2025-03-17"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-03-03",
+      "group": "work",
+      "id": "notes-on-early-almanac",
+      "links_in": 5,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-early-almanac.md"
+      ],
+      "title": "Notes on early almanac",
+      "type": "source-summary",
+      "updated": "2024-03-21"
+    },
+    {
+      "cluster": 3,
+      "created": "2024-06-05",
+      "group": "music",
+      "id": "notes-on-early-cellar",
+      "links_in": 3,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/notes-on-early-cellar.md"
+      ],
+      "title": "Notes on early cellar",
+      "type": "source-summary",
+      "updated": "2024-07-14"
+    },
+    {
+      "cluster": 3,
+      "created": "2024-10-29",
+      "group": "music",
+      "id": "notes-on-ember-harvest",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-ember-harvest.md"
+      ],
+      "title": "Notes on ember harvest",
+      "type": "source-summary",
+      "updated": "2024-11-27"
+    },
+    {
+      "cluster": 5,
+      "created": "2024-11-28",
+      "group": "family",
+      "id": "notes-on-ember-voyage",
+      "links_in": 6,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-ember-voyage.md"
+      ],
+      "title": "Notes on ember voyage",
+      "type": "source-summary",
+      "updated": "2025-01-23"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-05-29",
+      "group": "music",
+      "id": "notes-on-golden-voyage",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-golden-voyage.md"
+      ],
+      "title": "Notes on golden voyage",
+      "type": "source-summary",
+      "updated": "2026-06-04"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-04-30",
+      "group": "family",
+      "id": "notes-on-granite-archive",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-granite-archive.md"
+      ],
+      "title": "Notes on granite archive",
+      "type": "source-summary",
+      "updated": "2026-06-01"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-12-05",
+      "group": "family",
+      "id": "notes-on-granite-lantern",
+      "links_in": 2,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-granite-lantern.md"
+      ],
+      "title": "Notes on granite lantern",
+      "type": "source-summary",
+      "updated": "2025-02-05"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-01-03",
+      "group": "music",
+      "id": "notes-on-harbour-garden",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-harbour-garden.md"
+      ],
+      "title": "Notes on harbour garden",
+      "type": "source-summary",
+      "updated": "2026-01-04"
+    },
+    {
+      "cluster": 4,
+      "created": "2025-04-30",
+      "group": "reading",
+      "id": "notes-on-harbour-orchard",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/notes-on-harbour-orchard.md"
+      ],
+      "title": "Notes on harbour orchard",
+      "type": "source-summary",
+      "updated": "2025-06-08"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-04-23",
+      "group": "family",
+      "id": "notes-on-hollow-melody",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-hollow-melody.md"
+      ],
+      "title": "Notes on hollow melody",
+      "type": "source-summary",
+      "updated": "2026-06-19"
+    },
+    {
+      "cluster": 4,
+      "created": "2025-07-19",
+      "group": "work",
+      "id": "notes-on-hollow-workshop",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-hollow-workshop.md"
+      ],
+      "title": "Notes on hollow workshop",
+      "type": "source-summary",
+      "updated": "2025-08-24"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-01-18",
+      "group": "family",
+      "id": "notes-on-iron-sketch",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-iron-sketch.md"
+      ],
+      "title": "Notes on iron sketch",
+      "type": "source-summary",
+      "updated": "2026-01-18"
+    },
+    {
+      "cluster": 2,
+      "created": "2023-12-28",
+      "group": "workshop",
+      "id": "notes-on-juniper-festival",
+      "links_in": 14,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-juniper-festival.md"
+      ],
+      "title": "Notes on juniper festival",
+      "type": "source-summary",
+      "updated": "2024-02-29"
+    },
+    {
+      "cluster": 5,
+      "created": "2025-12-12",
+      "group": "family",
+      "id": "notes-on-juniper-orchard",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-juniper-orchard.md"
+      ],
+      "title": "Notes on juniper orchard",
+      "type": "source-summary",
+      "updated": "2026-02-10"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-10-29",
+      "group": "family",
+      "id": "notes-on-lantern-bridge",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-lantern-bridge.md"
+      ],
+      "title": "Notes on lantern bridge",
+      "type": "source-summary",
+      "updated": "2026-12-20"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-11-28",
+      "group": "music",
+      "id": "notes-on-late-wick",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-late-wick.md"
+      ],
+      "title": "Notes on late wick",
+      "type": "source-summary",
+      "updated": "2026-12-20"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-08-25",
+      "group": "workshop",
+      "id": "notes-on-linen-archive",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-linen-archive.md"
+      ],
+      "title": "Notes on linen archive",
+      "type": "source-summary",
+      "updated": "2024-11-04"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-04-30",
+      "group": "harbour",
+      "id": "notes-on-meadow-orchard",
+      "links_in": 6,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-meadow-orchard.md"
+      ],
+      "title": "Notes on meadow orchard",
+      "type": "source-summary",
+      "updated": "2024-05-16"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-08-17",
+      "group": "travel",
+      "id": "notes-on-misty-lantern",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-misty-lantern.md"
+      ],
+      "title": "Notes on misty lantern",
+      "type": "source-summary",
+      "updated": "2024-09-04"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-08-17",
+      "group": "travel",
+      "id": "notes-on-misty-letter",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-misty-letter.md"
+      ],
+      "title": "Notes on misty letter",
+      "type": "source-summary",
+      "updated": "2025-09-02"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-04-15",
+      "group": "workshop",
+      "id": "notes-on-narrow-ferry",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-narrow-ferry.md"
+      ],
+      "title": "Notes on narrow ferry",
+      "type": "source-summary",
+      "updated": "2026-04-17"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-10-15",
+      "group": "music",
+      "id": "notes-on-narrow-mortar",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-narrow-mortar.md"
+      ],
+      "title": "Notes on narrow mortar",
+      "type": "source-summary",
+      "updated": "2026-11-13"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-05-07",
+      "group": "work",
+      "id": "notes-on-northern-anvil",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-northern-anvil.md"
+      ],
+      "title": "Notes on northern anvil",
+      "type": "source-summary",
+      "updated": "2024-07-21"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-10-08",
+      "group": "workshop",
+      "id": "notes-on-northern-pumpkin",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-northern-pumpkin.md"
+      ],
+      "title": "Notes on northern pumpkin",
+      "type": "source-summary",
+      "updated": "2025-11-18"
+    },
+    {
+      "cluster": 4,
+      "created": "2025-09-30",
+      "group": "work",
+      "id": "notes-on-orchard-workshop",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-orchard-workshop.md"
+      ],
+      "title": "Notes on orchard workshop",
+      "type": "source-summary",
+      "updated": "2025-10-11"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-11-20",
+      "group": "workshop",
+      "id": "notes-on-rustic-bridge",
+      "links_in": 2,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/notes-on-rustic-bridge.md"
+      ],
+      "title": "Notes on rustic bridge",
+      "type": "source-summary",
+      "updated": "2024-11-27"
+    },
+    {
+      "cluster": 5,
+      "created": "2025-12-27",
+      "group": "family",
+      "id": "notes-on-rustic-quilt",
+      "links_in": 2,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-rustic-quilt.md"
+      ],
+      "title": "Notes on rustic quilt",
+      "type": "source-summary",
+      "updated": "2026-02-25"
+    },
+    {
+      "cluster": 4,
+      "created": "2025-10-15",
+      "group": "work",
+      "id": "notes-on-saffron-harvest",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-saffron-harvest.md"
+      ],
+      "title": "Notes on saffron harvest",
+      "type": "source-summary",
+      "updated": "2025-12-03"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-05-07",
+      "group": "family",
+      "id": "notes-on-saffron-quilt",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-saffron-quilt.md"
+      ],
+      "title": "Notes on saffron quilt",
+      "type": "source-summary",
+      "updated": "2026-06-21"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-11-20",
+      "group": "workshop",
+      "id": "notes-on-salt-heron",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-salt-heron.md"
+      ],
+      "title": "Notes on salt heron",
+      "type": "source-summary",
+      "updated": "2026-12-18"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-07-12",
+      "group": "workshop",
+      "id": "notes-on-salt-sail",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-salt-sail.md"
+      ],
+      "title": "Notes on salt sail",
+      "type": "source-summary",
+      "updated": "2024-08-28"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-11-06",
+      "group": "reading",
+      "id": "notes-on-summer-archive",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-summer-archive.md"
+      ],
+      "title": "Notes on summer archive",
+      "type": "source-summary",
+      "updated": "2025-11-30"
+    },
+    {
+      "cluster": 5,
+      "created": "2025-03-10",
+      "group": "family",
+      "id": "notes-on-summer-ferry",
+      "links_in": 3,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-summer-ferry.md"
+      ],
+      "title": "Notes on summer ferry",
+      "type": "source-summary",
+      "updated": "2025-03-12"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-01-04",
+      "group": "harbour",
+      "id": "notes-on-tidal-lantern",
+      "links_in": 23,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/notes-on-tidal-lantern.md"
+      ],
+      "title": "Notes on tidal lantern",
+      "type": "source-summary",
+      "updated": "2024-02-03"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-06-20",
+      "group": "travel",
+      "id": "notes-on-velvet-orchard",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/notes-on-velvet-orchard.md"
+      ],
+      "title": "Notes on velvet orchard",
+      "type": "source-summary",
+      "updated": "2025-07-05"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-05-15",
+      "group": "family",
+      "id": "notes-on-willow-loom",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-willow-loom.md"
+      ],
+      "title": "Notes on willow loom",
+      "type": "source-summary",
+      "updated": "2025-05-31"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-01-03",
+      "group": "family",
+      "id": "notes-on-willow-river",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/notes-on-willow-river.md"
+      ],
+      "title": "Notes on willow river",
+      "type": "source-summary",
+      "updated": "2025-02-01"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-11-13",
+      "group": "music",
+      "id": "notes-on-winter-garden",
+      "links_in": 2,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/notes-on-winter-garden.md"
+      ],
+      "title": "Notes on winter garden",
+      "type": "source-summary",
+      "updated": "2024-12-21"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-04-23",
+      "group": "travel",
+      "id": "oren-ivory",
+      "links_in": 5,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/garden-284.md",
+        "raw/notes/lantern-257.md"
+      ],
+      "title": "Oren Ivory",
+      "type": "person",
+      "updated": "2025-04-27"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-11-28",
+      "group": "travel",
+      "id": "pale-beacon",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/trellis-367.md"
+      ],
+      "title": "Pale beacon",
+      "type": "project",
+      "updated": "2026-02-17"
+    },
+    {
+      "cluster": 4,
+      "created": "2023-12-21",
+      "group": "work",
+      "id": "paper-beacon",
+      "links_in": 12,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/harvest-342.md",
+        "raw/notes/notebook-246.md",
+        "raw/notes/tide-117.md"
+      ],
+      "title": "Paper beacon",
+      "type": "topic",
+      "updated": "2024-01-20"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-12-20",
+      "group": "travel",
+      "id": "paper-bridge",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/compass-287.md",
+        "raw/notes/kiln-393.md"
+      ],
+      "title": "Paper bridge",
+      "type": "project",
+      "updated": "2025-01-17"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-04-15",
+      "group": "family",
+      "id": "quiet-festival",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/sail-125.md"
+      ],
+      "title": "Quiet festival",
+      "type": "topic",
+      "updated": "2025-04-21"
+    },
+    {
+      "cluster": 3,
+      "created": "2024-12-12",
+      "group": "music",
+      "id": "quiet-orchard",
+      "links_in": 2,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/bridge-2.md",
+        "raw/notes/harvest-251.md",
+        "raw/notes/hinge-374.md"
+      ],
+      "title": "Quiet orchard",
+      "type": "topic",
+      "updated": "2025-01-22"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-06-27",
+      "group": "health",
+      "id": "quiet-workshop",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/archive-329.md",
+        "raw/notes/chimney-259.md",
+        "raw/notes/workshop-347.md"
+      ],
+      "title": "Quiet workshop",
+      "type": "project",
+      "updated": "2025-07-03"
+    },
+    {
+      "cluster": 4,
+      "created": "2026-08-03",
+      "group": "work",
+      "id": "rustic-river",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/cellar-180.md",
+        "raw/notes/harvest-18.md",
+        "raw/notes/ledger-101.md"
+      ],
+      "title": "Rustic river",
+      "type": "topic",
+      "updated": "2026-08-28"
+    },
+    {
+      "cluster": 3,
+      "created": "2025-10-22",
+      "group": "music",
+      "id": "rustic-sail",
+      "links_in": 4,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/notebook-219.md"
+      ],
+      "title": "Rustic sail",
+      "type": "topic",
+      "updated": "2025-10-27"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-01-11",
+      "group": "garden",
+      "id": "saffron-archive",
+      "links_in": 9,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/cellar-271.md",
+        "raw/notes/melody-393.md"
+      ],
+      "title": "Saffron archive",
+      "type": "topic",
+      "updated": "2024-02-15"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-12-20",
+      "group": "travel",
+      "id": "saffron-harvest",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/harvest-207.md",
+        "raw/notes/hinge-370.md",
+        "raw/notes/kiln-83.md"
+      ],
+      "title": "Saffron harvest",
+      "type": "topic",
+      "updated": "2026-03-10"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-02-23",
+      "group": "family",
+      "id": "saffron-trellis",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/sparrow-17.md",
+        "raw/notes/trellis-145.md"
+      ],
+      "title": "Saffron trellis",
+      "type": "topic",
+      "updated": "2026-03-19"
+    },
+    {
+      "cluster": 5,
+      "created": "2026-10-08",
+      "group": "family",
+      "id": "salt-heron",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/beacon-86.md",
+        "raw/notes/chimney-141.md",
+        "raw/notes/garden-234.md"
+      ],
+      "title": "Salt heron",
+      "type": "topic",
+      "updated": "2026-10-10"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-04-08",
+      "group": "health",
+      "id": "salt-pumpkin",
+      "links_in": 1,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/chimney-183.md",
+        "raw/notes/compass-209.md"
+      ],
+      "title": "Salt pumpkin",
+      "type": "topic",
+      "updated": "2024-07-02"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-09-08",
+      "group": "family",
+      "id": "silver-garden",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/lantern-385.md",
+        "raw/notes/mortar-63.md",
+        "raw/notes/river-32.md"
+      ],
+      "title": "Silver garden",
+      "type": "topic",
+      "updated": "2026-10-01"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-07-27",
+      "group": "family",
+      "id": "silver-ledger",
+      "links_in": 7,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/orchard-65.md"
+      ],
+      "title": "Silver ledger",
+      "type": "topic",
+      "updated": "2024-08-08"
+    },
+    {
+      "cluster": 2,
+      "created": "2026-03-17",
+      "group": "workshop",
+      "id": "sol-thorn",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/ledger-331.md"
+      ],
+      "title": "Sol Thorn",
+      "type": "person",
+      "updated": "2026-04-12"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-09-16",
+      "group": "family",
+      "id": "sol-thorn-2",
+      "links_in": 0,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/hinge-382.md",
+        "raw/notes/trellis-303.md"
+      ],
+      "title": "Sol Thorn 2",
+      "type": "person",
+      "updated": "2026-11-10"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-11-13",
+      "group": "harbour",
+      "id": "sol-vale",
+      "links_in": 2,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/anvil-337.md",
+        "raw/notes/notebook-308.md",
+        "raw/notes/notebook-60.md"
+      ],
+      "title": "Sol Vale",
+      "type": "person",
+      "updated": "2025-12-03"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-04-01",
+      "group": "health",
+      "id": "summer-melody",
+      "links_in": 5,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/workshop-196.md"
+      ],
+      "title": "Summer melody",
+      "type": "topic",
+      "updated": "2024-04-17"
+    },
+    {
+      "cluster": 4,
+      "created": "2024-09-23",
+      "group": "travel",
+      "id": "summer-notebook",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/bridge-375.md"
+      ],
+      "title": "Summer notebook",
+      "type": "topic",
+      "updated": "2024-09-28"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-04-01",
+      "group": "travel",
+      "id": "tidal-notebook",
+      "links_in": 0,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/sketch-112.md",
+        "raw/notes/sparrow-356.md"
+      ],
+      "title": "Tidal notebook",
+      "type": "topic",
+      "updated": "2026-04-01"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-12-27",
+      "group": "travel",
+      "id": "tidal-thicket",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/hinge-65.md",
+        "raw/notes/voyage-165.md"
+      ],
+      "title": "Tidal thicket",
+      "type": "topic",
+      "updated": "2025-03-01"
+    },
+    {
+      "cluster": 1,
+      "created": "2025-02-16",
+      "group": "travel",
+      "id": "uma-kerr",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/sail-228.md",
+        "raw/notes/trellis-102.md"
+      ],
+      "title": "Uma Kerr",
+      "type": "person",
+      "updated": "2025-02-28"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-06-27",
+      "group": "harbour",
+      "id": "use-cobalt-compass",
+      "links_in": 4,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/lantern-228.md",
+        "raw/notes/orchard-137.md"
+      ],
+      "title": "Use cobalt compass",
+      "type": "decision",
+      "updated": "2024-06-29"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-02-09",
+      "group": "work",
+      "id": "use-ember-sail",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/glaze-221.md",
+        "raw/notes/kiln-63.md",
+        "raw/notes/thicket-203.md"
+      ],
+      "title": "Use ember sail",
+      "type": "decision",
+      "updated": "2026-03-22"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-03-17",
+      "group": "family",
+      "id": "use-harbour-river",
+      "links_in": 3,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/melody-190.md",
+        "raw/notes/melody-241.md"
+      ],
+      "title": "Use harbour river",
+      "type": "decision",
+      "updated": "2024-03-21"
+    },
+    {
+      "cluster": 2,
+      "created": "2024-10-15",
+      "group": "workshop",
+      "id": "use-northern-garden",
+      "links_in": 3,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/archive-112.md",
+        "raw/notes/notebook-358.md"
+      ],
+      "title": "Use northern garden",
+      "type": "decision",
+      "updated": "2024-10-31"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-05-29",
+      "group": "family",
+      "id": "use-northern-sketch",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/melody-225.md"
+      ],
+      "title": "Use northern sketch",
+      "type": "decision",
+      "updated": "2024-06-15"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-04-23",
+      "group": "family",
+      "id": "use-saffron-melody",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/almanac-210.md",
+        "raw/notes/ledger-381.md",
+        "raw/notes/sparrow-190.md"
+      ],
+      "title": "Use saffron melody",
+      "type": "decision",
+      "updated": "2024-09-16"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-05-22",
+      "group": "workshop",
+      "id": "use-saffron-sail",
+      "links_in": 2,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/archive-351.md",
+        "raw/notes/bridge-138.md",
+        "raw/notes/fern-115.md"
+      ],
+      "title": "Use saffron sail",
+      "type": "decision",
+      "updated": "2025-05-27"
+    },
+    {
+      "cluster": 3,
+      "created": "2024-07-05",
+      "group": "music",
+      "id": "use-salt-archive",
+      "links_in": 10,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/anvil-108.md",
+        "raw/notes/heron-205.md"
+      ],
+      "title": "Use salt archive",
+      "type": "decision",
+      "updated": "2024-09-30"
+    },
+    {
+      "cluster": 0,
+      "created": "2026-06-05",
+      "group": "family",
+      "id": "use-salt-kettle",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/bridge-7.md",
+        "raw/notes/sketch-31.md"
+      ],
+      "title": "Use salt kettle",
+      "type": "decision",
+      "updated": "2026-07-21"
+    },
+    {
+      "cluster": 0,
+      "created": "2024-05-22",
+      "group": "family",
+      "id": "use-wide-compass",
+      "links_in": 4,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/fern-225.md",
+        "raw/notes/glaze-384.md"
+      ],
+      "title": "Use wide compass",
+      "type": "decision",
+      "updated": "2024-06-21"
+    },
+    {
+      "cluster": 1,
+      "created": "2024-01-26",
+      "group": "harbour",
+      "id": "velvet-almanac",
+      "links_in": 4,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/sparrow-184.md"
+      ],
+      "title": "Velvet almanac",
+      "type": "topic",
+      "updated": "2024-04-07"
+    },
+    {
+      "cluster": 0,
+      "created": "2025-07-12",
+      "group": "kitchen",
+      "id": "velvet-anvil",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/festival-365.md",
+        "raw/notes/tide-261.md",
+        "raw/notes/voyage-104.md"
+      ],
+      "title": "Velvet anvil",
+      "type": "project",
+      "updated": "2025-09-20"
+    },
+    {
+      "cluster": 3,
+      "created": "2025-01-10",
+      "group": "workshop",
+      "id": "velvet-hinge",
+      "links_in": 4,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/hinge-65.md",
+        "raw/notes/thicket-289.md"
+      ],
+      "title": "Velvet hinge",
+      "type": "topic",
+      "updated": "2025-02-12"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-03-03",
+      "group": "travel",
+      "id": "velvet-thicket",
+      "links_in": 0,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/ferry-335.md",
+        "raw/notes/ledger-378.md",
+        "raw/notes/letter-296.md"
+      ],
+      "title": "Velvet thicket",
+      "type": "topic",
+      "updated": "2026-04-06"
+    },
+    {
+      "cluster": 3,
+      "created": "2026-03-10",
+      "group": "music",
+      "id": "wide-notebook",
+      "links_in": 0,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/sparrow-161.md"
+      ],
+      "title": "Wide notebook",
+      "type": "topic",
+      "updated": "2026-05-06"
+    },
+    {
+      "cluster": 2,
+      "created": "2025-06-13",
+      "group": "workshop",
+      "id": "willow-quilt",
+      "links_in": 1,
+      "links_out": 2,
+      "sources": [
+        "raw/notes/heron-285.md",
+        "raw/notes/kiln-172.md",
+        "raw/notes/letter-112.md"
+      ],
+      "title": "Willow quilt",
+      "type": "topic",
+      "updated": "2025-07-04"
+    },
+    {
+      "cluster": 5,
+      "created": "2026-02-16",
+      "group": "family",
+      "id": "willow-sail",
+      "links_in": 2,
+      "links_out": 4,
+      "sources": [
+        "raw/notes/sketch-247.md"
+      ],
+      "title": "Willow sail",
+      "type": "topic",
+      "updated": "2026-04-08"
+    },
+    {
+      "cluster": 1,
+      "created": "2026-05-22",
+      "group": "travel",
+      "id": "willow-sparrow",
+      "links_in": 1,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/ferry-129.md",
+        "raw/notes/ledger-160.md",
+        "raw/notes/wick-265.md"
+      ],
+      "title": "Willow sparrow",
+      "type": "topic",
+      "updated": "2026-09-12"
+    },
+    {
+      "cluster": 3,
+      "created": "2025-08-10",
+      "group": "music",
+      "id": "winter-archive",
+      "links_in": 2,
+      "links_out": 1,
+      "sources": [
+        "raw/notes/almanac-382.md",
+        "raw/notes/lantern-188.md",
+        "raw/notes/workshop-191.md"
+      ],
+      "title": "Winter archive",
+      "type": "topic",
+      "updated": "2026-03-15"
+    },
+    {
+      "cluster": 5,
+      "created": "2026-06-13",
+      "group": "family",
+      "id": "winter-thicket",
+      "links_in": 1,
+      "links_out": 3,
+      "sources": [
+        "raw/notes/fern-101.md",
+        "raw/notes/trellis-98.md"
+      ],
+      "title": "Winter thicket",
+      "type": "topic",
+      "updated": "2026-07-18"
+    }
+  ],
+  "version": 1
+}
