@@ -3,7 +3,7 @@
 
 Next: [Phase 7 — UI redesign: theme system and five switchable styles](plans/phase-7.md) (first record in file order that isn't closed)
 
-## building
+## reviewing
 - [Phase 7 — UI redesign: theme system and five switchable styles](plans/phase-7.md)
 
 ## done

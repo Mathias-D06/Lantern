@@ -422,3 +422,12 @@ Isolated hand-off `handoffs/2026-12-20-phase-6-code-review/`, reviewing `base.di
 ## 2026-12-20 — The Wisp side (W4)
 
 Built in its own session in `C:\Users\mathi\Documents\Wisp` as commit `8f57380` on the local branch `lantern-voice-note` (Wisp decision D-062). Claude checked it against the contract: one-argument schema, text cleaned before the card, the whole text on the card, the vault re-checked at write time, links and junctions refused, `-voice-2` … `-voice-99`, only the relative path returned. Its 19 tests and Ruff pass; with `LANTERN_REPO` set, the cross-repo check passes too (20 of 20). Not pushed or merged; merging is the user's call. One unrelated Wisp test (calendar, expects "October 2026") fails on `main` as well.
+
+## 2026-12-21 — Phase 7 decisions
+
+The plan's own decisions are in `docs/plans/phase-7.md` ("Decisions"); these came after it.
+
+| # | Decision |
+|---|---|
+| T1 | Glassmorphism is the theme to polish (user, 2026-12-21); Classic stays the default for new installs. |
+| T2 | Aurora keeps its animated drift (24 s, `steps(24, end)`) at 4–6 % idle CPU, over the +2 % budget: an accepted exception (user, 2026-12-21). It costs only while Aurora is chosen with motion on; Reduce motion or a hidden window gives 0 %. |
