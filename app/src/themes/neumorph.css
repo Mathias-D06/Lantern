@@ -1,0 +1,158 @@
+/* Neumorphism (docs/plans/phase-7.md): one monochrome base (#E4E9F0 light / #262B33 dark) with paired light/dark
+   extrusion shadows, single brass accent, and a contrast boost: 1px border at >=3:1 on every control, 2px solid
+   accent focus ring with offset, and body/muted text kept at >=7:1. */
+:root[data-theme="neumorph"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #262B33;
+  --bg-image: none;
+  --surface: #262B33;
+  --surface-solid: #262B33;
+  --surface-read: #262B33;
+  --surface-2: #21262D;
+  --surface-hover: #2E343E;
+  --fg: #F2F5F9;
+  --muted: #C2CBD8;
+  --accent: #E6A84C;
+  --accent-hover: #F2BD6B;
+  --on-accent: #181207;
+  --link: #F2C06E;
+  --border: #38404C;
+  --border-control: #8A95A6;
+  --focus: #F2C06E;
+  --mark: #5A4216;
+  --on-mark: #FFF8EC;
+  --danger: #FFA8A8;
+  --tooltip-bg: #14171C;
+  --tooltip-fg: #F2F5F9;
+  --scrim: rgba(12, 15, 20, 0.65);
+  --scrollbar-thumb: #596373;
+  --graph-bg: #262B33;
+  --graph-link: rgba(194, 203, 216, 0.34);
+  --graph-selected: #FFFFFF;
+
+  --surface-filter: none;
+  --border-width: 1px;
+  --shadow-1: 7px 7px 15px rgba(15, 18, 23, 0.78), -6px -6px 14px rgba(56, 63, 76, 0.55);
+  --shadow-2: 12px 12px 26px rgba(11, 14, 18, 0.88), -10px -10px 22px rgba(58, 66, 79, 0.55);
+  --shadow-control: 4px 4px 9px rgba(15, 18, 23, 0.72), -4px -4px 8px rgba(56, 63, 76, 0.52);
+  --shadow-pressed: inset 3px 3px 7px rgba(13, 16, 20, 0.82), inset -3px -3px 7px rgba(58, 66, 79, 0.48);
+  --inset: inset 3px 3px 7px rgba(13, 16, 20, 0.78), inset -3px -3px 7px rgba(56, 63, 76, 0.46);
+  --press: none;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-button: 12px;
+
+  --font-ui: "Nunito", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Nunito", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Source Serif 4", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", monospace;
+  --weight-display: 750;
+  --display-tracking: -0.01em;
+  --read-size: 17px;
+  --leading-read: 1.72;
+
+  --dur-fast: 150ms;
+  --dur: 150ms;
+  --dur-slow: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+:root[data-theme="neumorph"][data-mode="light"] {
+  color-scheme: light;
+  --bg: #E4E9F0;
+  --bg-image: none;
+  --surface: #E4E9F0;
+  --surface-solid: #E4E9F0;
+  --surface-read: #E4E9F0;
+  --surface-2: #DCE2EB;
+  --surface-hover: #EDF1F6;
+  --fg: #141920;
+  --muted: #3A424E;
+  --accent: #8A5200;
+  --accent-hover: #6E4000;
+  --on-accent: #FFFFFF;
+  --link: #704100;
+  --border: #C4CEDB;
+  --border-control: #6B7686;
+  --focus: #8A5200;
+  --mark: #F6DCAA;
+  --on-mark: #141920;
+  --danger: #9B1C1C;
+  --tooltip-bg: #141920;
+  --tooltip-fg: #F4F7FA;
+  --scrim: rgba(20, 25, 32, 0.35);
+  --scrollbar-thumb: #8A96A8;
+  --graph-bg: #E4E9F0;
+  --graph-link: rgba(58, 66, 78, 0.34);
+  --graph-selected: #141920;
+
+  --surface-filter: none;
+  --border-width: 1px;
+  --shadow-1: 7px 7px 14px rgba(163, 174, 190, 0.72), -7px -7px 14px rgba(255, 255, 255, 0.92);
+  --shadow-2: 12px 12px 24px rgba(154, 166, 184, 0.8), -12px -12px 24px rgba(255, 255, 255, 0.96);
+  --shadow-control: 4px 4px 8px rgba(163, 174, 190, 0.66), -4px -4px 8px rgba(255, 255, 255, 0.9);
+  --shadow-pressed: inset 3px 3px 6px rgba(154, 166, 184, 0.74), inset -3px -3px 6px rgba(255, 255, 255, 0.88);
+  --inset: inset 3px 3px 7px rgba(163, 174, 190, 0.68), inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+  --press: none;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-button: 12px;
+
+  --font-ui: "Nunito", "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: "Nunito", "Segoe UI Variable", system-ui, sans-serif;
+  --font-read: "Source Serif 4", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", monospace;
+  --weight-display: 750;
+  --display-tracking: -0.01em;
+  --read-size: 17px;
+  --leading-read: 1.72;
+
+  --dur-fast: 150ms;
+  --dur: 150ms;
+  --dur-slow: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+/* Soft extruded surfaces: buttons rise out of the shared base, and press down into inset wells. */
+:root[data-theme="neumorph"] .btn:not(.btn-active):not([aria-pressed="true"]):not([aria-disabled="true"]),
+:root[data-theme="neumorph"] .recent-btn {
+  background-color: var(--surface);
+}
+
+:root[data-theme="neumorph"] .btn:hover:not(.btn-active):not([aria-pressed="true"]):not([aria-disabled="true"]),
+:root[data-theme="neumorph"] .recent-btn:hover {
+  background-color: var(--surface-hover);
+}
+
+:root[data-theme="neumorph"] .btn-active,
+:root[data-theme="neumorph"] .btn[aria-pressed="true"] {
+  box-shadow: var(--shadow-pressed);
+}
+
+:root[data-theme="neumorph"] .theme-card,
+:root[data-theme="neumorph"] .choice {
+  background-color: var(--surface);
+  box-shadow: var(--shadow-control);
+}
+
+:root[data-theme="neumorph"] .theme-card:has(input:checked),
+:root[data-theme="neumorph"] .choice:has(input:checked) {
+  background-color: var(--surface-2);
+  box-shadow: var(--shadow-pressed), inset 0 0 0 1px var(--accent);
+}
+
+:root[data-theme="neumorph"] .pages-row-selected {
+  box-shadow: var(--shadow-pressed);
+}
+
+/* The swatch strip on this theme's card in the Appearance dialog. */
+.swatch-neumorph .swatches span:nth-child(1) { background: #E4E9F0; }
+.swatch-neumorph .swatches span:nth-child(2) { background: #262B33; }
+.swatch-neumorph .swatches span:nth-child(3) { background: #E6A84C; }
+.swatch-neumorph .swatches span:nth-child(4) { background: #141920; }

@@ -42,12 +42,14 @@ function remarkWikilinks() {
 export interface PageMarkdownProps {
   body: string;
   slugs: Set<string>;
+  /** Page titles by slug: a bare [[slug]] shows its page's title (Phase 7). */
+  titles?: Map<string, string>;
   onWikilink: (slug: string) => void;
   onCitation: (citation: Citation) => void;
   onExternal: (url: string) => void;
 }
 
-export function PageMarkdown({ body, slugs, onWikilink, onCitation, onExternal }: PageMarkdownProps) {
+export function PageMarkdown({ body, slugs, titles, onWikilink, onCitation, onExternal }: PageMarkdownProps) {
   return (
     <Markdown
       remarkPlugins={[remarkGfm, remarkWikilinks]}
@@ -66,9 +68,11 @@ export function PageMarkdown({ body, slugs, onWikilink, onCitation, onExternal }
     if (href.startsWith(WIKI)) {
       const found = resolveLink(href.slice(WIKI.length), slugs);
       if (!found) return <span className="broken-link">{children}</span>;
+      const text = Array.isArray(children) && children.length === 1 ? children[0] : children;
+      const bare = typeof text === "string" && text.trim() === href.slice(WIKI.length).trim(); // [[slug]], no alias
       return (
         <button type="button" className="wikilink" aria-label={`Open page ${found.slug}`} onClick={() => onWikilink(found.slug)}>
-          {children}
+          {bare ? (titles?.get(found.slug) ?? children) : children}
         </button>
       );
     }

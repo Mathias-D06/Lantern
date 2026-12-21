@@ -12,10 +12,10 @@ Lantern is a personal second brain: the user's original material lives in `vault
 4. When you finish a step: append to `LOG.md`, update **Now**, run `check --fix`, commit.
 
 ## Now
-- focus: `docs/`
-- next: nothing planned: every roadmap phase is done. New work starts as a new record in `docs/plans/` with the user
-- waiting: nothing
-- updated: 2026-12-20
+- focus: `app/`
+- next: Phase 7 UI redesign (`docs/plans/phase-7.md`, merged into `main` 2026-12-21 after Claude reviewed Neon's theme commits): user foreground checks (title bar sync, edge resize), decide Aurora's idle CPU (4-6 % animated, over the +2 % budget; 0 % with Reduce motion), then pick one theme to polish
+- waiting: user review of `docs/ui-redesign/` gallery, foreground checks and the Aurora CPU decision
+- updated: 2026-12-21
 
 ## Map
 | Path | Form | Holds | Delegate |

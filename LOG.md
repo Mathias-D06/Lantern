@@ -119,3 +119,13 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - Report given to the user for Gate 2; status stays `reviewing` until they approve.
 ## 2026-12-20 gate | docs/plans/phase-6 done approved by user
 - "Approve Gate 2", after the step 9 report: Vitest 30, cargo test 8, Python 146, none skipped; scenarios 9-10 pass; the Wisp branch lantern-voice-note (8f57380) checked against the contract and left unmerged for the user.
+## 2026-12-20 gate | docs/plans/phase-7 approved approved by user
+- UI redesign plan approved in plan mode, with "Linked from" added and the graph idle CPU fix; branch ui-redesign.
+## 2026-12-20 step | Phase 7 step 1: phase record, 9 before screenshots of the fake vault (docs/ui-redesign/before/), long fake page restoration-log in the fixture vault; baseline startup 762 ms, idle CPU 0.45 % (dashboard) and 42 % (graph) of one core; Vitest 30 pass
+## 2026-12-20 step | Phase 7 step 2: graph render loop pauses 2 s after the layout settles and wakes on input; graph idle CPU 42 % -> 0.15 % of one core; Vitest 31 pass, tsc clean
+## 2026-12-20 step | Phase 7 step 3: theme system (src/themes/tokens.css, theme.ts, Appearance dialog, --theme/--mode flags, title bar sync), Classic ported to tokens, Linked from, page titles on wikilinks, search snippets, graph legend and open-page node, plain error text; fonts and playwright-core installed; Vitest 50, cargo test 8, tsc clean
+## 2026-12-20 step | Phase 7 steps 4-5: all five redesign themes committed one per style on ui-redesign (Glassmorphism e6abb74, Neumorphism 91fe560, Bauhaus 97a6267, Material 3 Expressive 1f51bd0, Aurora c340262); overflow: clip top-bar scroll fix and visibilitychange pause for Aurora; Vitest 61, tsc clean
+## 2026-12-20 step | Phase 7 step 6: gallery docs/ui-redesign/ (45 new screenshots + README with startup/CPU measurements and recommendation), Playwright CDP suite (app/tests/themes-cdp.mjs, 18/18 pass), UI scenarios 11-17 (app/tests/ui-scenarios.md); cargo test 8, Python 146, release rebuilt
+## 2026-12-21 handoff | app/.handoff NEON-REPORT-20261220-183338 (Phase 7 steps 4-6, e6abb74..29f194c) reviewed by Claude: ACCEPT; fixes: docs/ui-redesign/ listed as a docs/ extra (W409 cleared), Aurora header comment; Vitest 61, tsc clean, waymark 0 errors 0 warnings
+- Open: Aurora animated idle CPU 4-6 % is over the +2 % budget (user to choose slower steps, static blobs or keep); foreground checks; theme to polish.
+## 2026-12-21 step | Phase 7: ui-redesign merged into main (no push)

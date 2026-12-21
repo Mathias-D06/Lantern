@@ -14,5 +14,6 @@ Workshop notes on the brass lantern.[^1]
 
 - [[brass-lantern]]
 - [[choose-wick-type]]
+- [[restoration-log]]
 
 [^1]: [raw/notes/workshop.md](../raw/notes/workshop.md)

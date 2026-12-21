@@ -1,9 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AppearanceDialog } from "./Appearance";
 import { Dashboard } from "./Dashboard";
 import { GraphView } from "./GraphView";
 import { PagePanel } from "./PagePanel";
 import { SearchBox } from "./SearchBox";
+import { shownMode, startSession, subscribe } from "./theme";
+import { syncTitleBar } from "./titlebar";
 import { chooseVault, readVault, vaultPath, type Vault } from "./vault";
+import { backlinks } from "./wiki";
+
+/** The vault error as one plain sentence; the technical detail stays in a collapsed box below it. */
+function plainError(message: string): string {
+  if (/no wiki|graph\.json/i.test(message) && !/JSON\.parse|token/i.test(message)) return "This folder isn't a Lantern vault.";
+  if (/JSON|token/i.test(message)) return "The vault's graph file can't be read. Rebuilding the graph usually fixes it.";
+  return "Something went wrong while reading the vault.";
+}
 
 type View = "dashboard" | "graph";
 type Status = "loading" | "no-vault" | "ready" | "error";
@@ -18,6 +29,10 @@ export default function App() {
   const loadIdRef = useRef(0);
   const choosingRef = useRef(false);
   const errorHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  // The mode on screen (system changes included), so the native title bar matches it.
+  const mode = useSyncExternalStore(subscribe, shownMode);
+  useEffect(() => syncTitleBar(mode), [mode]);
 
   const loadVault = useCallback(async (showLoading: boolean) => {
     const id = ++loadIdRef.current;
@@ -26,6 +41,7 @@ export default function App() {
       const info = await vaultPath();
       if (loadIdRef.current !== id) return;
       setTestMode(info.test_mode);
+      if (showLoading) startSession(info); // first load: test-mode storage and the --theme / --mode flags
       if (!info.path) {
         setVault(null);
         setError(null);
@@ -95,6 +111,13 @@ export default function App() {
   }
 
   const slugs = useMemo(() => new Set(vault?.pages.map((p) => p.slug) ?? []), [vault]);
+  const titles = useMemo(() => new Map(vault?.graph.nodes.map((n) => [n.id, n.title]) ?? []), [vault]);
+  const types = useMemo(() => new Map(vault?.graph.nodes.map((n) => [n.id, n.type as string]) ?? []), [vault]);
+  const linkedFrom = useMemo(
+    () => (vault && selectedSlug ? backlinks(vault.graph, selectedSlug) : []),
+    [vault, selectedSlug],
+  );
+  const ready = status === "ready";
 
   const selectedPage = useMemo(
     () => (vault && selectedSlug ? vault.pages.find((p) => p.slug === selectedSlug) ?? null : null),
@@ -114,13 +137,16 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <span className="brand">Lantern</span>
+        <span className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          Lantern
+        </span>
         <nav className="topbar-nav" aria-label="Views">
           <button
             type="button"
             aria-label="Dashboard"
-            aria-pressed={view === "dashboard"}
-            className={view === "dashboard" ? "btn btn-active" : "btn"}
+            aria-pressed={ready && view === "dashboard"}
+            className={ready && view === "dashboard" ? "btn btn-active" : "btn"}
             onClick={() => setView("dashboard")}
           >
             Dashboard
@@ -128,15 +154,15 @@ export default function App() {
           <button
             type="button"
             aria-label="Graph"
-            aria-pressed={view === "graph"}
-            className={view === "graph" ? "btn btn-active" : "btn"}
+            aria-pressed={ready && view === "graph"}
+            className={ready && view === "graph" ? "btn btn-active" : "btn"}
             onClick={() => setView("graph")}
           >
             Graph
           </button>
         </nav>
 
-        <SearchBox pages={vault?.pages ?? []} onSelect={setSelectedSlug} />
+        <SearchBox pages={vault?.pages ?? []} types={types} onSelect={setSelectedSlug} />
 
         <div className="topbar-spacer" />
 
@@ -157,14 +183,34 @@ export default function App() {
           >
             Change vault
           </button>
+          <button
+            type="button"
+            className="btn icon-btn"
+            aria-label="Appearance"
+            title="Appearance"
+            aria-haspopup="dialog"
+            onClick={() => setAppearanceOpen(true)}
+          >
+            <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
         </div>
       </header>
+
+      <AppearanceDialog open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
 
       <div className="workspace">
         <main className={view === "graph" && status === "ready" ? "main-view main-view-graph" : "main-view"}>
           {status === "loading" && (
             <div className="state-box" role="status">
               <p>Loading vault…</p>
+              <div className="skeleton" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
             </div>
           )}
 
@@ -184,15 +230,24 @@ export default function App() {
 
           {status === "error" && (
             <section className="state-box" aria-label="Vault error">
+              <svg className="state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="7" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
               {/* Focused when shown, so keyboard focus isn't lost after a failed retry (code review C4). */}
               <h2 ref={errorHeadingRef} tabIndex={-1}>
                 Couldn&apos;t read the vault
               </h2>
               <p className="error-text" role="alert">
-                {error}
+                {plainError(error ?? "")}
               </p>
+              <details className="error-detail">
+                <summary>Details</summary>
+                <code>{error}</code>
+              </details>
               <div className="state-actions">
-                <button type="button" className="btn" aria-label="Reload" onClick={() => void loadVault(true)}>
+                <button type="button" className="btn btn-active" aria-label="Reload" onClick={() => void loadVault(true)}>
                   Reload
                 </button>
                 {/* Reload can't fix a wrong folder, so the way out is here too (docs/plans/phase-6.md, W5). */}
@@ -223,6 +278,8 @@ export default function App() {
             node={selectedNode}
             clusterName={selectedClusterName}
             slugs={slugs}
+            titles={titles}
+            backlinks={linkedFrom}
             onSelectPage={setSelectedSlug}
             onClose={() => setSelectedSlug(null)}
           />

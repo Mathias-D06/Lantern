@@ -1,27 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph3D, { type ForceGraph3DInstance } from "3d-force-graph";
 import { escapeHtml } from "./escape";
+import { THEME_EVENT, token } from "./theme";
 import type { Graph, GraphNode } from "./vault";
 import { visibleGraph } from "./wiki";
 
-// Okabe–Ito colour-blind safe palette (app/DESIGN.md).
-const PALETTE = [
-  "#E69F00",
-  "#56B4E9",
-  "#009E73",
-  "#F0E442",
-  "#0072B2",
-  "#D55E00",
-  "#CC79A7",
-  "#999999",
-];
+// Node colours are the theme's --palette-N (clusters) and --group-N (groups) tokens, Okabe–Ito in Classic.
+const PALETTE_SIZE = 8;
 
 function paletteIndex(index: number): number {
-  return ((index % PALETTE.length) + PALETTE.length) % PALETTE.length;
+  return ((index % PALETTE_SIZE) + PALETTE_SIZE) % PALETTE_SIZE;
 }
 
-function paletteColor(index: number): string {
-  return PALETTE[paletteIndex(index)];
+interface GraphColours {
+  bg: string;
+  link: string;
+  selected: string;
+  palette: string[];
+  groups: string[];
+}
+
+function readColours(): GraphColours {
+  const list = (prefix: string) => Array.from({ length: PALETTE_SIZE }, (_, i) => token(`--${prefix}-${i}`, "gray"));
+  return {
+    bg: token("--graph-bg", "black"),
+    link: token("--graph-link", "gray"),
+    selected: token("--graph-selected", "white"),
+    palette: list("palette"),
+    groups: list("group"),
+  };
 }
 
 function hashUnit(str: string, seed: number): number {
@@ -51,8 +58,10 @@ export interface GraphViewProps {
 export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: GraphViewProps) {
   const [showSummaries, setShowSummaries] = useState(false);
   const [colourByGroup, setColourByGroup] = useState(false);
+  const [colours, setColours] = useState(readColours);
   const containerRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraph3DInstance | null>(null);
+  const wakeRef = useRef<(restart: boolean) => void>(() => {});
   const onSelectRef = useRef(onSelectPage);
   onSelectRef.current = onSelectPage;
 
@@ -78,12 +87,9 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
     const el = containerRef.current;
     if (!el) return;
 
-    const readBg = () =>
-      getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0F172A";
-
     const fg = new ForceGraph3D(el);
     fg
-      .backgroundColor(readBg())
+      .backgroundColor(readColours().bg)
       .nodeId("id")
       .nodeLabel((node) => escapeHtml((node as GraphNode).title ?? ""))
       .linkLabel(() => "") // the default reads link.name into an HTML tooltip (code review C5)
@@ -93,11 +99,37 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
         if (id) onSelectRef.current(id);
       })
       .cooldownTicks(100)
+      .onEngineStop(() => {
+        settled = true;
+        sleepSoon();
+      })
       .showNavInfo(false);
+
+    // The render loop runs every frame even when nothing moves (42 % of a core idle, Phase 7):
+    // pause it once the layout has settled and the user has stopped interacting, wake it on input.
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sleepSoon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (settled) fg.pauseAnimation();
+      }, 2000);
+    };
+    const wake = () => {
+      fg.resumeAnimation();
+      sleepSoon();
+    };
+    wakeRef.current = (restart) => {
+      if (restart) settled = false; // a new layout runs until onEngineStop again
+      wake();
+    };
+    const inputs = ["pointerdown", "pointermove", "wheel", "keydown"] as const;
+    for (const name of inputs) el.addEventListener(name, wake, { passive: true });
 
     const syncSize = () => {
       if (el.clientWidth > 0 && el.clientHeight > 0) {
         fg.width(el.clientWidth).height(el.clientHeight);
+        wake();
       }
     };
     syncSize();
@@ -108,19 +140,16 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
       observer.observe(el);
     }
 
-    const mql =
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-color-scheme: light)")
-        : null;
-    const onSchemeChange = () => {
-      fg.backgroundColor(readBg());
-    };
-    mql?.addEventListener?.("change", onSchemeChange);
+    // A theme or mode change re-reads the tokens and repaints the same graph: no remount, no new layout.
+    const onTheme = () => setColours(readColours());
+    window.addEventListener(THEME_EVENT, onTheme);
 
     fgRef.current = fg;
     return () => {
-      mql?.removeEventListener?.("change", onSchemeChange);
+      window.removeEventListener(THEME_EVENT, onTheme);
       observer?.disconnect();
+      clearTimeout(timer);
+      for (const name of inputs) el.removeEventListener(name, wake);
       fg._destructor();
       fgRef.current = null;
     };
@@ -133,18 +162,28 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
     const nodes = testMode
       ? data.nodes.map((n) => ({ ...n, ...seededCoords(n.id) }))
       : data.nodes;
+    wakeRef.current(true); // new data restarts the layout
     fg.cooldownTicks(100).graphData({ nodes, links: data.links });
   }, [graph, showSummaries, testMode]);
 
   useEffect(() => {
     const fg = fgRef.current;
     if (!fg) return;
+    fg.backgroundColor(colours.bg).linkColor(() => colours.link);
     fg.nodeColor((node) => {
       const n = node as GraphNode;
-      const idx = colourByGroup ? (groupIndex.get(n.group) ?? 0) : n.cluster;
-      return paletteColor(idx);
+      if (n.id === selectedSlug) return colours.selected; // the open page stands out
+      return colourByGroup
+        ? colours.groups[paletteIndex(groupIndex.get(n.group) ?? 0)]
+        : colours.palette[paletteIndex(n.cluster)];
     });
-  }, [colourByGroup, groupIndex]);
+    wakeRef.current(false); // repaint once with the new colours
+  }, [colourByGroup, groupIndex, colours, selectedSlug]);
+
+  const legend = useMemo(() => {
+    if (colourByGroup) return [...groupIndex].map(([name, i]) => ({ name, cls: `group-${paletteIndex(i)}` }));
+    return graph.clusters.map((c) => ({ name: c.name, cls: `palette-${paletteIndex(c.id)}` }));
+  }, [colourByGroup, groupIndex, graph.clusters]);
 
   return (
     <div className="graph-view">
@@ -156,7 +195,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
               type="button"
               aria-label="Show summaries"
               aria-pressed={showSummaries}
-              className={showSummaries ? "btn btn-active" : "btn"}
+              className="btn toggle"
               onClick={() => setShowSummaries((v) => !v)}
             >
               Show summaries
@@ -165,7 +204,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
               type="button"
               aria-label="Colour by group"
               aria-pressed={colourByGroup}
-              className={colourByGroup ? "btn btn-active" : "btn"}
+              className="btn toggle"
               onClick={() => setColourByGroup((v) => !v)}
             >
               Colour by group
@@ -194,7 +233,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
                 </button>
                 <span className="pages-row-meta">
                   <span
-                    className={`colour-dot palette-${paletteIndex(idx)}`}
+                    className={`colour-dot ${colourByGroup ? "group" : "palette"}-${paletteIndex(idx)}`}
                     aria-hidden="true"
                   />
                   {cue}
@@ -207,6 +246,20 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
 
       <div className="graph-canvas-wrap">
         <div className="graph-canvas" ref={containerRef} />
+        <ul className="graph-legend" aria-label={colourByGroup ? "Group colours" : "Cluster colours"}>
+          {legend.map((item) => (
+            <li key={item.name}>
+              <span className={`colour-dot ${item.cls}`} aria-hidden="true" />
+              {item.name}
+            </li>
+          ))}
+          {selectedSlug && (
+            <li>
+              <span className="colour-dot legend-selected" aria-hidden="true" />
+              Open page
+            </li>
+          )}
+        </ul>
       </div>
     </div>
   );

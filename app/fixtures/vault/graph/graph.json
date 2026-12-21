@@ -3,7 +3,7 @@
     {
       "id": 0,
       "name": "brass-lantern",
-      "size": 7
+      "size": 8
     },
     {
       "id": 1,
@@ -18,7 +18,7 @@
     },
     {
       "name": "workshop",
-      "size": 7
+      "size": 8
     }
   ],
   "links": [
@@ -188,6 +188,31 @@
       "weight": 1
     },
     {
+      "source": "restoration-log",
+      "target": "brass-lantern",
+      "weight": 1
+    },
+    {
+      "source": "restoration-log",
+      "target": "chimney-glass",
+      "weight": 1
+    },
+    {
+      "source": "restoration-log",
+      "target": "choose-wick-type",
+      "weight": 1
+    },
+    {
+      "source": "restoration-log",
+      "target": "paraffin",
+      "weight": 1
+    },
+    {
+      "source": "restoration-log",
+      "target": "wicks",
+      "weight": 1
+    },
+    {
       "source": "seed-swap",
       "target": "compost",
       "weight": 1
@@ -235,6 +260,11 @@
     {
       "source": "src-inventory",
       "target": "paraffin",
+      "weight": 1
+    },
+    {
+      "source": "src-inventory",
+      "target": "restoration-log",
       "weight": 1
     },
     {
@@ -268,6 +298,11 @@
       "weight": 1
     },
     {
+      "source": "src-workshop",
+      "target": "restoration-log",
+      "weight": 1
+    },
+    {
       "source": "wicks",
       "target": "brass-lantern",
       "weight": 1
@@ -293,7 +328,7 @@
       "cluster": 0,
       "group": "workshop",
       "id": "brass-lantern",
-      "links_in": 6,
+      "links_in": 7,
       "links_out": 5,
       "sources": [
         "raw/notes/workshop.md",
@@ -307,7 +342,7 @@
       "cluster": 0,
       "group": "workshop",
       "id": "chimney-glass",
-      "links_in": 5,
+      "links_in": 6,
       "links_out": 4,
       "sources": [
         "raw/docs/inventory.pdf"
@@ -320,7 +355,7 @@
       "cluster": 0,
       "group": "workshop",
       "id": "choose-wick-type",
-      "links_in": 5,
+      "links_in": 6,
       "links_out": 4,
       "sources": [
         "raw/notes/workshop.md"
@@ -373,7 +408,7 @@
       "cluster": 0,
       "group": "workshop",
       "id": "paraffin",
-      "links_in": 5,
+      "links_in": 6,
       "links_out": 4,
       "sources": [
         "raw/docs/inventory.pdf"
@@ -392,6 +427,20 @@
         "raw/audio/memo.m4a"
       ],
       "title": "Pumpkins",
+      "type": "topic",
+      "updated": "2026-12-19"
+    },
+    {
+      "cluster": 0,
+      "group": "workshop",
+      "id": "restoration-log",
+      "links_in": 2,
+      "links_out": 5,
+      "sources": [
+        "raw/notes/workshop.md",
+        "raw/docs/inventory.pdf"
+      ],
+      "title": "Restoration log",
       "type": "topic",
       "updated": "2026-12-19"
     },
@@ -426,7 +475,7 @@
       "group": "workshop",
       "id": "src-inventory",
       "links_in": 0,
-      "links_out": 4,
+      "links_out": 5,
       "sources": [
         "raw/docs/inventory.pdf"
       ],
@@ -452,7 +501,7 @@
       "group": "workshop",
       "id": "src-workshop",
       "links_in": 0,
-      "links_out": 2,
+      "links_out": 3,
       "sources": [
         "raw/notes/workshop.md"
       ],
@@ -464,7 +513,7 @@
       "cluster": 0,
       "group": "workshop",
       "id": "wicks",
-      "links_in": 5,
+      "links_in": 6,
       "links_out": 4,
       "sources": [
         "raw/docs/inventory.pdf"

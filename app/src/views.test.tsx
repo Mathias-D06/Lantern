@@ -1,7 +1,7 @@
 // View tests for App, Dashboard, GraphView, PagePanel and SearchBox (docs/plans/phase-5.md, "Tests").
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Graph, GraphLink, GraphNode, Source, Vault, VaultInfo } from "./vault";
 
@@ -70,6 +70,9 @@ interface MockGraphInstance {
   graphDataCalls: Array<{ nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }>;
   cooldownTicksCalls: number[];
   destructorCalled: boolean;
+  onEngineStopFn?: () => void;
+  paused: number;
+  resumed: number;
 }
 
 const mockGraphInstances: MockGraphInstance[] = [];
@@ -78,7 +81,7 @@ vi.mock("3d-force-graph", () => {
   class MockForceGraph3D {
     private record: MockGraphInstance;
     constructor(el: HTMLElement) {
-      this.record = { el, graphDataCalls: [], cooldownTicksCalls: [], destructorCalled: false };
+      this.record = { el, graphDataCalls: [], cooldownTicksCalls: [], destructorCalled: false, paused: 0, resumed: 0 };
       mockGraphInstances.push(this.record);
     }
     backgroundColor() { return this; }
@@ -90,6 +93,10 @@ vi.mock("3d-force-graph", () => {
     onNodeClick(fn: (node: GraphNode) => void) { this.record.onNodeClickFn = fn; return this; }
     cooldownTicks(n: number) { this.record.cooldownTicksCalls.push(n); return this; }
     showNavInfo() { return this; }
+    linkColor() { return this; }
+    onEngineStop(fn: () => void) { this.record.onEngineStopFn = fn; return this; }
+    pauseAnimation() { this.record.paused++; return this; }
+    resumeAnimation() { this.record.resumed++; return this; }
     width() { return this; }
     height() { return this; }
     graphData(data: { nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }) {
@@ -113,6 +120,7 @@ const vaultMocks = vi.hoisted(() => ({
 vi.mock("./vault", () => vaultMocks);
 
 import App from "./App";
+import { GraphView } from "./GraphView";
 
 function useFixtureVault(name: string, testMode = false) {
   vaultMocks.vaultPath.mockResolvedValue({ path: `fixtures/${name}`, test_mode: testMode });
@@ -138,7 +146,7 @@ describe("App and Dashboard", () => {
 
     const byType = await screen.findByRole("region", { name: "Pages by type" });
     expect(within(byType).getByText("project").closest("li")?.textContent).toContain("2");
-    expect(within(byType).getByText("topic").closest("li")?.textContent).toContain("6");
+    expect(within(byType).getByText("topic").closest("li")?.textContent).toContain("7");
     expect(within(byType).getByText("decision").closest("li")?.textContent).toContain("1");
     expect(within(byType).getByText("person").closest("li")?.textContent).toContain("1");
     expect(within(byType).getByText("source-summary").closest("li")?.textContent).toContain("4");
@@ -148,12 +156,12 @@ describe("App and Dashboard", () => {
     expect(within(rawCard).getByText("Without summary").closest("li")?.textContent).toContain("0");
 
     const clustersCard = screen.getByRole("region", { name: "Clusters" });
-    expect(within(clustersCard).getByText("brass-lantern").closest("li")?.textContent).toContain("7");
+    expect(within(clustersCard).getByText("brass-lantern").closest("li")?.textContent).toContain("8");
     expect(within(clustersCard).getByText("garden-plan").closest("li")?.textContent).toContain("7");
 
     const groupsCard = screen.getByRole("region", { name: "Groups" });
     expect(within(groupsCard).getByText("garden").closest("li")?.textContent).toContain("7");
-    expect(within(groupsCard).getByText("workshop").closest("li")?.textContent).toContain("7");
+    expect(within(groupsCard).getByText("workshop").closest("li")?.textContent).toContain("8");
 
     const recentCard = screen.getByRole("region", { name: "Recently updated" });
     expect(within(recentCard).getAllByRole("button")).toHaveLength(10);
@@ -223,7 +231,7 @@ describe("App and Dashboard", () => {
     expect(regions[0]).toBe("Today");
     const picks = within(today).getAllByRole("button");
     expect(picks).toHaveLength(3);
-    const title = picks[0].textContent!;
+    const title = picks[0].getAttribute("aria-label")!;
     fireEvent.click(picks[0]);
     expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
   });
@@ -261,6 +269,32 @@ describe("App and Dashboard", () => {
 });
 
 describe("GraphView and PagePanel", () => {
+  it("pauses the render loop once the layout settles and wakes it on input (Phase 7)", () => {
+    vi.useFakeTimers();
+    try {
+      const { graph } = loadFixtureVault("vault");
+      render(<GraphView graph={graph} testMode selectedSlug={null} onSelectPage={() => {}} />);
+      const fg = mockGraphInstances[0];
+      vi.advanceTimersByTime(5000);
+      expect(fg.paused).toBe(0); // the layout is still running
+      fg.onEngineStopFn!();
+      vi.advanceTimersByTime(1999);
+      expect(fg.paused).toBe(0);
+      vi.advanceTimersByTime(1);
+      expect(fg.paused).toBe(1);
+      const resumed = fg.resumed;
+      fireEvent.pointerDown(fg.el);
+      expect(fg.resumed).toBe(resumed + 1);
+      vi.advanceTimersByTime(2000);
+      expect(fg.paused).toBe(2); // asleep again after the input stops
+      fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
+      vi.advanceTimersByTime(5000);
+      expect(fg.paused).toBe(2); // new data: no pause until the new layout settles
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens a page from the Pages list, follows a wikilink, and toggles summaries and group colour", async () => {
     useFixtureVault("vault", true);
     const { unmount } = render(<App />);
@@ -269,11 +303,11 @@ describe("GraphView and PagePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Graph" }));
 
     const pagesList = await screen.findByRole("region", { name: "Pages" });
-    // Summaries hidden by default: 10 visible nodes in title order
+    // Summaries hidden by default: 11 visible nodes in title order
     const listButtons = within(pagesList).getAllByRole("button").filter(
       (b) => b.getAttribute("aria-label") !== "Show summaries" && b.getAttribute("aria-label") !== "Colour by group",
     );
-    expect(listButtons).toHaveLength(10);
+    expect(listButtons).toHaveLength(11);
     expect(listButtons[0].textContent).toBe("Brass lantern restoration");
     expect(listButtons[listButtons.length - 1].textContent).toBe("Wicks");
 
@@ -292,7 +326,7 @@ describe("GraphView and PagePanel", () => {
     expect(fg).toBeDefined();
     expect(fg.cooldownTicksCalls.length).toBeGreaterThan(0);
     const firstNodes = fg.graphDataCalls[0].nodes;
-    expect(firstNodes).toHaveLength(10);
+    expect(firstNodes).toHaveLength(11);
     expect(firstNodes.every((n) => typeof n.x === "number" && typeof n.y === "number" && typeof n.z === "number")).toBe(true);
     expect(fg.nodeValFn!(firstNodes[0])).toBeGreaterThan(0);
 
@@ -301,9 +335,9 @@ describe("GraphView and PagePanel", () => {
     fg.onNodeClickFn!(paraffinNode);
     expect(await screen.findByRole("complementary", { name: "Paraffin" })).toBeTruthy();
 
-    // Toggle Show summaries -> 14 nodes
+    // Toggle Show summaries -> 15 nodes
     fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
-    await waitFor(() => expect(fg.graphDataCalls[fg.graphDataCalls.length - 1].nodes).toHaveLength(14));
+    await waitFor(() => expect(fg.graphDataCalls[fg.graphDataCalls.length - 1].nodes).toHaveLength(15));
 
     // Toggle Colour by group -> Pages list shows group text ("workshop" / "garden") and nodeColor updates
     fireEvent.click(screen.getByRole("button", { name: "Colour by group" }));
@@ -386,6 +420,54 @@ describe("GraphView and PagePanel", () => {
   });
 });
 
+describe("Phase 7 views", () => {
+  it("shows Linked from on a page and opens a linking page from it", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(within(screen.getByRole("region", { name: "Recently updated" })).getByRole("button", { name: "Garden plan" }));
+    const panel = await screen.findByRole("complementary", { name: "Garden plan" });
+    const linked = within(panel).getByRole("region", { name: "Linked from" });
+    fireEvent.click(within(linked).getByRole("button", { name: "Linked from Brass lantern restoration" }));
+    expect(await screen.findByRole("complementary", { name: "Brass lantern restoration" })).toBeTruthy();
+  });
+
+  it("opens Appearance from the top bar and switches the theme live", async () => {
+    useFixtureVault("vault");
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Glassmorphism" }));
+    expect(document.documentElement.dataset.theme).toBe("glass");
+    fireEvent.click(screen.getByRole("button", { name: "Close appearance" }));
+    expect(screen.queryByRole("radio", { name: "Glassmorphism" })).toBeNull();
+  });
+
+  it("doesn't mark a view tab as current while no vault is loaded", async () => {
+    vaultMocks.vaultPath.mockResolvedValue({ path: null, test_mode: false });
+    render(<App />);
+    await screen.findByText("No vault chosen");
+    expect(screen.getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("repaints the graph on a theme change and highlights the open page's node", async () => {
+    useFixtureVault("vault", true);
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    await screen.findByRole("region", { name: "Pages" });
+    const fg = mockGraphInstances[0];
+    const before = fg.nodeColorFn;
+    act(() => window.dispatchEvent(new Event("lantern-themechange")));
+    await waitFor(() => expect(fg.nodeColorFn).not.toBe(before));
+    expect(screen.getByRole("list", { name: "Cluster colours" })).toBeTruthy();
+    const node = fg.graphDataCalls[0].nodes.find((n) => n.id === "wicks")!;
+    const idle = fg.nodeColorFn!(node);
+    fireEvent.click(within(screen.getByRole("region", { name: "Pages" })).getByRole("button", { name: "Wicks" }));
+    await waitFor(() => expect(fg.nodeColorFn!(node)).not.toBe(idle));
+  });
+});
+
 describe("SearchBox", () => {
   it("ranks 'Pumpkins' first for 'pumpkins', opens it on Enter, and clears on Escape", async () => {
     useFixtureVault("vault");
@@ -397,7 +479,7 @@ describe("SearchBox", () => {
 
     const listbox = screen.getByRole("listbox");
     const buttons = within(listbox).getAllByRole("button");
-    expect(buttons[0].textContent).toBe("Pumpkins");
+    expect(buttons[0].getAttribute("aria-label")).toBe("Pumpkins");
 
     fireEvent.keyDown(input, { key: "Enter" });
     const panel = await screen.findByRole("complementary", { name: "Pumpkins" });
@@ -438,8 +520,8 @@ describe("Hostile vault safety", () => {
 
     const panel = await screen.findByRole("complementary", { name: hostileTitle });
     expect(within(panel).getByRole("heading", { level: 2, name: hostileTitle }).textContent).toBe(hostileTitle);
-    for (const tag of ["script", "img", "iframe", "svg"]) {
-      expect(container.querySelector(tag), tag).toBeNull();
+    for (const tag of ["script", "img", "iframe", "svg:not(.icon):not(.state-icon)"]) {
+      expect(container.querySelector(tag), tag).toBeNull(); // the app's own icons carry those classes
     }
 
     // Safe external link calls openUrl; unsafe links stay plain text

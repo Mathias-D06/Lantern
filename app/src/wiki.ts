@@ -150,3 +150,9 @@ export function todayPicks(graph: Graph, date: string): GraphNode[] {
   const pool = content.slice(0, Math.max(Math.ceil(content.length / 2), Math.min(content.length, 6)));
   return pool.sort((a, b) => order(pick.get(a.id)!, pick.get(b.id)!) || order(a.id, b.id)).slice(0, 3);
 }
+
+/** Pages that link to `slug`, by title (docs/plans/phase-7.md, "Linked from"). Graph links are directed. */
+export function backlinks(graph: Graph, slug: string): GraphNode[] {
+  const from = new Set(graph.links.filter((l) => l.target === slug && l.source !== slug).map((l) => l.source));
+  return graph.nodes.filter((n) => from.has(n.id)).sort((a, b) => order(a.title, b.title) || order(a.id, b.id));
+}

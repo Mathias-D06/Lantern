@@ -18,6 +18,9 @@ export interface PagePanelProps {
   node: GraphNode | undefined;
   clusterName: string | undefined;
   slugs: Set<string>;
+  titles?: Map<string, string>;
+  /** Pages whose links point here, from the graph (Phase 7, "Linked from"). */
+  backlinks?: GraphNode[];
   onSelectPage: (slug: string) => void;
   onClose: () => void;
 }
@@ -27,6 +30,8 @@ export function PagePanel({
   node,
   clusterName,
   slugs,
+  titles,
+  backlinks = [],
   onSelectPage,
   onClose,
 }: PagePanelProps) {
@@ -120,11 +125,34 @@ export function PagePanel({
           <PageMarkdown
             body={body}
             slugs={slugs}
+            titles={titles}
             onWikilink={onSelectPage}
             onCitation={(c) => void handleCitation(c)}
             onExternal={(url) => void openUrl(url)}
           />
         </article>
+
+        <section className="backlinks" aria-label="Linked from">
+          <h3 className="section-title">Linked from</h3>
+          {backlinks.length === 0 ? (
+            <p className="dash-empty">No pages link here yet.</p>
+          ) : (
+            <ul className="backlink-list">
+              {backlinks.map((n) => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    className="btn backlink-btn"
+                    aria-label={`Linked from ${n.title}`}
+                    onClick={() => onSelectPage(n.id)}
+                  >
+                    {n.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {citation && (
           <section className="source-panel" aria-label="Source">

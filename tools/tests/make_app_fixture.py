@@ -69,6 +69,79 @@ CONTENT = {
     "jane-doe": ("person", "garden", "Jane Doe", [("Jane Doe runs the seed swap.", GARDEN, "")],
                  ["garden-plan", "pumpkins", "compost", "seed-swap"]),
 }
+CONTENT["restoration-log"] = ("topic", "workshop", "Restoration log",
+                              [("long-form reading page", WORKSHOP, ""), ("", PDF, "#page=1"), ("", PDF, "#page=2")],
+                              ["brass-lantern", "wicks", "chimney-glass", "paraffin", "choose-wick-type"])
+# A long page for reading comfort in the app's themes (Phase 7): headings, lists, a table, a quote, code.
+LONG_BODY = f"""# Restoration log
+
+A running log of the storm lantern restoration, written up from the workshop notes and the harbour inventory.
+It is long on purpose, so the reader view can be judged on real paragraphs rather than one line.[^1]
+
+## Where it started
+
+The lantern came out of the shed with a dented fount, a seized burner and a chimney glass that rattled in its
+cage. Nothing was missing, which is rare for a lantern this old, and the brass under the tarnish was sound. The
+first evening went on taking it apart slowly and laying every piece on a towel in the order it came off, so it
+could go back together the same way. A photograph of the towel would have saved an hour later on.
+
+The plan was simple: clean, straighten, replace what is worn, and keep as much of the original as possible.
+Polishing it to a mirror was ruled out early; a working lantern with an honest patina was the goal, not a shelf
+ornament. That choice shaped every later step, from the cleaning mix to the wick.
+
+## Parts and supplies
+
+The inventory lists what arrived for the job.[^2] Most of it was on hand already; the wicks were the one thing
+that had to be ordered, and they turned up on a Tuesday.
+
+| Part | State | Action |
+|---|---|---|
+| Fount | dented, sound | tap out the dent from inside |
+| Burner | seized | soak, then free the wick winder |
+| Chimney glass | cracked | replace |
+| Wick | missing | flat cotton, see [[choose-wick-type]] |
+| Fuel | none | paraffin from the store |
+
+## Cleaning
+
+- Soak the brass parts in warm soapy water for an hour.
+- Scrub the seams with a soft brush; never a wire one, which scratches.
+- Rinse, dry at once, and leave the burner in a warm place overnight.
+- Wipe a thin film of oil on the winder spindle before it goes back.
+
+> Take it apart slowly, keep the pieces in order, and put it back the way it came off.
+
+The soak loosened most of the old soot. What stayed was soft enough to lift with a wooden skewer, which is
+gentler than any tool made for the job. The burner needed a second soak before the winder would turn, and even
+then it turned stiffly until the oil had worked into the thread.
+
+## The chimney glass
+
+A scanned margin note on the inventory says the cracked chimney glass has to go.[^3] The crack ran from the rim
+halfway down, the kind that grows with heat, so there was no question of keeping it. The replacement is the same
+height and the same diameter at the base; anything taller would draw the flame too hard and smoke the glass.
+
+## Trimming the wick
+
+Flat cotton wicks burn cleanly if they are trimmed straight across and then the corners are taken off. A wick
+trimmed to a point burns high in the middle and smokes; a wick trimmed with ragged edges flickers. The note for
+next time reads:
+
+```
+trim straight, nip both corners, light low, raise slowly
+```
+
+## What is left
+
+1. Fill the fount halfway with paraffin and let the wick soak for an hour before the first light.
+2. Light it low, then raise the flame slowly until it just stops smoking.
+3. Run it for an evening and check the seams for any weeping fuel.
+
+See also [[brass-lantern]], [[wicks]], [[chimney-glass]] and [[paraffin]].
+
+{foot(1, WORKSHOP)}
+{foot(2, PDF, "#page=1")}
+{foot(3, PDF, "#page=2")}"""
 SUMMARIES = {
     "src-workshop": (WORKSHOP, "workshop", "Workshop notes on the brass lantern."),
     "src-garden": (GARDEN, "garden", "Garden notes for the coming year."),
@@ -117,6 +190,8 @@ def fake_vault():
     }
     for slug, spec in CONTENT.items():
         files[f"wiki/{slug}.md"] = content_page(slug, spec)
+    type_, group, _, claims, _ = CONTENT["restoration-log"]
+    files["wiki/restoration-log.md"] = page(type_, group, list(dict.fromkeys(c[1] for c in claims)), LONG_BODY)
     for slug, (raw, group, text) in SUMMARIES.items():
         fed = "".join(f"- [[{s}]]\n" for s, spec in CONTENT.items() if raw in [c[1] for c in spec[3]])
         files[f"wiki/{slug}.md"] = page("source-summary", group, [raw],
