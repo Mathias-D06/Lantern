@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-12-21T18:19:51.407Z",
+        "reason": "Material 3 Expressive theme uses Google's own M3 type family (Roboto Flex, Roboto Serif); named in docs/plans/phase-7.md, which the user approved"
+      }
+    ]
+  }
+}

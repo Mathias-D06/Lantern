@@ -129,3 +129,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-21 handoff | app/.handoff NEON-REPORT-20261220-183338 (Phase 7 steps 4-6, e6abb74..29f194c) reviewed by Claude: ACCEPT; fixes: docs/ui-redesign/ listed as a docs/ extra (W409 cleared), Aurora header comment; Vitest 61, tsc clean, waymark 0 errors 0 warnings
 - Open: Aurora animated idle CPU 4-6 % is over the +2 % budget (user to choose slower steps, static blobs or keep); foreground checks; theme to polish.
 ## 2026-12-21 step | Phase 7: ui-redesign merged into main (no push)
+## 2026-12-21 step | Phase 7 polish: Glassmorphism chosen by the user; calmer page tiles (hover/focus lift), gap-free dashboard grid, open-page node 4x larger (teal in Glass light); tile contrast added to the AA test; Vitest 61, tsc clean; idle CPU 0.15 % dashboard and graph; gallery glass-* images updated

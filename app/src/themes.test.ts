@@ -151,6 +151,19 @@ describe("WCAG AA contrast in every theme and mode", () => {
         check("--on-accent", "--accent", 4.5);
         check("--on-accent", "--accent-hover", 4.5);
         check("--tooltip-fg", "--tooltip-bg", 4.5);
+        // Page tiles (Glassmorphism): a tint over a card over the backdrop, at rest and on hover.
+        for (const tile of ["--tile-bg", "--tile-bg-hover"].filter((n) => t.has(n))) {
+          for (const back of backdrops) {
+            const ground = over(c(tile), over(c("--surface"), back));
+            for (const [fg, min] of [["--fg", 4.5], ["--muted", 4.5], ["--focus", 3]] as const) {
+              const r = ratio(over(c(fg), ground), ground);
+              if (r < min) failures.push(`${fg} on ${tile}: ${r.toFixed(2)} < ${min}`);
+            }
+          }
+          const hovered = over(c("--tile-bg-hover"), over(c("--surface"), backdrops[0]));
+          const edge = ratio(over(c("--border-control"), hovered), hovered);
+          if (edge < 3) failures.push(`--border-control on --tile-bg-hover: ${edge.toFixed(2)} < 3`);
+        }
         const mark = over(c("--mark"), over(c("--surface-2"), over(c("--surface-read"), backdrops[0])));
         const markRatio = ratio(over(c("--on-mark"), mark), mark);
         if (markRatio < 4.5) failures.push(`--on-mark on --mark: ${markRatio.toFixed(2)}`);

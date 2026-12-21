@@ -93,7 +93,6 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
       .nodeId("id")
       .nodeLabel((node) => escapeHtml((node as GraphNode).title ?? ""))
       .linkLabel(() => "") // the default reads link.name into an HTML tooltip (code review C5)
-      .nodeVal((node) => Math.max(1, ((node as GraphNode).links_in ?? 0) + 1))
       .onNodeClick((node) => {
         const id = (node as GraphNode).id;
         if (id) onSelectRef.current(id);
@@ -170,6 +169,11 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: Graph
     const fg = fgRef.current;
     if (!fg) return;
     fg.backgroundColor(colours.bg).linkColor(() => colours.link);
+    // The open page is drawn larger as well as in its own colour, so it reads as selected in every theme.
+    fg.nodeVal((node) => {
+      const n = node as GraphNode;
+      return Math.max(1, (n.links_in ?? 0) + 1) * (n.id === selectedSlug ? 4 : 1);
+    });
     fg.nodeColor((node) => {
       const n = node as GraphNode;
       if (n.id === selectedSlug) return colours.selected; // the open page stands out

@@ -43,6 +43,12 @@ Budget from [`docs/plans/phase-7.md`](../plans/phase-7.md): startup ≤ +100 ms 
 5. **Aurora** — Dramatic dark-only atmosphere with Newsreader serif and glowing teal focus/active rings. Great for evening reading, especially with Reduce motion enabled (0.00 % idle CPU); with animation active it trades ~4–6 % idle CPU for the slow ambient drift.
 6. **Classic** — The Phase 5 slate baseline ported onto tokens; fast, familiar, and still the default fallback.
 
+**Chosen for polish (2026-12-21): Glassmorphism.** The user picked three items. The screenshots in `glass-dark/` and `glass-light/` now show the polished theme.
+- **Calmer page tiles:** the Today and Recently updated tiles get a frosted fill with a soft edge. On hover and keyboard focus the edge brightens to 3:1 and the tile lifts 2 px; when pressed it settles back (`05-tile-hover-focus.png`). The contrast test now also checks tile text at rest and on hover, over every backdrop field, which lightened dark-mode muted text to `#D0DAD7`.
+- **No holes in the dashboard:** Today gets its own row with its tiles spread across it. The four count cards share one row at equal height, two by two when the page panel is open and one column below 560 px (container queries, Glassmorphism only).
+- **Clearer open-page node:** the open page's node is drawn 4× the volume in every theme. In Glassmorphism light it is sea teal instead of dark grey; amber would vanish among the brass-lantern cluster.
+- **Measured after the polish:** startup 510 ms; idle CPU 0.15 % of one core on both the dashboard and the graph.
+
 **Recommendation to polish:** **Glassmorphism** (for an atmospheric signature look that still stays at 0.31 % idle CPU) or **Material 3 Expressive** (for maximum day-to-day reading calm and tonal hierarchy across both light and dark modes).
 
 ## Foreground-Only Checks (for the user)
