@@ -1,6 +1,6 @@
 /* Aurora (docs/plans/phase-7.md): dark only, near-black blue ground with three slow drifting colour blobs
-   (teal, amber, rose) on their own compositor layers using transform-only 24s keyframes, paused when the window
-   is hidden (data-hidden="true") or motion is reduced (data-motion="reduce"). Translucent panels with glowing
+   (teal, amber, rose) on one compositor layer (body::before) using transform-only 24s stepped keyframes, paused
+   when the window is hidden (data-hidden="true") or motion is reduced (data-motion="reduce"). Translucent panels with glowing
    1px borders and glow focus rings; reading panel stays nearly opaque (92%) for comfortable long-form reading. */
 :root[data-theme="aurora"][data-mode="dark"] {
   color-scheme: dark;

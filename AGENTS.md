@@ -13,9 +13,9 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 7 UI redesign (`docs/plans/phase-7.md`, branch `ui-redesign`): Claude code review of commits `e6abb74`..HEAD (see `app/.handoff/NEON-REPORT-20261220-183338.md`), user foreground checks (title bar sync, edge resize), then pick one theme to polish
-- waiting: user review of `docs/ui-redesign/` gallery and foreground checks; Claude review of all Phase 7 theme commits
-- updated: 2026-12-20
+- next: Phase 7 UI redesign (`docs/plans/phase-7.md`, merged into `main` 2026-12-21 after Claude reviewed Neon's theme commits): user foreground checks (title bar sync, edge resize), decide Aurora's idle CPU (4-6 % animated, over the +2 % budget; 0 % with Reduce motion), then pick one theme to polish
+- waiting: user review of `docs/ui-redesign/` gallery, foreground checks and the Aurora CPU decision
+- updated: 2026-12-21
 
 ## Map
 | Path | Form | Holds | Delegate |
