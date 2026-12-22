@@ -163,3 +163,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - In advance, not in person: "do everything automatically ... and when you have finished phase 9 write a report" (E0). The user hasn't seen the result yet.
 ## 2026-12-22 step | Phase 9 closed: report in docs/plans/phase-9.md; prototypes/ removed (F9, last at c036d54); app pictures and frame times in docs/research/graph-gallery/; Cua Driver scenarios 18-25 and graph-cdp.mjs pass on the final build; no Phase 10 (E38)
 ## 2026-12-22 step | Phase 10 planned: renderer tested in the packaged app (WebGPU works without flags), reference notes in docs/research/graph-realism.md, plan in docs/plans/phase-10.md, decisions X1-X9
+## 2026-12-22 handoff | phase-10-plan-review to neon (isolated, review only)
