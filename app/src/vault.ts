@@ -55,6 +55,8 @@ export interface VaultInfo {
   /** --graph-style / --quality launch flags, for this run only (Phase 9). */
   graph_style?: string | null;
   quality?: string | null;
+  /** --graph-bench: the speed page instead of the app (Phase 10). Test mode only. */
+  graph_bench?: boolean;
 }
 
 export const vaultPath = () => invoke<VaultInfo>("vault_path");

@@ -335,8 +335,17 @@ async function themes() {
   await page.context().close();
 }
 
+async function bench() {
+  const page = await open(GRAPHS[1], { info: { path: null, graph_bench: true, graph_style: "lantern", quality: "low" } });
+  await page.getByRole("button", { name: "Copy results" }).waitFor({ timeout: 40000 });
+  const cells = await page.locator(".graph-bench-results tbody td").allInnerTexts();
+  check("bench: one row, with a GPU time and a frame gap", cells.length === 6 && Number(cells[2]) > 0 && Number(cells[3]) > 0, cells.join(" | "));
+  check("bench: no errors", page.errors.length === 0, page.errors.join(" | "));
+  await page.context().close();
+}
+
 const t0 = Date.now();
-const jobs = { gpu: () => presets(false), gl: () => presets(true), stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { bench, gpu: () => presets(false), gl: () => presets(true), stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : Object.keys(jobs);
 const run = async (name) => {
   try {

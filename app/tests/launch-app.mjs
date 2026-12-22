@@ -33,7 +33,7 @@ async function waitForCdp(port, timeoutMs = 15000) {
 }
 
 /** Starts the packaged app in test mode on a copy of a vault, never the real one, and connects to its WebView2. */
-export async function launchApp({ vaultDir, userDataDir, extraArgs = [] }) {
+export async function launchApp({ vaultDir, userDataDir, extraArgs = [], shows = '[aria-label="Pages by type"]' }) {
   const port = await freePort();
   const child = spawn(EXE, ["--test-mode", "--vault", vaultDir, ...extraArgs], {
     env: {
@@ -59,7 +59,7 @@ export async function launchApp({ vaultDir, userDataDir, extraArgs = [] }) {
       if (!page) await new Promise((r) => setTimeout(r, 100));
     }
     assert.ok(page, "Lantern page did not appear in WebView2");
-    await page.locator('[aria-label="Pages by type"]').waitFor({ state: "visible", timeout: 15000 });
+    await page.locator(shows).waitFor({ state: "visible", timeout: 15000 });
     return {
       browser,
       page,

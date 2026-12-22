@@ -764,6 +764,7 @@ export class GraphEngine {
     return i === null ? null : this.data!.nodes[i].id;
   };
   awake = () => this.raf !== 0;
+  gpuMs = () => this.adapter?.gpuMs?.() ?? null;
 
   dispose() {
     this.seq++;

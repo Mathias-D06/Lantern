@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AppearanceDialog } from "./Appearance";
 import { Dashboard } from "./Dashboard";
 import { startGraphSession } from "./graph/settings";
@@ -7,7 +7,7 @@ import { PagePanel } from "./PagePanel";
 import { SearchBox } from "./SearchBox";
 import { shownMode, startSession, subscribe } from "./theme";
 import { syncTitleBar } from "./titlebar";
-import { chooseVault, readVault, vaultPath, type Vault } from "./vault";
+import { chooseVault, readVault, vaultPath, type Vault, type VaultInfo } from "./vault";
 import { backlinks } from "./wiki";
 
 /** The vault error as one plain sentence; the technical detail stays in a collapsed box below it. */
@@ -17,6 +17,8 @@ function plainError(message: string): string {
   return "Something went wrong while reading the vault.";
 }
 
+const GraphBench = lazy(() => import("./graph/bench"));
+
 type View = "dashboard" | "graph";
 type Status = "loading" | "no-vault" | "ready" | "error";
 
@@ -24,6 +26,7 @@ export default function App() {
   const [status, setStatus] = useState<Status>("loading");
   const [vault, setVault] = useState<Vault | null>(null);
   const [testMode, setTestMode] = useState(false);
+  const [bench, setBench] = useState<VaultInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("dashboard");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
@@ -51,6 +54,7 @@ export default function App() {
         startSession(info);
         startGraphSession(info);
       }
+      if (info.graph_bench) return setBench((b) => b ?? info); // the same object, so a window focus doesn't start it again
       if (!info.path) {
         setVault(null);
         setError(null);
@@ -144,6 +148,8 @@ export default function App() {
     if (!vault || !selectedNode) return undefined;
     return vault.graph.clusters.find((c) => c.id === selectedNode.cluster)?.name;
   }, [vault, selectedNode]);
+
+  if (bench) return <Suspense><GraphBench info={bench} /></Suspense>;
 
   return (
     <div className="app-shell">

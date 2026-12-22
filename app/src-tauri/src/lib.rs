@@ -33,6 +33,7 @@ struct Looks {
     mode: Option<String>,
     graph_style: Option<String>,
     quality: Option<String>,
+    graph_bench: bool,
 }
 
 #[derive(Serialize)]
@@ -330,6 +331,11 @@ fn word_flag(args: &[String], name: &str) -> Option<String> {
     (value.len() <= 20 && !value.is_empty() && value.bytes().all(|b| b.is_ascii_lowercase())).then(|| value.clone())
 }
 
+/// `--graph-bench`: the speed page on invented pages. Only in test mode, and then no vault is opened.
+fn bench_flag(args: &[String]) -> bool {
+    parse_args(args).0 && args.iter().any(|a| a == "--graph-bench")
+}
+
 fn starting_vault(app: &AppHandle, flag: Option<PathBuf>) -> Option<PathBuf> {
     if let Some(dir) = flag {
         return check_vault(&dir).ok();
@@ -352,13 +358,14 @@ pub fn run() {
         mode: word_flag(&args, "--mode"),
         graph_style: word_flag(&args, "--graph-style"),
         quality: word_flag(&args, "--quality"),
+        graph_bench: bench_flag(&args),
     };
     tauri::Builder::default()
         // Initialised for its Rust API only: no capability grants any dialog:* permission to the page.
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let handle = app.handle().clone();
-            let vault = if test_mode && flag.is_none() { None } else { starting_vault(&handle, flag.clone()) };
+            let vault = if looks.graph_bench || (test_mode && flag.is_none()) { None } else { starting_vault(&handle, flag.clone()) };
             log(&handle, &format!("started; test mode {test_mode}; vault {:?}; {looks:?}", vault.as_deref().map(display)));
             app.manage(AppState { vault: Mutex::new(vault), test_mode, looks: looks.clone() });
             Ok(())
@@ -529,6 +536,8 @@ mod tests {
         assert_eq!(word_flag(&words("lantern --theme"), "--theme"), None);
         assert_eq!(word_flag(&words("lantern --theme ../x"), "--theme"), None);
         assert_eq!(word_flag(&words("lantern --theme Glass"), "--theme"), None);
+        assert!(bench_flag(&words("lantern --test-mode --graph-bench")));
+        assert!(!bench_flag(&words("lantern --graph-bench")));
     }
 
     #[test]

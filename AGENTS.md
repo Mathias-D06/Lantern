@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 10 on the `graph-extreme` branch: after the user's yes at the look check, steps 4-8 of docs/plans/phase-10.md
-- waiting: the user's look check of Lantern festival (docs/research/graph-gallery/extreme/README.md), and the renderer test on the desktop
+- next: Phase 10 on the `graph-extreme` branch, steps 4-8 of docs/plans/phase-10.md, then stop at Gate 2
+- waiting: the renderer test on the desktop
 - updated: 2026-12-22
 
 ## Map

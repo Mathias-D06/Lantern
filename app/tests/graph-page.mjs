@@ -87,6 +87,7 @@ export async function open(graph, { info = {}, appearance = {}, noWebgl = false,
     };
   }, { graph, info, appearance: { theme: "classic", mode: "dark", ...appearance }, noWebgl, noWebgpu });
   await page.goto(URL_);
+  if (info.graph_bench) return page;
   await page.getByRole("button", { name: "Graph", exact: true }).click();
   if (state === "ready") await ready(page);
   else await page.locator(`.graph-canvas[data-state=${state}]`).waitFor();

@@ -766,6 +766,34 @@ a {
 }
 
 /* Page names on the map. Their two colours come from the style on show (engine.ts), which can be dark in a light app. */
+/* The speed page */
+.graph-bench {
+  display: flex;
+  height: 100%;
+  color: var(--fg);
+}
+
+.graph-bench-now {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-4);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+}
+
+.graph-bench-results {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.graph-bench-results :is(th, td) {
+  padding: var(--space-1) var(--space-3);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
 .graph-labels {
   position: absolute;
   inset: 0;
