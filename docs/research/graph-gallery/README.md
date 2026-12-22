@@ -17,9 +17,9 @@ medium fixture (1,500 nodes), headless Edge, 1400 × 900, the same seed and star
 
 Draw calls were read from the renderer after one frame, including bloom passes in dark mode.
 
-## Checked (headless, `tests/smoke.mjs`, 2026-12-21)
+## Checked (headless, `tests/smoke.mjs`, 2026-12-22)
 
-All 36 checks pass on the one-file build: every style loads with no console or page errors; one live WebGL
+All 37 checks pass on the one-file build: every style loads with no console or page errors; one live WebGL
 context after every switch (nothing left behind); the canvas isn't blank in each mode it supports; `pick()` at a
 hub's projected point returns that hub; with reduce motion on and nothing touched, the loop sleeps (0 frames in
 1.5 s); every style builds at 10,000 nodes. Seeded layout time, headless on the laptop: 1.5 s (2D) and 2.3 s (3D)
@@ -44,6 +44,9 @@ P50 ≤ 33.3 ms or the style stops at medium; **laptop** medium P50 ≤ 33.3 ms 
 | Baseline | pending | pending | pending | pending | — |
 
 Raw results go in `bench/` (`desktop.json`, `laptop.json`) and recordings in `clips/`.
+
+Use a build from 2026-12-22 15:28 or later. Earlier builds started an extra frame loop on every hover change, so
+their times (P50 0.0 ms) are meaningless; the laptop's first two runs were discarded for this.
 
 **How to run it:** copy `prototypes/graph-styles/dist/lantern-graph-styles.html` (one 5 MB file; build it with
 `npm run build` in that folder) to the machine, open it in Edge, maximise the window, press **Bench…**, keep

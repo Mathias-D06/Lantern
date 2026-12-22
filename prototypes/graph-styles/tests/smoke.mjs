@@ -82,6 +82,21 @@ const f1 = await page.evaluate(() => window.__proto.frames());
 check(f1 === f0, `reduce motion: the loop sleeps when idle (${f1 - f0} frames in 1.5 s)`);
 await page.evaluate(() => window.__proto.setReducedMotion(false));
 
+// The bench changes hover from inside the frame hook: that must not start a second loop (one update per screen frame).
+const loop = await page.evaluate(async () => {
+  const p = window.__proto;
+  const seen = new Set();
+  let calls = 0;
+  p.stayAwake(true);
+  p.onFrame((now) => { calls++; seen.add(now); if (seen.size <= 20) p.hover(calls % 10); });
+  await new Promise((r) => setTimeout(r, 1500));
+  p.onFrame(null);
+  p.stayAwake(false);
+  p.hover(null);
+  return { calls, screenFrames: seen.size };
+});
+check(loop.calls > 0 && loop.calls === loop.screenFrames, `hovering inside the frame hook keeps one loop (${loop.calls} updates in ${loop.screenFrames} screen frames)`);
+
 // The large fixture builds for every style (layout timed; no fps claims from headless).
 await page.evaluate(() => window.__proto.setSize("large"));
 for (const style of info.styles) {

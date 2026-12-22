@@ -214,7 +214,7 @@ function frame(now: number) {
   drawHud(rawDt);
   const still = (state.reducedMotion || !adapter.animated) && now - lastInput > 2000 && !adapter.moving();
   if (still && !keepAwake) return; // idle sleep (P5): nothing moves and nothing was touched for 2 s
-  raf = requestAnimationFrame(frame);
+  if (!raf) raf = requestAnimationFrame(frame); // the frame hook may have called wake() already
 }
 
 function wake() {

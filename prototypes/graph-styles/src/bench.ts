@@ -117,6 +117,8 @@ export function setupBench(api: Api) {
       });
       results = runs;
       $<HTMLButtonElement>("bench-save").disabled = false;
+    } catch (e) {
+      est.textContent = e instanceof Error ? e.message : String(e);
     } finally {
       start.disabled = false;
       api.setStatus("");
@@ -185,6 +187,8 @@ export async function runAll(api: Api, qualities: Quality[], onRun: (r: Run) => 
           });
           api.onFrame(null);
           api.hover(null);
+          // More frames than the screen can show means the loop ran twice per frame, so the times are meaningless.
+          if (frameMs.filter((d) => d <= 0).length > frameMs.length / 20) throw new Error("Bench stopped: more than one update per screen frame");
           const s = a.getStats();
           const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
           const layoutKey = api.lastLayoutKey();

@@ -14,7 +14,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 ## Now
 - focus: `app/`
 - next: Phase 8: the user's bench runs (desktop, laptop) and desktop clips, then Gate 2 (style picks). Step 5 review done (N1-N6)
-- waiting: user bench JSON from both machines (docs/research/graph-gallery/bench/) and clips
+- waiting: user bench JSON from both machines (docs/research/graph-gallery/bench/) and clips; laptop's first runs discarded (bench bug, fixed 2026-12-22), rerun with the new build
 - updated: 2026-12-22
 
 ## Map
