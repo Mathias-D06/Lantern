@@ -239,6 +239,39 @@ async function presets(noWebgpu) {
   await page.context().close();
 }
 
+/** The rebuilt styles with 10,000 pages, the timeline, and reduced motion. */
+async function stagedMore() {
+  for (const id of STAGED) {
+    const big = await open(GRAPHS[10000], { info: { graph_style: id, quality: "extreme" } });
+    await big.waitForTimeout(500);
+    const d = await stage(big).evaluate((e) => ({ ...e.dataset }));
+    check(`${id}: 10,000 pages open`, d.style === id && (await lit(big)) > 200 && big.errors.length === 0, `${JSON.stringify(d)} ${big.errors.join(" | ")}`);
+    await big.context().close();
+
+    const page = await open(GRAPHS[15], { info: { graph_style: id, quality: "extreme" } });
+    await page.getByRole("button", { name: "Timeline", exact: true }).click();
+    const seen = () => page.evaluate(() => window.__lanternGraph.adapter.world.pos.length && Number(document.querySelector(".graph-canvas").dataset.nodes));
+    const all = await seen();
+    await page.getByRole("slider", { name: "Day" }).fill("0");
+    const first = await seen();
+    await page.getByRole("button", { name: "Play" }).click();
+    let now = first;
+    for (let k = 0; k < 80 && now !== all; k++) {
+      await page.waitForTimeout(100);
+      now = await seen();
+    }
+    check(`${id}: the timeline grows from the first page to all`, first === 1 && now === all, `${first} to ${now} of ${all}`);
+    await page.getByRole("button", { name: "Close timeline" }).click();
+    await page.getByRole("button", { name: "Graph style", exact: true }).click();
+    await page.getByLabel("Reduce motion").check();
+    await page.waitForTimeout(2600);
+    check(`${id}: reduce motion lets the loop sleep`, !(await page.evaluate(() => window.__lanternGraph.awake())));
+    check(`${id}: and still draws`, (await lit(page)) > 200);
+    check(`${id}: no errors on the way`, page.errors.length === 0, page.errors.join(" | "));
+    await page.context().close();
+  }
+}
+
 async function flagsAndEmpty() {
   const page = await open(GRAPHS[3], { info: { graph_style: "galaxy", quality: "medium" } });
   const d = await stage(page).evaluate((e) => ({ ...e.dataset }));
@@ -303,7 +336,7 @@ async function themes() {
 }
 
 const t0 = Date.now();
-const jobs = { gpu: () => presets(false), gl: () => presets(true), features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { gpu: () => presets(false), gl: () => presets(true), stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : Object.keys(jobs);
 const run = async (name) => {
   try {

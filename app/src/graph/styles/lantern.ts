@@ -92,6 +92,7 @@ export class LanternStyle extends StageStyle {
     this.camera.far = this.shore * 7;
     this.camera.near = this.shore * 0.0015;
     this.sun.set(-0.62, 0.1, -0.78).normalize();
+    if (!night) this.beam = this.sun;
     this.glow = night ? { strength: 0.42, radius: 0.62, threshold: 1.7 } : { strength: 0.2, radius: 0.6, threshold: 2.4 };
     this.rig.floor = 1.5;
     this.noise = this.own(noiseTexture());
@@ -115,8 +116,9 @@ export class LanternStyle extends StageStyle {
       if (under <= Math.cos(v.phi)) break;
       v = this.fit(0.35, Math.acos(Math.min(1, under)), 0.8);
     }
-    const lower = 0.05 * v.dist; // room at the bottom for the lake
-    return { ...v, target: [v.target[0], Math.max(3, v.target[1] - lower), v.target[2]], dist: v.dist * 1.1 };
+    const dist = Math.max(v.dist * 1.1, 11 * Math.max(...this.radius.subarray(0, 40))); // one lantern alone still has a lake and a sky round it
+    const lower = 0.05 * dist; // room at the bottom for the lake
+    return { ...v, target: [v.target[0], Math.max(3, v.target[1] - lower), v.target[2]], dist };
   }
   protected openingView(): View {
     const h = this.homeView();
@@ -345,7 +347,10 @@ export class LanternStyle extends StageStyle {
     const place = this.hung(id, p);
     const [local, nLocal, nWorld] = [varying(p), varying(n), varying(place.turn(n))];
     const [vA, vV, seed] = [varying(a), varying(v), varying(s)];
-    const tint = varying(this.pages.read(id, TINT).xyz);
+    // Candle light and a low sun turn green dye yellow, away from the legend; a little blue in it brings it back.
+    const own = this.pages.read(id, TINT).xyz;
+    const green = smoothstep(0, 0.12, own.y.sub(max(own.x, own.z)));
+    const tint = varying(own.mul(vec3(1, 1, green.mul(night ? 0.4 : 0.6).add(night ? 1.1 : 1.15))));
     const burn = varying(this.burning(id));
     const tall = varying(s.x.mul(0.34).add(1.12));
     const flame = varying(place.now.sub(place.turn(p.sub(vec3(0, float(0.42).sub(s.x.mul(0.34).add(1.12)), 0)).mul(this.pages.read(id, LOOK).z.mul(0.8)))));
@@ -383,7 +388,7 @@ export class LanternStyle extends StageStyle {
       const direct = abs(dot(nl, d)).div(sqrt(r2)).div(r2.add(0.12)).mul(1.25);
       const bounce = mix(0.2, 0.05, h);
       const light = direct.add(bounce).mul(burn).mul(seed.y.mul(0.5).add(0.72)); // some burn low, some have just been lit
-      const dye = mix(tint, vec3(...WARM), exp(h.mul(-5)).mul(0.62).add(0.1));
+      const dye = mix(tint, vec3(...WARM), exp(h.mul(-5)).mul(0.66)); // higher up, the dye has to match the legend
       // The flame itself, blurred by the paper between it and the eye.
       const near = length(cross(flame.sub(positionWorld), look)).div(max(length(flame.sub(positionWorld)), 1e-3));
       const spot = exp(near.mul(near).mul(-5)).mul(exp(h.mul(-1.8))).mul(4).mul(burn);
@@ -400,13 +405,13 @@ export class LanternStyle extends StageStyle {
       const face = dot(nw, sun).mul(inside.select(-1, 1));
       const front = face.max(0);
       const back = face.negate().max(0);
-      const white = tint.mul(0.86).add(0.05);
+      const white = mix(vec3(dot(tint, vec3(0.3, 0.55, 0.15))), tint, 0.84).mul(0.82).add(0.045); // dyed paper by day is paler than its light at night
       // Low sun: hard and warm on the side that faces it, soaking through from behind, cool sky on the rest.
       const across = dot(look.negate(), sun).max(0);
-      const day = white.mul(vec3(2.3, 1.42, 0.78).mul(front).mul(0.62).add(mix(vec3(0.115, 0.09, 0.08), vec3(0.13, 0.165, 0.24), nw.y.mul(0.5).add(0.5))))
-        .add(pow(white, vec3(1.3)).mul(vec3(2.5, 1.45, 0.72)).mul(back.mul(0.2).add(0.015)).mul(pow(across, 3).mul(1.1).add(0.55)).mul(through.mul(through)).mul(slant));
-      const crease = nl.y.sub(nLocal.y).mul(0.5).add(1).clamp(0.7, 1.25);
-      return day.mul(crease).mul(burn.mul(0.35).add(0.65).min(1.25)).add(lit.mul(0.22));
+      const day = white.mul(vec3(1.95, 1.5, 1.12).mul(front).mul(0.4).add(mix(vec3(0.105, 0.095, 0.09), vec3(0.135, 0.165, 0.225), nw.y.mul(0.5).add(0.5))))
+        .add(pow(white, vec3(1.3)).mul(vec3(2.05, 1.5, 1.05)).mul(back.mul(0.2).add(0.015)).mul(pow(across, 3).mul(1.1).add(0.55)).mul(through.mul(through)).mul(slant));
+      const crease = nl.y.sub(nLocal.y).mul(0.9).add(1).clamp(0.6, 1.3);
+      return day.mul(through.mul(0.75).add(0.3)).mul(crease).mul(burn.mul(0.35).add(0.65).min(1.25)).add(lit.mul(0.22));
     });
     return { colour: colour(), place };
   }
@@ -719,7 +724,7 @@ export class LanternStyle extends StageStyle {
       this.cordTexture = this.own(new THREE.DataTexture(new Float32Array(CORD_POINTS * slots * 2 * 4), CORD_POINTS, slots * 2, THREE.RGBAFormat, THREE.FloatType));
       this.cordTexture.needsUpdate = true;
     }
-    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide }); // writes depth, or the lens blurs a near cord like the hills behind it
     const pair = attribute("aPair", "vec2");
     const [slot, hot, long] = ["aSlot", "aHot", "aLong"].map((a) => attribute(a, "float"));
     const knot = (id: N, now: boolean) => {

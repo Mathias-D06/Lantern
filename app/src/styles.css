@@ -786,7 +786,7 @@ a {
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--label-fg);
-  text-shadow: 0 0 3px var(--label-bg), 0 0 3px var(--label-bg), 0 0 6px var(--label-bg);
+  text-shadow: 0 0 2px var(--label-bg), 0 0 2px var(--label-bg), 0 0 3px var(--label-bg), 0 0 3px var(--label-bg), 0 0 6px var(--label-bg);
 }
 
 .graph-label-main {

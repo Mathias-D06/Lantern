@@ -135,3 +135,22 @@ export function softFocus(colour: N, viewZ: N, focus: Focus, frame: N, taps: num
 
 /** Light lost and gained along `d` units of air. */
 export const throughAir = (colour: N, air: N, d: N, thick: N): N => mix(air, colour, exp(d.mul(thick).negate()));
+
+/** Light shafts: how much open sky lies between here and the sun on screen, so lanterns and hills cast gaps in it. */
+export const shafts = (scene: N, depth: N, sun: N, seen: N, frame: N) => {
+  const { Fn, Loop, float, dot, exp, interleavedGradientNoise, screenCoordinate, step, uv, vec2, vec3, vec4, length } = TSL;
+  return Fn(() => {
+    const to = sun.sub(uv()).toVar();
+    const shake = interleavedGradientNoise(screenCoordinate.xy.add(frame.mul(5.588)));
+    const sum = vec3(0).toVar();
+    Loop(28, ({ i }: N) => {
+      const k = float(i).add(shake).div(28);
+      const at = uv().add(to.mul(k)).toVar();
+      const inside = step(0, at.x).mul(step(at.x, 1)).mul(step(0, at.y)).mul(step(at.y, 1));
+      const near = at.sub(sun).mul(vec2(1.7, 1));
+      const open = step(0.99999, depth.sample(at).level(0).r); // nothing but sky there
+      sum.addAssign(scene.sample(at).level(0).rgb.sub(0.9).clamp(0, 4).mul(open).mul(inside).mul(exp(dot(near, near).mul(-60))).mul(k.mul(0.7).add(0.3)));
+    });
+    return vec4(sum.div(28).mul(seen).mul(exp(length(to.mul(vec2(1.7, 1))).mul(-3.2))), 1); // strongest near the sun, gone across the picture
+  })();
+};

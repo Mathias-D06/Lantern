@@ -7,7 +7,7 @@ import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { motionBlur } from "three/addons/tsl/display/MotionBlur.js";
 import { taau } from "three/addons/tsl/display/TAAUNode.js";
 import { FEATURES, type Features } from "./features";
-import { AT, camNow, camThen, filmic, finish, LEAN, LOOK, PageData, softFocus, standsStill, WAS, type N } from "./nodes";
+import { AT, camNow, camThen, filmic, finish, LEAN, LOOK, PageData, shafts, softFocus, standsStill, WAS, type N } from "./nodes";
 import { World, type Bodies, type Feel } from "./physics";
 import { Rig, Smooth, type View } from "./rig";
 import type { Data, Quality, StyleAdapter, StyleContext, StyleStats, Tokens, ViewState } from "./types";
@@ -99,6 +99,10 @@ export abstract class StageStyle implements StyleAdapter {
   };
   /** Bloom, for what's brighter than white paper. */
   protected glow = { strength: 0.35, radius: 0.5, threshold: 1.6 };
+
+  /** Where a sun low in the sky stands, for the shafts of light that Extreme draws. */
+  protected beam: THREE.Vector3 | null = null;
+  private beamAt = { sun: uniform(new THREE.Vector2()), seen: uniform(0) };
 
   /** How far the camera may back off, in home distances. */
   protected reach = 1.6;
@@ -230,6 +234,11 @@ export abstract class StageStyle implements StyleAdapter {
     p.setMRT(f.temporal ? mrt({ output, velocity: standsStill() }) : null);
     let c: N = p.getTextureNode("output");
     c = this.air(c, p.getViewZNode());
+    if (f.rays && this.beam) {
+      const light = sized(rtt(shafts(p.getTextureNode("output"), p.getTextureNode("depth"), this.beamAt.sun, this.beamAt.seen, this.u.frame), null, null, { depthBuffer: false }), 0.5);
+      this.trash.push(light);
+      c = vec4(c.rgb.add(light.rgb), 1);
+    }
     if (f.dof) {
       const soft = softFocus(c.isTextureNode ? c : sized(convertToTexture(c), 1), p.getViewZNode(), this.focus, this.u.frame, f.motionBlur ? 30 : 20, this.height);
       soft.buffers.forEach((b) => sized(b, 0.5));
@@ -305,6 +314,13 @@ export abstract class StageStyle implements StyleAdapter {
     camera.position.set(...rig.position());
     this.camera.lookAt(this.v.set(...rig.target));
     camera.updateMatrixWorld();
+    if (this.beam) {
+      const s = this.v.copy(camera.position).addScaledVector(this.beam, 1000).applyMatrix4(camera.matrixWorldInverse);
+      const ahead = s.z < 0;
+      s.applyMatrix4(camera.projectionMatrix);
+      this.beamAt.sun.value.set(s.x / 2 + 0.5, 0.5 - s.y / 2);
+      this.beamAt.seen.value = ahead ? 0.9 * Math.max(0, 1 - Math.max(0, Math.abs(s.x) - 1, Math.abs(s.y) - 1) * 3) : 0;
+    }
     if (!this.f.dof) return;
     const focus = this.state.focus;
     let [near, far] = [rig.dist * 0.72, rig.dist * 1.5];

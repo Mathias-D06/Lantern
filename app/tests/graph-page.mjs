@@ -37,6 +37,7 @@ export const GRAPHS = {
   3: small([node("a", 0, 1), node("b", 3, 0), node("c", 9, 0, 1)], [["b", "a"]]),
   15: json("fixtures/vault/graph/graph.json"),
   1500: json("fixtures/graphs/graph-medium.json"),
+  10000: json("fixtures/graphs/graph-large.json"),
 };
 
 const browser = await chromium.launch({ channel: "msedge" });

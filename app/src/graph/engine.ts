@@ -460,7 +460,7 @@ export class GraphEngine {
     this.stepped ??= performance.now();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
-    for (let left = ms; left > 0.01; left -= 1000 / 60) {
+    for (let left = ms; left > 1; left -= 1000 / 60) { // 17 ms is one frame, not two
       this.stepped += 1000 / 60;
       if (this.filming && !this.state.reducedMotion && this.stepped - this.lastInput > FILM_MS) this.adapter?.film?.();
       this.adapter?.update(1 / 60, this.stepped / 1000);

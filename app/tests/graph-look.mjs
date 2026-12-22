@@ -1,6 +1,6 @@
 // Pictures of one graph style, on the tests' own clock so that two runs give the same frames:
 //   npm run build && node tests/graph-look.mjs --style lantern --out <dir> [--pages 3,15,1500] [--quality extreme]
-//     [--mode dark,light] [--at home,close,low,<ms>] [--size 1920x1080] [--ratio 1] [--theme classic]
+//     [--mode dark,light] [--at home,close,low,under,down,mouth,throw,pulse,<ms>] [--size 1920x1080] [--ratio 1] [--theme classic]
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { close, GRAPHS, open } from "./graph-page.mjs";
@@ -33,6 +33,26 @@ const MOVES = {
     const v = e.adapter.view();
     e.adapter.setView({ ...v, dist: v.dist * 0.85, phi: 2.05, theta: v.theta + 0.5 });
   },
+  mouth: () => {
+    const e = window.__lanternGraph;
+    const best = e.data.nodes.map((n, i) => [n.links_in, i]).sort((a, b) => b[0] - a[0])[0][1];
+    e.adapter.flyTo(best, 0);
+    const v = e.adapter.view();
+    e.adapter.setView({ ...v, target: [v.target[0], v.target[1] - 2, v.target[2]], dist: v.dist * 0.55, phi: 2.5 });
+  },
+  // Takes the best linked page, pulls it across a third of the picture in half a second and lets go; follow with <ms>.
+  throw: () => {
+    const e = window.__lanternGraph;
+    const best = e.data.nodes.map((n, i) => [n.links_in, i]).sort((a, b) => b[0] - a[0])[0][1];
+    const p = e.adapter.project(best);
+    e.adapter.grab(best, p.x, p.y);
+    for (let k = 1; k <= 30; k++) {
+      e.adapter.drag(p.x - (k / 30) ** 2 * innerWidth * 0.33, p.y + (k / 30) ** 2 * innerHeight * 0.12);
+      window.__lantern.step(17);
+    }
+    e.adapter.release(-innerWidth * 1.3, innerHeight * 0.45);
+  },
+  pulse: () => window.__lanternGraph.pulse(window.innerWidth / 2, window.innerHeight / 2),
   down: () => {
     const a = window.__lanternGraph.adapter;
     a.setView({ ...a.view(), phi: 0.95 });
@@ -54,10 +74,10 @@ for (const mode of list("mode", "dark")) for (const pages of list("pages", "15")
     window.__lanternGraph.adapter.goHome(0);
     window.__lanternGraph.adapter.touched?.();
   });
-  for (const at of list("at", "home")) {
+  for (const [k, at] of list("at", "home").entries()) {
     if (MOVES[at]) await page.evaluate(MOVES[at]);
-    for (let k = 0; k < 6; k++) await page.evaluate((ms) => window.__lantern.step(ms), at in MOVES ? 250 : Number(at) / 6);
-    await page.screenshot({ path: join(out, `${style}-${mode}-${pages}-${quality}-${at}.jpg`), quality: 90, type: "jpeg" });
+    if (!["throw", "pulse"].includes(at)) for (let k = 0; k < 6; k++) await page.evaluate((ms) => window.__lantern.step(ms), at in MOVES ? 250 : Number(at) / 6);
+    await page.screenshot({ path: join(out, `${style}-${mode}-${pages}-${quality}-${at in MOVES ? at : `${k}-${at}`}.jpg`), quality: 90, type: "jpeg" });
   }
   const d = await page.evaluate(() => ({ ...document.querySelector(".graph-canvas").dataset, gpu: window.__lanternGraph.adapter.gpuMs?.() }));
   console.log(`${mode} ${pages} ${quality}: ${d.style} on ${d.graphBackend ?? "webgl"}, ${d.gpu?.toFixed?.(1)} ms GPU, ${Date.now() - t0} ms${page.errors.length ? `\n  ${[...new Set(page.errors)].slice(0, 6).join("\n  ")}` : ""}`);
