@@ -270,6 +270,25 @@ async function presets(noWebgpu) {
   await page.context().close();
 }
 
+/** Every style, preset and page count: 140 pictures. */
+async function matrix() {
+  for (const size of [1, 3, 15, 1500]) {
+    const page = await open(GRAPHS[size]);
+    for (const id of [...STAGED, "flat"]) {
+      await choose(page, id);
+      for (const q of ["low", "medium", "high", "ultra", "extreme"]) {
+        await page.locator(`input[name=graph-quality][value=${q}]`).check();
+        await page.waitForFunction((q) => ((d) => d.quality === q && d.state === "ready")(document.querySelector(".graph-canvas").dataset), q, { timeout: 20000 });
+        await page.waitForTimeout(250);
+        const d = await stage(page).evaluate((e) => ({ ...e.dataset }));
+        check(`${id} at ${q}, ${size} pages`, d.style === id && Number(d.nodes) === GRAPHS[size].nodes.filter((n) => n.type !== "source-summary").length && (await lit(page)) > 3 && page.errors.length === 0, page.errors.join(" | "));
+        page.errors.length = 0;
+      }
+    }
+    await page.context().close();
+  }
+}
+
 /** The rebuilt styles with 10,000 pages, the timeline, and reduced motion. */
 async function stagedMore() {
   for (const id of STAGED) {
@@ -376,7 +395,7 @@ async function bench() {
 }
 
 const t0 = Date.now();
-const jobs = { bench, gpu: () => presets(false), gl: () => presets(true), stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { bench, gpu: () => presets(false), gl: () => presets(true), matrix, stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = arg("--only", Object.keys(jobs));
 const run = async (name) => {
   try {

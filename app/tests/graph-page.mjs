@@ -42,7 +42,8 @@ export const GRAPHS = {
 
 const browser = await chromium.launch({ channel: "msedge" });
 
-export async function open(graph, { info = {}, appearance = {}, noWebgl = false, noWebgpu = noWebgl, viewport = { width: 1400, height: 860 }, ratio = 1 } = {}, state = "ready") {
+export async function open(graph, { info = {}, appearance = {}, noWebgl = false, noWebgpu = noWebgl, viewport = { width: 1400, height: 860 }, ratio = 1, ...unknown } = {}, state = "ready") {
+  if (Object.keys(unknown).length) throw new Error(`open() has no option ${Object.keys(unknown)}`); // or a script measures something else than it says
   const context = await browser.newContext({ viewport, deviceScaleFactor: ratio });
   const page = await context.newPage();
   page.errors = [];

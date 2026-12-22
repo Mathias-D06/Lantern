@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { heightAt } from "./erosion";
-import { rng } from "./points";
+import { rng } from "./random";
 import { cellOf, landscape, Rule, SEA, type Plot } from "./relief";
 import { routes, WAY_POINTS } from "./routes";
 

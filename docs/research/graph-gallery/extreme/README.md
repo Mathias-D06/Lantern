@@ -120,13 +120,17 @@ underside curves below, and the hair-thin ring inside is the light that went rou
 **Still not perfect:** the disc's outer edge shows some ribs from the side; High and Ultra look alike from far away.
 
 ## Speed on the laptop
-Steady GPU ms a frame at 2800 × 1720 in headless Edge, after a warm-up. The tables above included cold frames, which are
-slower: measured this way, Lantern festival at Extreme with 1,500 pages is 14.1, not 21.
+Steady GPU ms a frame at 2944 × 1840 in headless Edge, after a warm-up. Lantern festival measured the same way agrees with
+its packaged table above (15.7 against 16.4, and 21.6 against 21.2 at Extreme).
+
+**Corrected on 2026-12-22.** The first figures here and for Galaxy, Topographic and Constellation were too low: the script asked
+for the laptop's size and for light mode, but a misspelt option was ignored, so it measured a 1400 × 860 window in one mode.
+"1,500 pages" in these tables is the 1,500-page test vault, which draws 1,103 pages because summaries are hidden.
 
 | Pages | Low | Medium | High | Ultra | Extreme |
 |---|---|---|---|---|---|
-| 15 | 1.4 | 5.5 | 6.0 | 7.0 | 9.7 |
-| 1,500 | 2.1 | 6.9 | 7.9 | 9.2 | 14.5 |
+| 15 | 1.4 | 5.6 | 6.2 | 12.4 | 16.5 |
+| 1,500 | 2.2 | 7.1 | 8.3 | 16.5 | 24.3 |
 
 # Galaxy
 
@@ -160,8 +164,11 @@ Steady GPU ms a frame, measured like Black hole.
 
 | Pages | Low | Medium | High | Ultra | Extreme |
 |---|---|---|---|---|---|
-| 15 | 2.2 | 8.0 | 9.3 | 11.1 | 17.8 |
-| 1,500 | 3.7 | 10.7 | 12.2 | 15.3 | 25.0 |
+| 15 | 2.2 | 8.1 | 10.5 | 18.7 | 32.5 |
+| 1,500 | 3.9 | 11.3 | 13.0 | 22.1 | 36.0 |
+
+At Extreme with 150 pages, the most the laptop's target covers, it took 35.5 ms against 33.3. The gas is now marched in 28 steps
+instead of 34 and stops where nothing shows through: 29.9 ms, with no difference to be seen side by side.
 
 # Topographic
 
@@ -198,8 +205,8 @@ Steady GPU ms a frame, measured like Black hole; the slower of dark and light.
 
 | Pages | Low | Medium | High | Ultra | Extreme |
 |---|---|---|---|---|---|
-| 15 | 2.8 | 8.4 | 9.1 | 15.0 | 22.3 |
-| 1,500 | 3.3 | 10.2 | 10.4 | 15.3 | 23.7 |
+| 15 | 2.7 | 8.4 | 10.0 | 18.4 | 26.2 |
+| 1,500 | 3.3 | 10.5 | 11.4 | 20.0 | 29.6 |
 
 From click to first picture at Extreme: 2.4 s with 1,500 pages, 5.7 s with 10,000 (in the test browser).
 
@@ -239,7 +246,7 @@ Steady GPU ms a frame, measured like Black hole; the slower of dark and light.
 
 | Pages | Low | Medium | High | Ultra | Extreme |
 |---|---|---|---|---|---|
-| 15 | 1.5 | 5.0 | 5.6 | 6.2 | 7.8 |
-| 1,500 | 1.5 | 5.4 | 5.9 | 6.5 | 8.2 |
+| 15 | 1.6 | 7.0 | 8.2 | 15.2 | 21.9 |
+| 1,500 | 2.1 | 7.1 | 8.4 | 16.6 | 22.6 |
 
 From click to first picture at Extreme: 2.1 s with 1,500 pages, 5.6 s with 10,000 (in the test browser).

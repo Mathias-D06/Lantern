@@ -657,3 +657,4 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X33 | Constellation turns only a little (about 14 degrees). It is a sky seen from one place, or a sheet on a desk; `rig.round` is the limit, and the other styles have none. |
 | X34 | On the atlas the pigment is worked out from the paper's colour, so that the legend's colour is what the eye sees. What two thin coats can't reach is mixed paler, which keeps its hue. Within 8 degrees on paper, 12 at night. |
 | X35 | The test for a lost graphics device tells three.js about the loss itself. three.js ignores a device that was destroyed on purpose, so the old test could only pass on WebGL. |
+| X36 | The test page's `open()` refuses options it doesn't know. A misspelt one was ignored, and four styles' speed tables were measured at the wrong size and in one mode. They are corrected; every laptop target still holds, after Galaxy's gas was made cheaper without a visible change. |

@@ -1,5 +1,6 @@
-// The graph styles in the packaged app (docs/plans/phase-9.md, "Tests"): what only the real app can show. Its own
-// security policy with the layout worker, the launch flags, a restart, the log file, and frame times on 1,500 pages.
+// The graph styles in the packaged app (docs/plans/phase-10.md, "Tests"): what only the real app can show. Its own
+// security policy with the layout worker, the launch flags, a restart, a page thrown with the real pointer,
+// a lost graphics device, the log file, and frame and GPU times on 1,500 pages.
 // Only temporary copies of the fixtures are opened, never vault/.
 //   npm run tauri build -- --no-bundle && node tests/graph-cdp.mjs [--part behaviour|speed] [--shots <dir>] [--times <file.json>]
 // "behaviour" can run beside other tests; "speed" measures frame times and needs the computer to itself.
@@ -80,6 +81,38 @@ async function styles(page) {
   return page.locator("input[name=graph-style]").evaluateAll((els) => els.map((e) => e.value));
 }
 
+/** A page is taken with the pointer, thrown, and comes home. */
+async function throws(page) {
+  await page.waitForTimeout(1500);
+  const box = await page.locator(".graph-canvas").boundingBox();
+  const at = () => page.evaluate(() => { const p = window.__lanternGraph.adapter.project(0); return [p.x, p.y]; });
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const from = await at();
+  const [x, y] = [box.x + from[0], box.y + from[1]];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let k = 1; k <= 10; k++) {
+    await page.mouse.move(x + (from[0] > box.width / 2 ? -12 : 12) * k, y + 4 * k);
+    await page.waitForTimeout(16);
+  }
+  const held = far(await at(), from);
+  await page.mouse.up();
+  await page.waitForTimeout(6000);
+  const home = far(await at(), from);
+  check("a page is taken with the pointer and comes home after a throw", held > 60 && home < 12, `${held.toFixed(0)} px away, ${home.toFixed(1)} px after 6 s`);
+}
+
+/** The graphics device goes away, as when a driver restarts. */
+async function losing(page) {
+  await page.evaluate(() => {
+    const { renderer } = window.__lanternGraph.adapter.stage;
+    window.__lost = renderer;
+    renderer.onDeviceLost({ message: "lost by the test" });
+  });
+  await page.waitForFunction(() => window.__lanternGraph.adapter?.stage?.renderer !== window.__lost && document.querySelector(".graph-canvas").dataset.state === "ready", null, { timeout: 20000 });
+  check("a lost graphics device is replaced", (await stage(page)).style === "constellation", JSON.stringify(await stage(page)));
+}
+
 let app = null;
 async function behaviour() {
   // 1. Every style on 15 pages under the app's own security policy.
@@ -93,14 +126,17 @@ async function behaviour() {
     app.errors.length = 0;
   }
   await choose(app.page, "constellation");
-  await app.page.locator("input[name=graph-quality][value=medium]").check();
+  await app.page.locator("input[name=graph-quality][value=extreme]").check();
+  await throws(app.page);
+  await losing(app.page);
+  app.errors.length = 0; // the device was taken away on purpose
   await app.close();
   app = null;
 
   // 2. A restart brings back style and quality; flags win for one run and aren't saved.
   app = await start(small);
   let d = await stage(app.page);
-  check("a restart keeps style and quality", d.style === "constellation" && d.quality === "medium", JSON.stringify(d));
+  check("a restart keeps style and quality", d.style === "constellation" && d.quality === "extreme", JSON.stringify(d));
   await app.close();
   app = await start(small, ["--graph-style", "topographic", "--quality", "low"]);
   d = await stage(app.page);
@@ -108,13 +144,14 @@ async function behaviour() {
   await app.close();
   app = await start(small, ["--graph-style", "nonsense"]);
   d = await stage(app.page);
-  check("flags aren't saved, and an unknown one is ignored", d.style === "constellation" && d.quality === "medium", JSON.stringify(d));
+  check("flags aren't saved, and an unknown one is ignored", d.style === "constellation" && d.quality === "extreme", JSON.stringify(d));
   await app.close();
   app = null;
 
   // 3. The log names each style as it's drawn.
   const log = newLog();
   check("the log has every style", ids.every((id) => log.includes(`graph: ${id}, `)), log.slice(-300));
+  check("the log has the lost device", /lost/i.test(log));
   check("the log has the flags", /graph_style: Some\("topographic"\)/.test(log));
 }
 
@@ -133,9 +170,10 @@ async function speed() {
     await app.page.waitForTimeout(800);
     const f = await frames(app.page, 2000);
     const { quality, nodes } = await stage(app.page);
-    measured[id] = { ...f, quality, nodes: Number(nodes) };
+    const gpu = await app.page.evaluate(() => window.__lanternGraph.gpuMs());
+    measured[id] = { ...f, gpu: gpu && Number(gpu.toFixed(1)), quality, nodes: Number(nodes) };
     if (f.frames < 10) check(`${id} on 1,500 pages`, false, "not measured: the window got no frames; is it hidden, or the screen locked?");
-    else check(`${id} on 1,500 pages`, f.p50 <= FLOOR_MS && quality === "high", `P50 ${f.p50} ms, P95 ${f.p95} ms, ${f.frames} frames, ${quality}`);
+    else check(`${id} on 1,500 pages`, f.p50 <= FLOOR_MS && quality === "high", `P50 ${f.p50} ms, P95 ${f.p95} ms, GPU ${gpu?.toFixed(1) ?? "-"} ms, ${f.frames} frames, ${quality}`);
     if (shots) await app.page.screenshot({ path: join(shots, `app-${id}-1500.png`) });
   }
   check("no errors on 1,500 pages", app.errors.length === 0, app.errors.join(" | "));

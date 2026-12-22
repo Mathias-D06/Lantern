@@ -1,7 +1,7 @@
 // The signals in Neural: leaky integrate-and-fire cells. Charge leaks in towards a level of each cell's own; past the
 // threshold the cell fires, rests, and starts again from nothing. An impulse runs along each of its links at a fixed
 // speed and adds charge where it arrives, which may push that cell over in turn. No drawing in here.
-import { rng } from "./points";
+import { rng } from "./random";
 
 export const REST_S = 0.5; // at most two flashes a second, whatever happens (three is the limit)
 export const SPEED = 42; // units per second along an axon

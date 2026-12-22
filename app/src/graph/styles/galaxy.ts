@@ -7,7 +7,7 @@ import * as THREE from "three/webgpu";
 import { AT, LOOK, motion, TINT, TSL, WAS, type N } from "../nodes";
 import { ids, over, quads, Threads } from "../parts";
 import { separate, type Feel } from "../physics";
-import { rng } from "../points";
+import { rng } from "../random";
 import type { View } from "../rig";
 import { farGalaxies, milkyWay, starfield, sunSkin } from "../sky";
 import { StageStyle } from "../stage";
@@ -15,7 +15,7 @@ import { cellTexture, noiseTexture } from "../textures";
 import { nodeColours } from "../tokens";
 
 const {
-  Fn, If, Loop, abs, atan, attribute, cameraPosition, cos, cross, dot, exp, float, hash, instanceIndex,
+  Break, Fn, If, Loop, abs, atan, attribute, cameraPosition, cos, cross, dot, exp, float, hash, instanceIndex,
   interleavedGradientNoise, length, log2, max, min, mix, mrt, normalize, positionGeometry, positionWorld, pow,
   screenCoordinate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4, viewZToPerspectiveDepth,
 } = TSL;
@@ -201,7 +201,7 @@ export class GalaxyStyle extends StageStyle {
 
   private makeGas() {
     const { f, R, noise } = this;
-    const steps = [5, 9, 14, 22, 34][f.environment];
+    const steps = [5, 9, 14, 22, 28][f.environment];
     const m = f.material;
     const THICK = 0.024 * R;
     const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
@@ -220,12 +220,13 @@ export class GalaxyStyle extends StageStyle {
         const len = far.sub(near).div(steps).toVar();
         const lod = log2(near.mul(this.pixel).div((R * SPAN) / MAP).max(1e-3)).sub(f.temporal ? 0.7 : 0).clamp(0, 6);
         Loop(steps, ({ i }: { i: N }) => {
+          If(open.lessThan(0.03), () => { Break(); }); // nothing shows through any more
           const t = near.add(jitter.add(i).mul(len)).toVar();
           const p = eye.add(dir.mul(t)).toVar();
           const at = this.onMap(p).toVar();
           at.addAssign(texture(noise, at.mul(5)).level(lod.sub(1).max(0)).ba.sub(0.5).mul(p.y.div(THICK)).mul(0.022)); // clouds lean, they aren't columns
           const here = texture(this.map, at).level(lod).toVar();
-          If(here.r.add(here.g).add(here.b).greaterThan(0.012).and(open.greaterThan(0.03)), () => {
+          If(here.r.add(here.g).add(here.b).greaterThan(0.012), () => {
             const h = p.y.div(THICK).toVar();
             // Finer than the map: torn by two sizes of noise that change with height.
             const n1 = texture(noise, at.mul(7).add(vec2(h.mul(0.05), h.mul(-0.04)))).level(lod.sub(1).max(0));

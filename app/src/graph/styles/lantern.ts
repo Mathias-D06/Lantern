@@ -7,7 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { AT, LEAN, leanBy, LOOK, motion, seedOf, TINT, TSL, WAS, type N } from "../nodes";
 import { adrift, Cords, Crowd, ids, quads, swirl } from "../parts";
 import { separate, type Feel } from "../physics";
-import { rng } from "../points";
+import { rng } from "../random";
 import type { View } from "../rig";
 import { StageStyle } from "../stage";
 import { noiseTexture, paperTexture } from "../textures";

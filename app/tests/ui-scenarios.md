@@ -41,13 +41,19 @@ How smooth the graph feels, and its frame rate on the desktop computer. A black 
 | 18 | Every graph style (Phase 9) | Open `Graph`, then `Graph style`. Choose each style in turn. | Each draws the same 11 pages; one canvas; nothing of the last style stays; the button shows the style's name. |
 | 19 | Page on the map (Phase 9) | Click a page on the map (cua-driver: choose it in `Pages`). | The camera flies to it, its neighbours stay lit and the rest dim, and the page opens beside the map. |
 | 20 | Search on the map (Phase 9) | With the map open, search "wicks" and press the first result. | The camera flies to Wicks and its page opens. |
-| 21 | Quality (Phase 9) | In `Graph style`, choose Low, Medium, High, Ultra, Auto. | The map redraws at once; Auto says which level it's using. |
+| 21 | Quality (Phase 9, 10) | In `Graph style`, choose Low, Medium, High, Ultra, Extreme, Auto. | The map redraws at once; Auto says which level it's using. |
 | 22 | Reduce motion (Phase 9) | In `Graph style`, tick `Reduce motion`. Choose another page. | Nothing drifts or pulses; the camera jumps instead of flying. |
 | 23 | Flat map and list (Phase 9) | Choose `Flat map`. Press `List`, sort by `Created`, press a title. Press `Map`. | Dots and lines without 3D; the table has the same 11 pages, newest first; the page opens; the map comes back. |
 | 24 | Timeline (Phase 9) | Press `Timeline`, `Previous day` a few times, then `Play`. | Pages appear in date order from the first to all 11; the counter follows; it stops at the end. |
 | 25 | Focus mode (Phase 9) | Press `Focus mode`, then `Leave focus mode`. | Only the map is left, then everything is back. |
 | 26 | Restart (Phase 9) | Choose a style and a quality, close the app, start it again. | The same style and quality. |
 | 27 | Graph flags (Phase 9) | Start with `--graph-style topographic --quality low`, then again without flags. | Topographic at Low for that run only; then the saved style and quality. |
+| 28 | Extreme in every style (Phase 10) | In `Graph style`, choose Extreme, then each style in turn. | Each loads and draws all 11 pages, and nothing of the last style stays. |
+| 29 | A page at Extreme (Phase 10) | At Extreme, choose a page in `Pages`. | The camera arrives, the page is sharp, its label is readable and its links react. |
+| 30 | Reduce motion at Extreme (Phase 10) | At Extreme, tick `Reduce motion`. Take two pictures a second apart. | The scene stands still and keeps its full detail. |
+| 31 | Timeline at Extreme (Phase 10) | At Extreme, press `Timeline`, go back to the first day, then `Play`. | Pages arrive one by one to all 11. |
+| 32 | Film camera (Phase 10) | At Extreme, press `Focus`, wait, then press an arrow key, then leave focus mode. | The camera moves by itself, stops on input, and everything is back afterwards. |
+| 33 | Extreme is kept (Phase 10) | With Extreme saved, restart; start once with `--quality low`; start again. | Extreme, then Low for that run only, then Extreme. |
 
 ## Notes for running them with cua-driver
 

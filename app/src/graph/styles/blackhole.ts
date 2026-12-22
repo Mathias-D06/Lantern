@@ -8,7 +8,7 @@ import { aim, buildBend, type Bend } from "../bend";
 import { AT, LOOK, motion, TINT, TSL, WAS, type N } from "../nodes";
 import { ids, over, quads, Threads } from "../parts";
 import { separate, type Feel } from "../physics";
-import { rng } from "../points";
+import { rng } from "../random";
 import type { View } from "../rig";
 import { milkyWay, starfield, sunSkin } from "../sky";
 import { StageStyle } from "../stage";

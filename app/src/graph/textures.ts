@@ -1,6 +1,6 @@
 // Textures made on the computer they're shown on: there are no image files, and the CSP allows none from elsewhere.
 import * as THREE from "three/webgpu";
-import { rng } from "./points";
+import { rng } from "./random";
 
 function finish(t: THREE.Texture) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;

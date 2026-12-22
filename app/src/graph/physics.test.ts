@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { FEATURES } from "./features";
 import { CORD_POINTS, separate, World, type Bodies, type Feel } from "./physics";
-import { rng } from "./points";
+import { rng } from "./random";
 
 const FEEL: Feel = {
   homeHz: 0.4, homeDamping: 0.45, linkHz: 0.5, drag: 0.3, gap: 0.5, most: 160,

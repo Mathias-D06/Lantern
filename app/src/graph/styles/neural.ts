@@ -8,7 +8,7 @@ import { Firing, SPEED } from "../firing";
 import { AT, LEAN, leanBy, LOOK, motion, seedOf, TINT, TSL, WAS, type N } from "../nodes";
 import { adrift, Cords, Crowd, quads, swirl } from "../parts";
 import { separate, type Feel } from "../physics";
-import { rng } from "../points";
+import { rng } from "../random";
 import type { View } from "../rig";
 import { StageStyle } from "../stage";
 import { noiseTexture } from "../textures";
