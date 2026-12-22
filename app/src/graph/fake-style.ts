@@ -8,6 +8,7 @@ export class FakeStyle implements StyleAdapter {
   quality!: Quality;
   tokensSet = 0;
   updates = 0;
+  homes = 0;
   flights: number[] = [];
   disposed = false;
   private el = document.createElement("canvas");
@@ -36,7 +37,7 @@ export class FakeStyle implements StyleAdapter {
     }
   }
   flyTo(i: number) { this.flights.push(i); }
-  goHome() {}
+  goHome() { this.homes++; }
   zoomBy() {}
   turn() {}
   moving() { return false; }

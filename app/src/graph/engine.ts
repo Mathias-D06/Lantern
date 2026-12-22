@@ -61,6 +61,7 @@ export class GraphEngine {
     shownNodes: 0, shownLinks: 0,
   };
   private selectedId: string | null = null;
+  private homed = true; // the camera hasn't been moved, so a new window shape may frame the graph again
   private day: string | null = null;
   private raf = 0;
   private last = 0;
@@ -114,7 +115,7 @@ export class GraphEngine {
   select(id: string | null) {
     this.selectedId = id;
     this.push();
-    if (this.state.selected !== null) this.adapter?.flyTo(this.state.selected, this.ms(FLY_MS));
+    if (this.state.selected !== null) this.fly(this.state.selected, this.ms(FLY_MS));
   }
 
   /** The timeline: only what existed by the end of `day`; null shows everything. */
@@ -129,12 +130,19 @@ export class GraphEngine {
     this.wake();
   }
 
+  private fly(i: number, ms: number) {
+    this.homed = false;
+    this.adapter?.flyTo(i, ms);
+  }
+
   zoom(factor: number) {
+    this.homed = false;
     this.adapter?.zoomBy(factor, this.ms(220));
     this.wake();
   }
 
   home() {
+    this.homed = true;
     this.adapter?.goHome(this.ms(700));
     this.wake();
   }
@@ -146,7 +154,10 @@ export class GraphEngine {
     const turns: Record<string, [number, number]> = {
       ArrowLeft: [-0.06, 0], ArrowRight: [0.06, 0], ArrowUp: [0, -0.05], ArrowDown: [0, 0.05],
     };
-    if (turns[key]) a.turn(...turns[key]);
+    if (turns[key]) {
+      this.homed = false;
+      a.turn(...turns[key]);
+    }
     else if (key === "+" || key === "=") this.zoom(0.75);
     else if (key === "-") this.zoom(1 / 0.75);
     else if (key === "0") this.home();
@@ -169,7 +180,7 @@ export class GraphEngine {
     this.point(next);
     const p = this.adapter!.project(next);
     const inView = p && p.x > 0 && p.y > 0 && p.x < this.stage.clientWidth && p.y < this.stage.clientHeight;
-    if (!inView) this.adapter!.flyTo(next, this.ms(FLY_MS));
+    if (!inView) this.fly(next, this.ms(FLY_MS));
     this.events.onPoint(this.data!.nodes[next].id);
   }
 
@@ -208,9 +219,10 @@ export class GraphEngine {
     this.readTheme(info); // the theme may have changed during the build
     a.setTokens(readTokens(info.darkOnly));
     a.setQuality(this.quality);
+    this.homed = true;
     this.resize();
     this.push();
-    if (this.state.selected !== null) a.flyTo(this.state.selected, 0);
+    if (this.state.selected !== null) this.fly(this.state.selected, 0);
     Object.assign(this.stage.dataset, { state: "ready", style: info.id, quality: this.quality });
     logLine(`graph: ${info.id}, ${this.quality}, ${data.nodes.length} pages`);
   }
@@ -374,7 +386,10 @@ export class GraphEngine {
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.stage;
-    if (w > 0 && h > 0) this.adapter?.resize(w, h, devicePixelRatio);
+    if (w > 0 && h > 0 && this.adapter) {
+      this.adapter.resize(w, h, devicePixelRatio);
+      if (this.homed) this.adapter.goHome(0);
+    }
     this.wake();
   }
 
@@ -390,7 +405,10 @@ export class GraphEngine {
     let down: [number, number] | null = null;
     this.stage.addEventListener("pointermove", (e) => {
       this.wake();
-      if (e.buttons) return; // dragging the camera
+      if (e.buttons) {
+        this.homed = false; // dragging the camera
+        return;
+      }
       if (!pending) {
         requestAnimationFrame(() => {
           if (pending && this.adapter) this.point(this.adapter.pick(...pending));
@@ -415,7 +433,10 @@ export class GraphEngine {
       }
       down = null;
     }, { ...on, capture: true });
-    this.stage.addEventListener("wheel", this.wake, { ...on, capture: true });
+    this.stage.addEventListener("wheel", () => {
+      this.homed = false;
+      this.wake();
+    }, { ...on, capture: true });
     document.addEventListener("visibilitychange", this.wake, on);
     window.addEventListener(THEME_EVENT, () => {
       const info = this.fallback ? styleInfo(FALLBACK_STYLE) : this.info;

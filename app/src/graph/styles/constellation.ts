@@ -34,6 +34,7 @@ export class ConstellationStyle extends ThreeStyle {
   private grid!: THREE.LineSegments;
   private level = new Float32Array(0);
   private treeNewer: number[] = []; // each tree line's newer end, oldest first
+  private centre = new THREE.Vector3();
   private extent = 100;
 
   protected async build() {
@@ -41,7 +42,11 @@ export class ConstellationStyle extends ThreeStyle {
     const n = data.nodes.length;
     this.pos = await this.ctx.layout(2);
     const box = new THREE.Box3().setFromArray(this.pos);
-    this.extent = Math.max(50, box.getSize(new THREE.Vector3()).length() / 2);
+    const c = box.getCenter(this.centre);
+    // Fit the graticule to the farthest note from the chart centre, not the bounding box's diagonal.
+    let farthest = 0;
+    for (let i = 0; i < n; i++) farthest = Math.max(farthest, Math.hypot(this.pos[3 * i] - c.x, this.pos[3 * i + 1] - c.y));
+    this.extent = Math.max(50, farthest * 1.04);
 
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
@@ -91,7 +96,6 @@ export class ConstellationStyle extends ThreeStyle {
     this.hot.renderOrder = 1;
 
     // Graticule: rings and spokes round the chart's centre.
-    const c = box.getCenter(new THREE.Vector3());
     const gp: number[] = [];
     for (let r = 1; r <= 5; r++) {
       const R = (this.extent * r) / 5;
@@ -119,9 +123,7 @@ export class ConstellationStyle extends ThreeStyle {
   }
 
   protected cameraHome() {
-    const box = new THREE.Box3().setFromArray(this.pos);
-    const c = box.getCenter(new THREE.Vector3());
-    return { position: new THREE.Vector3(c.x, c.y, this.fit(this.extent, this.extent)), target: c };
+    return { position: new THREE.Vector3(this.centre.x, this.centre.y, this.fit(this.extent, this.extent)), target: this.centre.clone() };
   }
 
   protected cut(nodes: number) {

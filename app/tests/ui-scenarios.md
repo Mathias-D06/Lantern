@@ -7,7 +7,7 @@ The fixed list every click-through run uses (docs/plans/phase-5.md, "UI testing 
 1. `npm run tauri build -- --no-bundle` in `app/` gives `app/src-tauri/target/release/lantern.exe`.
 2. Copy `app/fixtures/vault/` to a new temporary folder (and `app/fixtures/hostile-vault/` for scenario 8). Never point the app at `vault/`.
 3. Start `lantern.exe --test-mode --vault <copy>`. Act only inside the window titled "Lantern".
-4. After each run, read `lantern.log` in `%APPDATA%\local.lantern.viewer\logs\` (or the app's log folder) and attach the lines it wrote.
+4. After each run, read `lantern.log` in `%LOCALAPPDATA%\local.lantern.viewer\logs\` and attach the lines it wrote.
 
 ## Never press
 
@@ -15,14 +15,14 @@ The fixed list every click-through run uses (docs/plans/phase-5.md, "UI testing 
 
 ## Foreground-only
 
-None expected. If a native folder picker or any other window appears, stop and ask the user.
+How smooth the graph feels, and its frame rate on the desktop computer. A black screenshot of the map means "needs a foreground check", not a failure. If a native folder picker or any other window appears, stop and ask the user.
 
 ## Scenarios
 
 | # | Name | Steps | Expected on screen |
 |---|---|---|---|
 | 1 | Opens on the vault | Start the app. | Window "Lantern" shows the Dashboard: project 2, topic 6, decision 1, person 1, source-summary 4; 3 raw files, 0 without a summary. |
-| 2 | Graph | Press `Graph`. Press `Show summaries`. Press `Colour by group`. | Two clusters in two colours; the Pages list has 10 entries, then 14 with summaries; colours change with the group toggle. |
+| 2 | Graph | Press `Graph`. Press `Show summaries`. Press `Colour by group`. | Two clusters in two colours; the Pages list has 11 entries, then 15 with summaries; colours change with the group toggle. |
 | 3 | Node to page | In `Pages`, press "Wicks". | The page panel shows "Wicks" and its body. |
 | 4 | Wikilink | In the panel, press the "brass-lantern" link. | The panel shows "Brass lantern restoration". |
 | 5 | Footnote to source | Press footnote 1 (workshop note), then on "Chimney glass" its footnote (PDF), then on "Pumpkins" its footnote (memo). | The note's text; the PDF's extracted text with page 2 marked; the memo's transcript with the 00:00:10 line marked and "Open original" shown unavailable. |
@@ -38,12 +38,22 @@ None expected. If a native folder picker or any other window appears, stop and a
 | 15 | Minimum and large resize (Phase 7) | Resize viewport to `900×600` and `1400×900`. | No horizontal overflow, clipped text, or overlapping panels. |
 | 16 | Long page, search, graph + Linked from (Phase 7) | Open `Restoration log`, click a footnote to open the source panel, search `"pumpkins"` / `"lantern"`, open Graph and select `"Wicks"`. | Long prose (headings, table, quote, code, footnotes) is comfortable; top bar stays pinned on citation scroll; search shows type + snippet; graph shows cluster legend + Open page highlight + Linked from. |
 | 17 | Restart persistence and flags (Phase 7) | Save a theme (`bauhaus` light), restart without flags, then launch with `--theme aurora --mode dark`, then restart without flags again. | Last saved theme is restored on restart; `--theme`/`--mode` applies for that run only and does not overwrite the saved preference. |
+| 18 | Every graph style (Phase 9) | Open `Graph`, then `Graph style`. Choose each style in turn. | Each draws the same 11 pages; one canvas; nothing of the last style stays; the button shows the style's name. |
+| 19 | Page on the map (Phase 9) | Click a page on the map (cua-driver: choose it in `Pages`). | The camera flies to it, its neighbours stay lit and the rest dim, and the page opens beside the map. |
+| 20 | Search on the map (Phase 9) | With the map open, search "wicks" and press the first result. | The camera flies to Wicks and its page opens. |
+| 21 | Quality (Phase 9) | In `Graph style`, choose Low, Medium, High, Ultra, Auto. | The map redraws at once; Auto says which level it's using. |
+| 22 | Reduce motion (Phase 9) | In `Graph style`, tick `Reduce motion`. Choose another page. | Nothing drifts or pulses; the camera jumps instead of flying. |
+| 23 | Flat map and list (Phase 9) | Choose `Flat map`. Press `List`, sort by `Created`, press a title. Press `Map`. | Dots and lines without 3D; the table has the same 11 pages, newest first; the page opens; the map comes back. |
+| 24 | Timeline (Phase 9) | Press `Timeline`, `Previous day` a few times, then `Play`. | Pages appear in date order from the first to all 11; the counter follows; it stops at the end. |
+| 25 | Focus mode (Phase 9) | Press `Focus mode`, then `Leave focus mode`. | Only the map is left, then everything is back. |
+| 26 | Restart (Phase 9) | Choose a style and a quality, close the app, start it again. | The same style and quality. |
+| 27 | Graph flags (Phase 9) | Start with `--graph-style topographic --quality low`, then again without flags. | Topographic at Low for that run only; then the saved style and quality. |
 
 ## Notes for running them with cua-driver
 
 - Start the daemon with `cua-driver serve`, and pass the same `"session"` label to every call: element tokens belong to the session that read them.
 - WebView2 is Chromium: background typing is refused (`background_unavailable`). Set the search text with `set_value` on the `Search` edit instead, which React receives.
-- There is no background hover for a desktop WebView, so scenario 8's tooltip can't be checked without the foreground; `app/src/views.test.tsx` checks that `nodeLabel` returns escaped text.
+- There is no background hover for a desktop WebView, so scenario 8's tooltip can't be checked without the foreground; `app/src/views.test.tsx` checks that names on the map are plain text.
 
 ## Runs
 

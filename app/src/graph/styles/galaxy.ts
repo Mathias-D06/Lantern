@@ -20,9 +20,11 @@ export class GalaxyStyle extends ThreeStyle {
   private links!: THREE.LineSegments;
   private hot!: THREE.LineSegments;
   private radius = 300;
+  private few = 0;
   /** How much of each cluster the timeline shows: its nebula brightens as the notes appear. */
   private nebulaShare = new Float32Array(0);
   private dustCount = -1;
+  private tmpV = new THREE.Vector3();
 
   private spiral(arm: number, s: number, out: number[], r: ReturnType<typeof rng>, spread: number) {
     const R = this.radius;
@@ -40,6 +42,7 @@ export class GalaxyStyle extends ThreeStyle {
     const nodes = data.nodes;
     const n = nodes.length;
     this.radius = 60 * Math.sqrt(n) ** 0.75 + 120;
+    this.few = 1 - Math.min(1, n / 200);
     const r = rng(7);
 
     // Cluster k goes on arm k % ARMS, its segment further out the smaller (later) it is.
@@ -70,7 +73,9 @@ export class GalaxyStyle extends ThreeStyle {
       });
     }
     this.pos = pos;
-    this.stars = cloud(pos, Float32Array.from(nodes, (d) => 10 + 9 * Math.sqrt(d.links_in)), { scale: 420, maxSize: 64 });
+    // Larger note stars when there are only a few, so they stand out cleanly above the dust and sky.
+    const starBoost = 1 + 0.75 * this.few;
+    this.stars = cloud(pos, Float32Array.from(nodes, (d) => (10 + 9 * Math.sqrt(d.links_in)) * starBoost), { scale: 420, maxSize: 64 });
 
     // Nebulae: three soft clouds per cluster round its centroid.
     const neb: number[] = [];
@@ -120,7 +125,8 @@ export class GalaxyStyle extends ThreeStyle {
 
   /** Galactic dust and the far starfield; their amount follows the quality preset. */
   private makeDust() {
-    const count = Math.round(16000 * this.amount());
+    // Fewer and dimmer dust particles in a small galaxy so the backdrop never competes with a handful of notes.
+    const count = Math.round(16000 * this.amount() * (1 - 0.65 * this.few));
     if (count === this.dustCount) return;
     this.dustCount = count;
     const r = rng(11);
@@ -131,9 +137,11 @@ export class GalaxyStyle extends ThreeStyle {
     const dg = this.dust.points.geometry;
     dg.setAttribute("position", new THREE.Float32BufferAttribute(d, 3));
     const dn = d.length / 3;
+    const armLevel = 0.3 * (1 - 0.65 * this.few);
+    const bulgeLevel = 0.12 * (1 - 0.55 * this.few);
     dg.setAttribute("aColour", new THREE.BufferAttribute(new Float32Array(dn * 3), 3));
     dg.setAttribute("aSize", new THREE.BufferAttribute(Float32Array.from({ length: dn }, () => 2 + 3 * r.u()), 1));
-    dg.setAttribute("aLevel", new THREE.BufferAttribute(Float32Array.from({ length: dn }, (_, i) => (i < arms ? 0.3 : 0.12)), 1));
+    dg.setAttribute("aLevel", new THREE.BufferAttribute(Float32Array.from({ length: dn }, (_, i) => (i < arms ? armLevel : bulgeLevel)), 1));
     dg.setAttribute("aPhase", new THREE.BufferAttribute(Float32Array.from({ length: dn }, () => r.u() * 6.28), 1));
     this.dust.colour = dg.getAttribute("aColour") as THREE.BufferAttribute;
     const s: number[] = [];
@@ -143,10 +151,12 @@ export class GalaxyStyle extends ThreeStyle {
       s.push(v.x, v.y, v.z);
     }
     const sg = this.sky.points.geometry;
+    const skyScale = 1 - 0.3 * this.few;
+    const skyLevel = 0.38 - 0.2 * this.few;
     sg.setAttribute("position", new THREE.Float32BufferAttribute(s, 3));
-    sg.setAttribute("aColour", new THREE.BufferAttribute(new Float32Array(sc * 3).fill(0.8), 3));
-    sg.setAttribute("aSize", new THREE.BufferAttribute(Float32Array.from({ length: sc }, () => 4 + 6 * r.u() ** 3), 1));
-    sg.setAttribute("aLevel", new THREE.BufferAttribute(new Float32Array(sc).fill(0.6), 1));
+    sg.setAttribute("aColour", new THREE.BufferAttribute(new Float32Array(sc * 3).fill(0.55), 3));
+    sg.setAttribute("aSize", new THREE.BufferAttribute(Float32Array.from({ length: sc }, () => (1.5 + 3 * r.u() ** 3) * skyScale), 1));
+    sg.setAttribute("aLevel", new THREE.BufferAttribute(new Float32Array(sc).fill(skyLevel), 1));
     sg.setAttribute("aPhase", new THREE.BufferAttribute(Float32Array.from({ length: sc }, () => r.u() * 6.28), 1));
     this.sky.material.uniforms.uScale.value = this.radius * 6;
   }
@@ -186,8 +196,11 @@ export class GalaxyStyle extends ThreeStyle {
     const young = new THREE.Color(0.75, 0.85, 1);
     const old = new THREE.Color(1, 0.6, 0.4);
     const c = new THREE.Color();
+    const lift = 1 + 0.35 * this.few;
     for (let i = 0; i < n; i++) {
-      c.setRGB(base[3 * i], base[3 * i + 1], base[3 * i + 2]).lerp(data.age[i] > 0.5 ? young : old, 0.3 * Math.abs(data.age[i] - 0.5) * 2);
+      c.setRGB(base[3 * i], base[3 * i + 1], base[3 * i + 2])
+        .lerp(data.age[i] > 0.5 ? young : old, 0.3 * Math.abs(data.age[i] - 0.5) * 2)
+        .multiplyScalar(lift);
       base.set([c.r, c.g, c.b], 3 * i);
     }
     const sel = colour(t.selected);
@@ -201,7 +214,7 @@ export class GalaxyStyle extends ThreeStyle {
     const nc = (byGroup ? this.nebulae.points.userData.group : this.nebulae.points.userData.cluster) as number[];
     nc.forEach((cid, k) => this.nebulae.colour.setXYZ(k, pal[cid % 8].r, pal[cid % 8].g, pal[cid % 8].b));
     this.nebulae.colour.needsUpdate = true;
-    const dustCol = colour(t.muted).lerp(new THREE.Color(1, 0.85, 0.7), 0.4);
+    const dustCol = colour(t.muted).lerp(new THREE.Color(1, 0.85, 0.7), 0.4).multiplyScalar(1 - 0.35 * this.few);
     const dc = this.dust.colour.array as Float32Array;
     for (let i = 0; i < dc.length; i += 3) dc.set([dustCol.r, dustCol.g, dustCol.b], i);
     this.dust.colour.needsUpdate = true;
@@ -226,7 +239,7 @@ export class GalaxyStyle extends ThreeStyle {
     // Nebulae clear as the camera comes close to them.
     const lvl = this.nebulae.level.array as Float32Array;
     const p = this.nebulae.points.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const v = new THREE.Vector3();
+    const v = this.tmpV;
     this.nodeSpace.updateWorldMatrix(true, false);
     for (let k = 0; k < lvl.length; k++) {
       v.fromBufferAttribute(p, k).applyMatrix4(this.nodeSpace.matrixWorld);

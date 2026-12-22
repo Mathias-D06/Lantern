@@ -163,6 +163,7 @@ export class FlatStyle implements StyleAdapter {
     return {
       x: (this.pos[3 * i] - this.view.x) * this.view.k + this.w / 2,
       y: (this.pos[3 * i + 1] - this.view.y) * this.view.k + this.h / 2,
+      r: this.radius(i),
     };
   }
 

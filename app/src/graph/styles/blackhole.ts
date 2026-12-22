@@ -61,6 +61,7 @@ const DISC_FRAG = /* glsl */ `
   uniform vec3 uWarm;
   uniform float uInner;
   uniform float uOuter;
+  uniform float uGain;
   varying vec2 vPos;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -74,9 +75,9 @@ const DISC_FRAG = /* glsl */ `
     float a = atan(vPos.y, vPos.x);
     float spin = uTime * 1.8 / pow(max(r / uInner, 1.0), 1.5);
     float bands = noise(vec2((a + spin) * 6.0, r * 0.35)) * 0.6 + noise(vec2((a + spin) * 17.0, r * 1.1)) * 0.4;
-    float glow = pow(1.0 - clamp(t, 0.0, 1.0), 2.2) * smoothstep(0.0, 0.06, t);
-    float doppler = 1.0 + 0.55 * sin(a);
-    vec3 col = mix(uWarm, uHot, pow(1.0 - t, 3.0)) * (0.35 + 0.9 * bands) * doppler;
+    float glow = pow(1.0 - clamp(t, 0.0, 1.0), 3.0) * smoothstep(0.0, 0.06, t);
+    float doppler = 1.0 + 0.45 * sin(a);
+    vec3 col = mix(uWarm, uHot, pow(1.0 - t, 3.0)) * (0.35 + 0.85 * bands) * doppler * uGain;
     gl_FragColor = vec4(col * glow, glow);
   }
 `;
@@ -97,13 +98,13 @@ const DUST_VERT = /* glsl */ `
     gl_Position = projectionMatrix * mv;
     gl_PointSize = clamp(2.2 * uPixel * 300.0 / -mv.z, 1.0, 6.0);
     vColour = uColour;
-    vAlpha = 0.5;
+    vAlpha = 0.26;
   }
 `;
 
 export class BlackHoleStyle extends ThreeStyle {
   readonly animated = true;
-  protected bloomStrength = 0.8;
+  protected bloomStrength = 0.34;
   private stars!: Cloud;
   private dust!: THREE.Points;
   private disc!: THREE.Mesh;
@@ -117,7 +118,10 @@ export class BlackHoleStyle extends ThreeStyle {
   private hotAttr: THREE.BufferAttribute | null = null;
   private dustCount = -1;
   private outer = 400;
+  private few = 0;
   private time = 0;
+  private tmpC = new THREE.Vector3();
+  private tmpR = new THREE.Vector3();
 
   protected async build() {
     const { data } = this.ctx;
@@ -129,11 +133,12 @@ export class BlackHoleStyle extends ThreeStyle {
     byLinks.forEach((i, k) => (linkRank[i] = 1 - k / Math.max(1, n - 1)));
     const r = rng(3);
     const few = 1 - Math.min(1, n / 600);
-    // A handful of notes would vanish in the disc's glare, so a small graph gets a smaller disc and wider orbits.
-    const rim = H * (13 - 6 * few);
-    const inner = H * (4 + 4 * few);
+    this.few = few;
+    // Keep the disc compact and the innermost orbits outside its brightest core so inner notes never drown in glare.
+    const rim = H * (9.5 - 3 * few);
+    const inner = H * (6.2 + 1.8 * few);
     this.outer = H * (8 + 6 * few + 1.4 * Math.sqrt(n));
-    this.bloomStrength = 0.8 - 0.35 * few;
+    this.bloomStrength = 0.34 + 0.06 * few;
     // Each cluster gets an arc as wide as its share of the notes, and turns as one.
     const members = new Map<number, number[]>();
     data.clusterOf.forEach((c, i) => members.set(c, [...(members.get(c) ?? []), i]));
@@ -159,7 +164,13 @@ export class BlackHoleStyle extends ThreeStyle {
     }
     this.pos = new Float32Array(n * 3);
     this.placeNodes(0);
-    this.stars = cloud(this.pos, Float32Array.from(nodes, (d) => 7 + 6 * Math.sqrt(d.links_in)), { scale: 380, maxSize: 40 });
+    // Tighter star sprites on dense graphs so individual notes near the disc stay distinct; larger ones on a small graph, where an unlinked note would be a speck.
+    const starScale = 0.45 + few;
+    this.stars = cloud(
+      this.pos,
+      Float32Array.from(nodes, (d) => (7 + 9 * few + 6 * Math.sqrt(d.links_in)) * starScale),
+      { scale: 380, maxSize: Math.round(26 + 14 * few) },
+    );
 
     const discGeo = new THREE.RingGeometry(H * 1.7, rim, 192, 1);
     this.disc = new THREE.Mesh(discGeo, new THREE.ShaderMaterial({
@@ -167,10 +178,11 @@ export class BlackHoleStyle extends ThreeStyle {
       fragmentShader: DISC_FRAG,
       uniforms: {
         uTime: { value: 0 },
-        uHot: { value: new THREE.Color(1, 0.95, 0.85) },
+        uHot: { value: new THREE.Color(1, 0.88, 0.72) },
         uWarm: { value: new THREE.Color() },
         uInner: { value: H * 1.7 },
         uOuter: { value: rim },
+        uGain: { value: 0.55 + 0.25 * few },
       },
       transparent: true,
       depthWrite: false,
@@ -271,12 +283,16 @@ export class BlackHoleStyle extends ThreeStyle {
     const sel = colour(t.selected);
     for (const i of [this.state.selected, this.state.hover]) if (i !== null) cols.set([sel.r, sel.g, sel.b], 3 * i);
     this.stars.colour.copyArray(cols).needsUpdate = true;
-    focusLevels(nodes.length, this.state, this.stars.level.array as Float32Array);
+    const sl = this.stars.level.array as Float32Array;
+    focusLevels(nodes.length, this.state, sl);
+    // Ease normal star brightness on large graphs so additive overlap near the disc stays readable; keep focus bright.
+    const gain = 0.72 + 0.28 * this.few;
+    for (let i = 0; i < nodes.length; i++) if (sl[i] <= 1.5) sl[i] *= gain;
     this.stars.level.needsUpdate = true;
     this.stars.material.uniforms.uTwinkle.value = this.state.reducedMotion ? 0 : 1;
     // A neutral amber disc, so the Okabe–Ito stars stay distinct from it.
     (this.disc.material as THREE.ShaderMaterial).uniforms.uWarm.value.copy(colour(t.palette[0])).lerp(new THREE.Color(0.6, 0.45, 0.35), 0.5);
-    (this.dust.material as THREE.ShaderMaterial).uniforms.uColour.value.copy(colour(t.muted)).multiplyScalar(0.55);
+    (this.dust.material as THREE.ShaderMaterial).uniforms.uColour.value.copy(colour(t.muted)).multiplyScalar(0.42);
     (this.hot.material as THREE.LineBasicMaterial).color.copy(colour(t.accent));
     this.hotPairs = focusPairs(data.pairs, this.state);
     this.syncHot(true);
@@ -313,9 +329,8 @@ export class BlackHoleStyle extends ThreeStyle {
     (this.dust.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;
     this.stars.material.uniforms.uTime.value = this.time;
     // The lens follows the horizon on screen.
-    const c = new THREE.Vector3().project(this.camera);
-    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0).multiplyScalar(H);
-    const e = right.project(this.camera);
+    const c = this.tmpC.set(0, 0, 0).project(this.camera);
+    const e = this.tmpR.setFromMatrixColumn(this.camera.matrixWorld, 0).multiplyScalar(H).project(this.camera);
     const aspect = this.camera.aspect;
     const u = this.lens.uniforms;
     u.uCentre.value.set((c.x + 1) / 2, (c.y + 1) / 2);

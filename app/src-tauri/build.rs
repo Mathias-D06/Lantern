@@ -9,6 +9,7 @@ fn main() {
             "read_source",
             "open_original",
             "open_url",
+            "log_line",
         ]),
     ))
     .expect("tauri build script failed");

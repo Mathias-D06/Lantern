@@ -21,7 +21,6 @@ const FRAG = /* glsl */ `
   uniform float uPeak;
   uniform float uSea;
   uniform vec3 uBg;
-  uniform vec3 uDeep;
   uniform vec3 uShallow;
   uniform vec3 uLow;
   uniform vec3 uHigh;
@@ -33,9 +32,11 @@ const FRAG = /* glsl */ `
   void main() {
     float h = vH / uPeak;
     vec3 land = mix(uLow, uHigh, smoothstep(uSea, 1.0, h));
-    vec3 sea = mix(uDeep, uShallow, smoothstep(0.0, uSea, h));
+    // Start the shelf well above the Gaussian cutoff so it stays circular and meets the background with zero edge.
+    float shelf = smoothstep(0.02, uSea, h);
+    vec3 sea = mix(uBg, uShallow, shelf * shelf);
     vec3 c = h < uSea ? sea : land;
-    float shade = 0.78 + 0.22 * clamp(dot(normalize(vNormal), normalize(vec3(-0.4, 1.0, 0.3))), 0.0, 1.0);
+    float shade = 0.72 + 0.28 * clamp(dot(normalize(vNormal), normalize(vec3(-0.6, 0.85, 0.4))), 0.0, 1.0);
     c *= h < uSea ? 1.0 : shade;
     float x = h * uBands;
     float w = fwidth(x);
@@ -43,11 +44,11 @@ const FRAG = /* glsl */ `
     float y = x / 5.0;
     float major = 1.0 - smoothstep(0.0, fwidth(y) * 1.6, min(fract(y), 1.0 - fract(y)));
     float coast = 1.0 - smoothstep(0.0, fwidth(h) * 1.5, abs(h - uSea));
-    float lineA = max(max(minor * 0.35, major * 0.7), coast * 0.9) * step(uSea - 0.02, h);
+    float lineA = max(max(minor * 0.35, major * 0.7), coast * 0.9) * step(uSea - 0.01, h);
     vec3 col = mix(c, uInk, lineA);
-    // Feather the outer sea border into the background so the map never cuts off as a hard slab.
+    // Feather the outer border into the exact background so the plane boundary never shows.
     float edge = max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0;
-    float fade = smoothstep(0.78, 1.0, edge);
+    float fade = smoothstep(0.84, 1.0, edge);
     gl_FragColor = vec4(mix(col, uBg, fade), 1.0);
   }
 `;
@@ -57,14 +58,19 @@ export class TopographicStyle extends ThreeStyle {
   private terrain!: THREE.Mesh;
   private pins!: THREE.InstancedMesh;
   private hot!: THREE.LineSegments;
+  /** Layout span for camera framing and pin sizing; extent is the wider grid half-size so shelves never hit the edge. */
+  private span = 100;
   private extent = 100;
   private peak = 30;
+  private sigmaWorld = 8;
   private flat: Float32Array = new Float32Array(0);
   private level = new Float32Array(0);
   /** Grid cells per side; follows the quality preset. */
   private G = 0;
-  /** The highest density with every note shown, so the land keeps its scale while the timeline runs. */
+  /** Peaks with every note shown, so the land keeps its scale while the timeline runs. */
   private max = 0;
+  private maxBase = 0;
+  private maxDetail = 0;
   private raised = -1;
 
   protected async build() {
@@ -74,8 +80,13 @@ export class TopographicStyle extends ThreeStyle {
     const size = box.getSize(new THREE.Vector3());
     // Layout y becomes world -z, so the map isn't mirrored.
     this.flat = (await this.ctx.layout(2)).map((v, k) => (k % 3 === 0 ? v - c.x : k % 3 === 1 ? c.y - v : 0));
-    this.extent = Math.max(size.x, size.y) * 0.62 + 20;
-    this.peak = this.extent * 0.16;
+    const baseHalf = Math.max(size.x, size.y) * 0.5;
+    this.span = Math.max(size.x, size.y) * 0.62 + 20;
+    this.sigmaWorld = 0.02 * this.span + 7 * Math.exp(-n / 150);
+    // Pad the plane past 4.2 sigma from the farthest note so every island's shelf dies away before the edge.
+    this.extent = Math.max(this.span, baseHalf + this.sigmaWorld * 4.2);
+    const few = Math.exp(-n / 120);
+    this.peak = this.span * (0.16 + 0.06 * few);
     this.level = new Float32Array(n);
     this.pos = new Float32Array(n * 3);
     this.terrain = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
@@ -83,8 +94,7 @@ export class TopographicStyle extends ThreeStyle {
       fragmentShader: FRAG,
       uniforms: {
         uPeak: { value: this.peak }, uSea: { value: 0.14 }, uBands: { value: 18 },
-        uBg: { value: new THREE.Color() },
-        uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
+        uBg: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
         uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uInk: { value: new THREE.Color() },
       },
     }));
@@ -98,7 +108,7 @@ export class TopographicStyle extends ThreeStyle {
 
   /** A flat grid at the preset's resolution; raise() then lifts it. */
   protected nodeRadius(i: number) {
-    return (1.6 + 0.7 * Math.sqrt(this.ctx.data.nodes[i].links_in)) * THREE.MathUtils.clamp(this.extent / 130, 0.55, 1);
+    return (1.6 + 0.7 * Math.sqrt(this.ctx.data.nodes[i].links_in)) * THREE.MathUtils.clamp(this.span / 130, 0.55, 1);
   }
 
   private makeGrid() {
@@ -110,8 +120,32 @@ export class TopographicStyle extends ThreeStyle {
     this.terrain.geometry.dispose();
     this.terrain.geometry = geo;
     this.max = 0;
+    this.maxBase = 0;
+    this.maxDetail = 0;
     this.raised = -1;
     this.raise(this.ctx.data.nodes.length);
+  }
+
+  private blur(src: Float32Array, sigma: number) {
+    const { G } = this;
+    // 4.5 sigma keeps the truncation below 1e-4 so the shelf stays round instead of ending in a square box.
+    const R = Math.ceil(sigma * 4.5);
+    const k = Array.from({ length: 2 * R + 1 }, (_, j) => Math.exp(-((j - R) ** 2) / (2 * sigma * sigma)));
+    const tmp = new Float32Array(G * G);
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+      let s = 0;
+      for (let j = Math.max(-R, -x); j <= Math.min(R, G - 1 - x); j++) s += src[y * G + x + j] * k[j + R];
+      tmp[y * G + x] = s;
+    }
+    const dst = new Float32Array(G * G);
+    let top = 1e-6;
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+      let s = 0;
+      for (let j = Math.max(-R, -y); j <= Math.min(R, G - 1 - y); j++) s += tmp[(y + j) * G + x] * k[j + R];
+      dst[y * G + x] = s;
+      top = Math.max(top, s);
+    }
+    return { dst, top };
   }
 
   /** Land where the first `count` notes are: their weights splatted onto the grid, then a separable Gaussian blur. */
@@ -121,33 +155,41 @@ export class TopographicStyle extends ThreeStyle {
     const { G, extent } = this;
     const { nodes } = this.ctx.data;
     const at = (v: number) => THREE.MathUtils.clamp(((v + extent) / (2 * extent)) * (G - 1), 0, G - 1);
-    const grid = new Float32Array(G * G);
+    const few = Math.exp(-nodes.length / 120);
+    const splat = new Float32Array(G * G);
+    const peakSplat = few > 0.02 ? new Float32Array(G * G) : null;
     for (let i = 0; i < count; i++) {
-      grid[Math.round(at(this.flat[3 * i + 1])) * G + Math.round(at(this.flat[3 * i]))] += 1 + 0.5 * Math.sqrt(nodes[i].links_in);
+      const idx = Math.round(at(this.flat[3 * i + 1])) * G + Math.round(at(this.flat[3 * i]));
+      splat[idx] += 1 + 0.5 * Math.sqrt(nodes[i].links_in);
+      if (peakSplat) peakSplat[idx] += 0.4 + 0.85 * Math.sqrt(nodes[i].links_in);
     }
-    // Hills as wide as the map is large; a small graph's notes need wider ones to join into an island.
-    const sigma = (0.02 * extent + 7 * Math.exp(-nodes.length / 150)) * (G / (2 * extent));
-    const R = Math.ceil(sigma * 3);
-    const k = Array.from({ length: 2 * R + 1 }, (_, j) => Math.exp(-((j - R) ** 2) / (2 * sigma * sigma)));
-    const tmp = new Float32Array(G * G);
-    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
-      let s = 0;
-      for (let j = Math.max(-R, -x); j <= Math.min(R, G - 1 - x); j++) s += grid[y * G + x + j] * k[j + R];
-      tmp[y * G + x] = s;
+    const sigma = this.sigmaWorld * (G / (2 * extent));
+    const base = this.blur(splat, sigma);
+    if (!this.maxBase) this.maxBase = base.top;
+    let grid: Float32Array;
+    if (peakSplat) {
+      // On small graphs, blend a gentler secondary hill weighted by links_in over the broad island base so
+      // well-linked pages stand higher than weakly linked ones without splitting into thin spikes.
+      const detail = this.blur(peakSplat, sigma * 0.45);
+      if (!this.maxDetail) this.maxDetail = detail.top;
+      const mix = 0.5 * few;
+      grid = new Float32Array(G * G);
+      let top = 1e-6;
+      for (let v = 0; v < G * G; v++) {
+        const s = (1 - mix) * (base.dst[v] / this.maxBase) + mix * (detail.dst[v] / this.maxDetail);
+        grid[v] = s;
+        top = Math.max(top, s);
+      }
+      if (!this.max) this.max = top;
+      const gamma = 0.6 + 0.35 * few;
+      for (let v = 0; v < G * G; v++) grid[v] = this.peak * Math.pow(grid[v] / this.max, gamma);
+    } else {
+      grid = base.dst;
+      if (!this.max) this.max = this.maxBase;
+      for (let v = 0; v < G * G; v++) grid[v] = this.peak * Math.pow(grid[v] / this.max, 0.6);
     }
-    let top = 1e-6;
-    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
-      let s = 0;
-      for (let j = Math.max(-R, -y); j <= Math.min(R, G - 1 - y); j++) s += tmp[(y + j) * G + x] * k[j + R];
-      grid[y * G + x] = s;
-      top = Math.max(top, s);
-    }
-    if (!this.max) this.max = top;
     const p = this.terrain.geometry.getAttribute("position") as THREE.BufferAttribute;
-    for (let v = 0; v < G * G; v++) {
-      grid[v] = this.peak * Math.pow(grid[v] / this.max, 0.6);
-      p.setY(v, grid[v]);
-    }
+    for (let v = 0; v < G * G; v++) p.setY(v, grid[v]);
     p.needsUpdate = true;
     this.terrain.geometry.computeVertexNormals();
     // The surface under a pin, between the four grid points round it.
@@ -178,7 +220,7 @@ export class TopographicStyle extends ThreeStyle {
   }
 
   protected cameraHome() {
-    return { position: new THREE.Vector3(0, 0.67, 0.74).setLength(this.fit(this.extent * 0.8, this.extent * 0.72)), target: new THREE.Vector3(0, 0, 0) };
+    return { position: new THREE.Vector3(0, 0.67, 0.74).setLength(this.fit(this.span * 0.8, this.span * 0.72)), target: new THREE.Vector3(0, 0, 0) };
   }
 
   protected paint() {
@@ -192,16 +234,14 @@ export class TopographicStyle extends ThreeStyle {
     const accent = colour(t.accent);
     u.uBg.value.copy(bg);
     if (dark) {
-      // Bathymetric relief: dark water, slate land, muted ridges.
-      u.uDeep.value.copy(bg).multiplyScalar(0.7);
-      u.uShallow.value.copy(bg).lerp(accent, 0.18);
+      // Bathymetric relief: coastal shelf fades into exact bg, slate land, muted ridges.
+      u.uShallow.value.copy(bg).lerp(accent, 0.24);
       u.uLow.value.copy(colour(t.surface));
       u.uHigh.value.copy(colour(t.muted)).multiplyScalar(0.7);
       u.uInk.value.copy(colour(t.muted));
     } else {
-      // Paper atlas: pale sea, white land, slate ink.
-      u.uDeep.value.copy(accent).lerp(new THREE.Color(1, 1, 1), 0.72);
-      u.uShallow.value.copy(accent).lerp(new THREE.Color(1, 1, 1), 0.88);
+      // Paper atlas: pale coastal tint fading into exact bg, light land, slate ink.
+      u.uShallow.value.copy(bg).lerp(accent, 0.2);
       u.uLow.value.copy(colour(t.surface));
       u.uHigh.value.copy(colour(t.surface2)).lerp(colour(t.muted), 0.25);
       u.uInk.value.copy(colour(t.muted));

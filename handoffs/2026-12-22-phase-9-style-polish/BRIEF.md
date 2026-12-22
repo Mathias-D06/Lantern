@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: a1bf723
 may_read: ["AGENTS.md", "docs/plans/phase-9.md", "app/src/graph/", "app/src/theme.ts", "app/src/vault.ts", "app/src/themes/tokens.css", "app/fixtures/", "app/tests/graph-styles.mjs", "app/package.json", "app/tsconfig.json", "app/vite.config.ts", "handoffs/2026-12-22-phase-9-style-polish/before.png"]

@@ -39,10 +39,11 @@ const FRAG = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   void main() {
-    vec3 paper = mix(vColour, uCandle, 0.25);
+    vec3 paper = mix(vColour, uCandle, 0.16);
     float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.0);
-    // Dark: lit from inside, brightest near the candle at the bottom. Light: matte paper, dark rim.
-    vec3 glow = paper * (0.4 + 0.85 * pow(1.0 - vH, 1.6)) + uCandle * pow(1.0 - vH, 6.0) * 0.45;
+    // Dark: lit from inside, brightest near the candle at the bottom, darker towards the crown so shapes read clearly.
+    // Light: matte paper, dark rim.
+    vec3 glow = paper * (0.34 + 0.72 * pow(1.0 - vH, 1.6)) + uCandle * pow(1.0 - vH, 6.0) * 0.35;
     vec3 day = paper * (0.72 + 0.28 * vH) * (1.0 - 0.55 * rim);
     vec3 c = mix(day, glow, uDark);
     c = mix(uBg, c, clamp(vLevel, 0.2, 1.0));
@@ -54,7 +55,7 @@ const FRAG = /* glsl */ `
 
 export class LanternStyle extends ThreeStyle {
   readonly animated = true;
-  protected bloomStrength = 0.7;
+  protected bloomStrength = 0.24;
   private lanterns!: THREE.InstancedMesh;
   private halos!: Cloud;
   private embers!: Cloud;
@@ -82,10 +83,11 @@ export class LanternStyle extends ThreeStyle {
     this.top = this.extent * 0.3;
     const c = box.getCenter(new THREE.Vector3());
     this.pos = new Float32Array(n * 3);
-    // A big festival is seen from further away, so its lanterns are larger; a small one glows less, being so close.
-    this.big = THREE.MathUtils.clamp(this.extent / 130, 0.8, 2);
+    // A big festival is seen from further away, so its lanterns are larger so their shapes stay readable at home.
+    // Bloom stays restrained at every size: dense clusters already add up through their halos.
+    this.big = THREE.MathUtils.clamp(this.extent / 130, 0.8, 2.4);
     this.few = 1 - Math.min(1, n / 400);
-    this.bloomStrength = 0.7 - 0.5 * this.few;
+    this.bloomStrength = 0.24 - 0.04 * this.few;
     const scale = Float32Array.from(nodes, (_, i) => this.nodeRadius(i));
     for (let i = 0; i < n; i++) {
       this.pos[3 * i] = flat[3 * i] - c.x;
@@ -115,7 +117,9 @@ export class LanternStyle extends ThreeStyle {
     geo.setAttribute("aLevel", this.level);
     this.lanterns.frustumCulled = false;
 
-    this.halos = cloud(this.pos, Float32Array.from(scale, (s) => s * 14), { scale: 300, maxSize: 90 });
+    // Tighter halos as the festival grows so clusters glow in their own hue instead of merging into a white wash.
+    const haloSpan = 8 + 4 * this.few;
+    this.halos = cloud(this.pos, Float32Array.from(scale, (s) => s * haloSpan), { scale: 300, maxSize: 64 });
     this.embers = cloud(new Float32Array(0), new Float32Array(0), { scale: 300, maxSize: 6 });
     this.emberCount = -1;
     this.makeEmbers();
@@ -155,7 +159,40 @@ export class LanternStyle extends ThreeStyle {
   }
 
   protected cameraHome() {
-    return { position: new THREE.Vector3(0, this.top * 0.35, this.fit(this.extent * 0.85, this.extent * 0.55)), target: new THREE.Vector3(0, this.top * 0.45, 0) };
+    const n = this.ctx.data.nodes.length;
+    const bounds = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      // +1 covers the lantern sway amplitude so swaying lanterns don't clip the window edge.
+      const pad = this.nodeRadius(i) + 1;
+      const x = this.pos[3 * i];
+      const y = this.pos[3 * i + 1];
+      const z = this.pos[3 * i + 2];
+      bounds.expandByPoint(v.set(x - pad, y - pad, z - pad));
+      bounds.expandByPoint(v.set(x + pad, y + pad, z + pad));
+    }
+    const target = n > 0 ? bounds.getCenter(new THREE.Vector3()) : new THREE.Vector3(0, this.top * 0.45, 0);
+    // Gentle upward gaze towards the rising lanterns; distance fits every lantern's radius and depth at any aspect.
+    const dir = new THREE.Vector3(0, -0.06, 1).normalize();
+    const forward = dir.clone().negate();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+    const margin = 1.14;
+    const tv = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / margin;
+    const th = tv * Math.max(0.1, this.camera.aspect);
+    const invSinV = Math.hypot(1, tv) / tv;
+    const invSinH = Math.hypot(1, th) / th;
+    // Keep a small minimum room round one to three lanterns.
+    let dist = 25 * Math.max(invSinV, invSinH);
+    for (let i = 0; i < n; i++) {
+      v.set(this.pos[3 * i] - target.x, this.pos[3 * i + 1] - target.y, this.pos[3 * i + 2] - target.z);
+      const xc = Math.abs(v.dot(right));
+      const yc = Math.abs(v.dot(up));
+      const zc = v.dot(dir);
+      const pad = this.nodeRadius(i) + 1;
+      dist = Math.max(dist, zc + xc / th + pad * invSinH, zc + yc / tv + pad * invSinV);
+    }
+    return { position: target.clone().addScaledVector(dir, dist), target };
   }
 
   protected cut(nodes: number, links: number) {
@@ -188,13 +225,25 @@ export class LanternStyle extends ThreeStyle {
     u.uSway.value = this.state.reducedMotion ? 0 : 1;
 
     // Halos and embers only light up the dark; in light mode they'd wash out the paper.
+    // Keep mostly the cluster hue in the halo and dim overlapping halos as the graph grows so clusters stay distinct.
     this.halos.points.visible = this.embers.points.visible = dark;
     const warm = new THREE.Color(1, 0.7, 0.35);
-    for (let i = 0; i < n; i++) this.halos.colour.setXYZ(i, cols[3 * i] * 0.5 + warm.r * 0.5, cols[3 * i + 1] * 0.5 + warm.g * 0.5, cols[3 * i + 2] * 0.5 + warm.b * 0.5);
+    for (let i = 0; i < n; i++) {
+      this.halos.colour.setXYZ(
+        i,
+        cols[3 * i] * 0.86 + warm.r * 0.14,
+        cols[3 * i + 1] * 0.86 + warm.g * 0.14,
+        cols[3 * i + 2] * 0.86 + warm.b * 0.14,
+      );
+    }
     this.halos.colour.needsUpdate = true;
     const hl = this.halos.level.array as Float32Array;
-    hl.set(this.level.array as Float32Array);
-    for (let i = 0; i < n; i++) hl[i] *= 0.22 - 0.12 * this.few;
+    const lv = this.level.array as Float32Array;
+    const haloGain = 0.055 + 0.075 * this.few;
+    for (let i = 0; i < n; i++) {
+      // Focused lanterns still light up warmly even when background halos are dimmed for a large graph.
+      hl[i] = lv[i] > 1.5 ? Math.max(lv[i] * haloGain, 0.16) : lv[i] * haloGain;
+    }
     this.halos.level.needsUpdate = true;
     const ec = this.embers.colour.array as Float32Array;
     for (let i = 0; i < ec.length; i += 3) ec.set([warm.r, warm.g * 0.8, warm.b * 0.5], i);

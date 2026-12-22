@@ -203,8 +203,16 @@ export class NeuralStyle extends ThreeStyle {
     return (this.nodeLinks[i] ?? []).filter((k) => k < this.state.shownLinks);
   }
 
+  private shownLinks = 0;
   protected cut(nodes: number, links: number) {
     this.somas.count = nodes;
+    if (links < this.shownLinks) { // the timeline went back: stop signals on links that are gone
+      const start = this.pulses.geometry.getAttribute("aStart") as THREE.BufferAttribute;
+      start.array.fill(-1e9);
+      start.clearUpdateRanges();
+      start.needsUpdate = true;
+    }
+    this.shownLinks = links;
     this.dendrites.geometry.setDrawRange(0, 2 * this.segs * links);
   }
 

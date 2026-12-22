@@ -83,6 +83,8 @@ In Claude Code, `/ingest` turns the oldest un-ingested raw file into wiki pages 
 
 A read-only desktop viewer for the vault: a 3D graph, pages with every footnote's source beside them, a dashboard and search. It reads the vault and writes nothing in it. Design: `docs/plans/phase-5.md` and `app/DESIGN.md`. The dashboard's **Today** card shows three of your longest-unvisited pages, a different three each day.
 
+The graph view has seven styles (Neural, Galaxy, Black hole, Lantern festival, Constellation, Topographic and a flat 2D map): **Style** in its toolbar changes the look, the quality and the motion. **List** shows the same pages as a table, **Timeline** plays the graph from its first page to today, and **Focus** (or `F`) hides everything but the map. Design: `docs/plans/phase-9.md`.
+
 Needs Node, Rust (stable, MSVC) and the Visual Studio C++ build tools. In `app/`:
 
 ```bash

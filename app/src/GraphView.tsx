@@ -318,9 +318,6 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
                 Leave focus (Esc)
               </button>
             )}
-            {day !== null && !focusMode && (
-              <GraphTimeline data={data} day={day} onDay={setDay} onClose={() => setDay(null)} />
-            )}
             {notice && (
               <div className="graph-notice" role="status">
                 {notice.kind === "flat" ? (
@@ -350,6 +347,9 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
             {stats && <p className="graph-stats" ref={statsRef} aria-label="Frame rate" />}
             {panelOpen && <GraphStylePanel stats={stats} onStats={setStats} onClose={closePanel} />}
           </div>
+        )}
+        {day !== null && !focusMode && !listView && (
+          <GraphTimeline data={data} day={day} onDay={setDay} onClose={() => setDay(null)} />
         )}
       </div>
     </div>

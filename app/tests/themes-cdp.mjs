@@ -3,16 +3,13 @@
 // (never vault/), checks all 6 themes x modes, live switching, non-Classic computed styles, comfort toggles,
 // resize bounds, long page + source + search + graph, relaunch persistence, and --theme/--mode launch flags.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import net from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchApp } from "./launch-app.mjs";
 
 const APP_DIR = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const EXE = join(APP_DIR, "src-tauri", "target", "release", "lantern.exe");
 const FIXTURE_VAULT = join(APP_DIR, "fixtures", "vault");
 
 const THEMES = [
@@ -23,79 +20,6 @@ const THEMES = [
   { id: "material", name: "Material 3 Expressive", modes: ["dark", "light"] },
   { id: "aurora", name: "Aurora", modes: ["dark"] },
 ];
-
-function freePort() {
-  return new Promise((res, rej) => {
-    const s = net.createServer();
-    s.listen(0, "127.0.0.1", () => {
-      const { port } = s.address();
-      s.close(() => res(port));
-    });
-    s.on("error", rej);
-  });
-}
-
-async function waitForCdp(port, timeoutMs = 15000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/json/version`);
-      if (r.ok) return;
-    } catch {
-      // not ready yet
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error(`CDP on port ${port} did not become ready within ${timeoutMs} ms`);
-}
-
-async function launchApp({ vaultDir, userDataDir, extraArgs = [] }) {
-  const port = await freePort();
-  const child = spawn(EXE, ["--test-mode", "--vault", vaultDir, ...extraArgs], {
-    env: {
-      ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
-      WEBVIEW2_USER_DATA_FOLDER: userDataDir,
-    },
-    stdio: "ignore",
-  });
-  try {
-    await waitForCdp(port);
-    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
-    let page = null;
-    const deadline = Date.now() + 10000;
-    while (!page && Date.now() < deadline) {
-      for (const ctx of browser.contexts()) {
-        const p = ctx.pages()[0];
-        if (p) {
-          page = p;
-          break;
-        }
-      }
-      if (!page) await new Promise((r) => setTimeout(r, 100));
-    }
-    assert.ok(page, "Lantern page did not appear in WebView2");
-    await page.locator('[aria-label="Pages by type"]').waitFor({ state: "visible", timeout: 15000 });
-    return {
-      browser,
-      page,
-      async close() {
-        try {
-          await browser.close();
-        } catch {
-          // ignore
-        }
-        if (!child.killed) {
-          child.kill();
-          await new Promise((r) => setTimeout(r, 400));
-        }
-      },
-    };
-  } catch (err) {
-    if (!child.killed) child.kill();
-    throw err;
-  }
-}
 
 async function sampleStyleSignature(page) {
   return page.evaluate(() => {

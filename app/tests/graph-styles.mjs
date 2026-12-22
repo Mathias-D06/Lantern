@@ -227,6 +227,17 @@ async function features() {
 
   // Reduce motion: the loop stops.
   await page.getByRole("button", { name: "Graph style", exact: true }).click();
+  await page.waitForTimeout(200);
+  const [map, panel] = [await stage(page).boundingBox(), await page.locator(".graph-panel").boundingBox()];
+  check("the style panel stands beside the map", map.x + map.width <= panel.x, `${map.x + map.width} and ${panel.x}`);
+  const outside = await page.evaluate(({ width, height }) => {
+    const e = window.__lanternGraph;
+    return e.data.nodes.filter((n) => {
+      const p = e.where(n.id);
+      return !p || p.x < 0 || p.y < 0 || p.x > width || p.y > height;
+    }).length;
+  }, map);
+  check("and the whole graph still fits in it", outside === 0, `${outside} outside`);
   if (shots) await page.screenshot({ path: join(shots, "ui-panel.png") });
   await page.getByLabel("Reduce motion").check();
   await page.waitForTimeout(2600);
@@ -273,6 +284,38 @@ async function flagsAndEmpty() {
   await empty.context().close();
 }
 
+/** The smallest window (900 x 600): nothing over the map overlaps, and nothing is cut off. */
+async function narrow() {
+  const page = await open(GRAPHS[15]);
+  await page.setViewportSize({ width: 900, height: 600 });
+  const boxes = (selectors) => page.evaluate((selectors) => selectors.map((s) => {
+    const el = document.querySelector(s);
+    const r = el?.getBoundingClientRect();
+    return r && r.width ? { s, l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
+  }).filter(Boolean), selectors);
+  const clear = async (name, selectors) => {
+    await page.waitForTimeout(250);
+    const all = await boxes(selectors);
+    const hits = [];
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+      if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) hits.push(`${a.s} on ${b.s}`);
+    }));
+    for (const a of all) if (a.l < -1 || a.r > 901 || a.b > 601) hits.push(`${a.s} is cut off`);
+    if (shots) await page.screenshot({ path: join(shots, `narrow-${name}.png`) });
+    check(`900 x 600, ${name}: nothing overlaps`, hits.length === 0, hits.join(", "));
+  };
+  const over = [".graph-legend", ".graph-zoom", ".graph-timeline", ".page-panel", ".graph-toolbar", ".graph-notice"];
+  await page.getByRole("button", { name: "Timeline", exact: true }).click();
+  await clear("timeline", over);
+  await page.getByRole("button", { name: "Wicks", exact: true }).click();
+  await page.locator(".page-panel").waitFor();
+  await clear("timeline and a page", over);
+  await page.getByRole("button", { name: "Close timeline" }).click();
+  await page.getByRole("button", { name: "Graph style", exact: true }).click();
+  await clear("style panel and a page", [".graph-panel", ".page-panel", ".graph-toolbar"]);
+  await page.context().close();
+}
+
 async function themes() {
   const page = await open(GRAPHS[15]);
   for (const [theme, mode] of [["glass", "dark"], ["glass", "light"], ["neumorph", "light"], ["bauhaus", "light"], ["material", "light"], ["aurora", "dark"]]) {
@@ -293,7 +336,7 @@ async function themes() {
 }
 
 const t0 = Date.now();
-const jobs = { features, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : Object.keys(jobs);
 const run = async (name) => {
   try {

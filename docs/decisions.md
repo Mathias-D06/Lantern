@@ -549,3 +549,20 @@ The user ran `/lantern-next` with "im going to be gone so do everything automati
 | E20 | Focus reloads rebuild the graph; mount and dispose race; context loss; the layout cache key | Accepted: an unchanged graph isn't rebuilt; the engine waits a tick and checks before mounting; loss listeners go before disposal; the saved cache is gone (E9). |
 | E21 | Dark tokens: drop `:root` from the theme selectors so a wrapper can be dark | Partly: the values are looked up in the stylesheets instead, so no theme file changes; labels take the style's own colours. |
 | E22 | Undefined: where `created` comes from, what picks do, `Esc` order, key guards, the worker file | Accepted: all written into the plan. |
+
+### While building (Claude)
+
+| # | Decision |
+|---|---|
+| E23 | Black hole: names and clicks go through the same bend as the picture, so they land on the stars as drawn (P1 had them on the unbent positions, which put names inside the black centre). |
+| E24 | Each style frames the whole graph at the window's own shape, and frames it again when the window changes, until the camera is moved. |
+| E25 | The style panel stands beside the map, not over it, when there's room: the style being chosen stays in full view. |
+| E26 | The app may write lines to its own log (`log_line`), escaped and cut at 300 characters. That's a seventh command in the app's allow-list; it can't name a file. |
+| E27 | Under 400 pages the glowing styles glow less and Black hole has a smaller disc: a small graph is seen from close by. |
+| E28 | The timeline is a bar under the map, not a panel over it: at 900 × 600 it covered the legend and the zoom buttons. |
+
+### Neon's style polish (handoffs/2026-12-22-phase-9-style-polish/)
+
+| # | Point | Verdict |
+|---|---|---|
+| E29 | Seven fixes: lantern framing and glare, topographic sea and relief, black-hole glare, constellation rings, galaxy dust | Accepted, all seven, after looking at every style at 1, 3, 15 and 1,500 pages (Neon's sandbox couldn't take screenshots). One addition by Claude: larger stars in Black hole on a small graph, where an unlinked page was a speck. |

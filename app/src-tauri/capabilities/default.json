@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window may call Lantern's six read-only commands, plus one core permission: matching the native title bar to the theme's light or dark mode (Phase 7). Nothing else (code review C3).",
+  "description": "The main window may call Lantern's six read-only commands and write a line to its log, plus one core permission: matching the native title bar to the theme's light or dark mode (Phase 7). Nothing else (code review C3).",
   "windows": ["main"],
   "permissions": [
     "allow-vault-path",
@@ -10,6 +10,7 @@
     "allow-read-source",
     "allow-open-original",
     "allow-open-url",
+    "allow-log-line",
     "core:window:allow-set-theme"
   ]
 }

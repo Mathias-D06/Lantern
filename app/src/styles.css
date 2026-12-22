@@ -692,6 +692,7 @@ a {
 .group-7 { background: var(--group-7); }
 
 .graph-canvas-wrap {
+  container-type: inline-size;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -714,9 +715,20 @@ a {
   display: block;
 }
 
+/* Room for it: the style panel stands beside the map, so the style being chosen stays in full view. */
+@container (min-width: 760px) {
+  .graph-canvas:has(~ .graph-panel),
+  .graph-labels:has(~ .graph-panel) {
+    right: 366px;
+  }
+
+  .graph-zoom:has(~ .graph-panel) {
+    right: 382px;
+  }
+}
+
 /* Everything over the canvas is solid: nothing blurs over WebGL (docs/plans/phase-7.md). */
 .graph-legend,
-.graph-timeline,
 .graph-notice,
 .graph-panel,
 .graph-zoom,
@@ -862,20 +874,22 @@ a {
   color: var(--muted);
 }
 
+/* A bar under the map, so in a small window it can't cover the legend or the zoom buttons. */
 .graph-timeline {
-  left: 50%;
-  bottom: var(--space-4);
-  transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  max-width: calc(100% - var(--space-6));
-  z-index: 2;
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-width) solid var(--border);
+  background: var(--surface);
+  backdrop-filter: var(--surface-filter);
+  flex-shrink: 0;
 }
 
 .graph-timeline input {
-  width: clamp(80px, 18vw, 260px);
+  flex: 1;
+  min-width: 80px;
   height: 24px;
   accent-color: var(--accent);
 }
