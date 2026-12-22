@@ -1,0 +1,364 @@
+{
+ "date": "2026-12-22",
+ "where": "packaged release app, no browser flags, AMD Radeon 880M, WebView2 159.0.4402.72",
+ "adapter": {
+  "vendor": "amd",
+  "arch": "rdna-3",
+  "device": "",
+  "fallback": false,
+  "timestamps": true,
+  "float32filter": true,
+  "f16": true,
+  "maxBuffer": 2147483644,
+  "secureContext": "true"
+ },
+ "runs": [
+  {
+   "path": "webgpu",
+   "count": 131072,
+   "w": 1920,
+   "h": 1080,
+   "backend": "webgpu",
+   "compile": 104,
+   "ready": 661,
+   "freeze": 36,
+   "gpu": 8.06,
+   "gpu95": 11.8,
+   "sim": 0.2,
+   "gap": 11.1,
+   "n": 174,
+   "still": 251392
+  },
+  {
+   "path": "three webgl2",
+   "count": 131072,
+   "w": 1920,
+   "h": 1080,
+   "backend": "webgl2",
+   "compile": 85,
+   "ready": 604,
+   "freeze": 480,
+   "gpu": 9.88,
+   "gpu95": 12.46,
+   "sim": 0.77,
+   "gap": 11.1,
+   "n": 130,
+   "still": 23379
+  },
+  {
+   "path": "own webgl2",
+   "count": 131072,
+   "w": 1920,
+   "h": 1080,
+   "backend": "webgl2",
+   "compile": 57,
+   "ready": 186,
+   "freeze": 83,
+   "gpu": 6.87,
+   "gpu95": 8.97,
+   "sim": 0.26,
+   "gap": 11.1,
+   "n": 213,
+   "still": 276739
+  },
+  {
+   "path": "webgpu",
+   "count": 1048576,
+   "w": 1920,
+   "h": 1080,
+   "backend": "webgpu",
+   "compile": 114,
+   "ready": 459,
+   "freeze": 42,
+   "gpu": 17.83,
+   "gpu95": 21.36,
+   "sim": 1.38,
+   "gap": 11.2,
+   "n": 104,
+   "still": 268120
+  },
+  {
+   "path": "three webgl2",
+   "count": 1048576,
+   "w": 1920,
+   "h": 1080,
+   "backend": "webgl2",
+   "compile": 50,
+   "ready": 306,
+   "freeze": 212,
+   "gpu": 19.04,
+   "gpu95": 24.98,
+   "sim": 2.43,
+   "gap": 11.6,
+   "n": 85,
+   "still": 278323
+  },
+  {
+   "path": "own webgl2",
+   "count": 1048576,
+   "w": 1920,
+   "h": 1080,
+   "backend": "webgl2",
+   "compile": 24,
+   "ready": 128,
+   "freeze": 56,
+   "gpu": 14.94,
+   "gpu95": 16.71,
+   "sim": 1.7,
+   "gap": 11.1,
+   "n": 132,
+   "still": 299540
+  },
+  {
+   "path": "webgpu",
+   "count": 262144,
+   "w": 2944,
+   "h": 1840,
+   "backend": "webgpu",
+   "compile": 29,
+   "ready": 203,
+   "freeze": 20,
+   "gpu": 27.66,
+   "gpu95": 39.58,
+   "sim": 0.33,
+   "gap": 22.2,
+   "n": 71,
+   "still": 427038
+  },
+  {
+   "path": "three webgl2",
+   "count": 262144,
+   "w": 2944,
+   "h": 1840,
+   "backend": "webgl2",
+   "compile": 31,
+   "ready": 410,
+   "freeze": 315,
+   "gpu": 21.62,
+   "gpu95": 35.59,
+   "sim": 1.01,
+   "gap": 32.7,
+   "n": 75,
+   "still": 410712
+  },
+  {
+   "path": "own webgl2",
+   "count": 262144,
+   "w": 2944,
+   "h": 1840,
+   "backend": "webgl2",
+   "compile": 24,
+   "ready": 136,
+   "freeze": 43,
+   "gpu": 17.9,
+   "gpu95": 28.54,
+   "sim": 0.48,
+   "gap": 22.1,
+   "n": 98,
+   "still": 656021
+  },
+  {
+   "path": "webgpu",
+   "count": 262144,
+   "w": 3840,
+   "h": 2160,
+   "backend": "webgpu",
+   "compile": 22,
+   "ready": 253,
+   "freeze": 28,
+   "gpu": 42.14,
+   "gpu95": 61.8,
+   "sim": 0.33,
+   "gap": 33.3,
+   "n": 50,
+   "still": 1107628
+  },
+  {
+   "path": "three webgl2",
+   "count": 262144,
+   "w": 3840,
+   "h": 2160,
+   "backend": "webgl2",
+   "compile": 36,
+   "ready": 530,
+   "freeze": 425,
+   "gpu": 30.67,
+   "gpu95": 57.6,
+   "sim": 1.13,
+   "gap": 33.5,
+   "n": 55,
+   "still": 1089123
+  },
+  {
+   "path": "own webgl2",
+   "count": 262144,
+   "w": 3840,
+   "h": 2160,
+   "backend": "webgl2",
+   "compile": 14,
+   "ready": 131,
+   "freeze": 26,
+   "gpu": 50.93,
+   "gpu95": 54.78,
+   "sim": 0.48,
+   "gap": 22.3,
+   "n": 56,
+   "still": 1136003
+  }
+ ],
+ "note": "runs: one timed frame per screen refresh, so the GPU clocks down between frames and medians wander. steady: two frames always queued, the figures to compare. steady, deviceLoss and twentySwitches used a debug port.",
+ "steady": [
+  {
+   "path": "own webgl2",
+   "w": 1920,
+   "h": 1080,
+   "gpu": 6.45,
+   "p10": 5.22,
+   "p95": 9.14,
+   "n": 319,
+   "count": 262144
+  },
+  {
+   "path": "three webgl2",
+   "w": 1920,
+   "h": 1080,
+   "gpu": 8.85,
+   "p10": 7.68,
+   "p95": 9.76,
+   "n": 262,
+   "count": 262144
+  },
+  {
+   "path": "webgpu",
+   "w": 1920,
+   "h": 1080,
+   "gpu": 8.45,
+   "p10": 7.54,
+   "p95": 9.83,
+   "n": 281,
+   "count": 262144
+  },
+  {
+   "path": "webgpu, no depth of field",
+   "w": 1920,
+   "h": 1080,
+   "gpu": 5.44,
+   "p10": 4.59,
+   "p95": 6.42,
+   "n": 499,
+   "count": 262144
+  },
+  {
+   "path": "webgpu at 0.6 with TAAU",
+   "w": 1920,
+   "h": 1080,
+   "gpu": 6.82,
+   "p10": 5.77,
+   "p95": 7.6,
+   "n": 408,
+   "count": 262144
+  },
+  {
+   "path": "own webgl2",
+   "w": 2944,
+   "h": 1840,
+   "gpu": 15.24,
+   "p10": 14.54,
+   "p95": 18.62,
+   "n": 165,
+   "count": 262144
+  },
+  {
+   "path": "three webgl2",
+   "w": 2944,
+   "h": 1840,
+   "gpu": 20.59,
+   "p10": 19.6,
+   "p95": 36.49,
+   "n": 99,
+   "count": 262144
+  },
+  {
+   "path": "webgpu",
+   "w": 2944,
+   "h": 1840,
+   "gpu": 23,
+   "p10": 21.69,
+   "p95": 33.23,
+   "n": 102,
+   "count": 262144
+  },
+  {
+   "path": "webgpu, no depth of field",
+   "w": 2944,
+   "h": 1840,
+   "gpu": 13.7,
+   "p10": 10.94,
+   "p95": 15.79,
+   "n": 204,
+   "count": 262144
+  },
+  {
+   "path": "webgpu at 0.6 with TAAU",
+   "w": 2944,
+   "h": 1840,
+   "gpu": 16.78,
+   "p10": 15.86,
+   "p95": 20.51,
+   "n": 159,
+   "count": 262144
+  }
+ ],
+ "deviceLoss": [
+  {
+   "path": "webgpu",
+   "noticedAfterMs": 837,
+   "rebuiltInMs": 1101,
+   "tries": 1
+  },
+  {
+   "path": "three webgl2",
+   "noticedAfterMs": 841,
+   "rebuiltInMs": 583,
+   "tries": 1
+  },
+  {
+   "path": "own webgl2",
+   "noticedAfterMs": 758,
+   "rebuiltInMs": 209,
+   "tries": 1
+  },
+  {
+   "note": "A third GPU crash in one app run made Chromium block WebGL for the page; WebGPU was not tried after three."
+  }
+ ],
+ "twentySwitches": [
+  {
+   "path": "webgpu",
+   "firstMs": 1231,
+   "medianMs": 167,
+   "heapMB": [
+    12,
+    70
+   ]
+  },
+  {
+   "path": "three webgl2",
+   "firstMs": 660,
+   "medianMs": 179,
+   "heapMB": [
+    15,
+    78
+   ]
+  },
+  {
+   "path": "own webgl2",
+   "firstMs": 209,
+   "medianMs": 66,
+   "heapMB": [
+    7,
+    25
+   ]
+  }
+ ]
+}

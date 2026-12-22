@@ -590,3 +590,19 @@ Galaxy and Black hole pushed pages off the map beside the style panel.
 | # | Decision |
 |---|---|
 | E38 | No Phase 10. The brief's Phase C is built, and what's left needs the user's eyes or the desktop, not more building. The ideas in E15 stay unplanned until the user asks for one. |
+
+## 2026-12-22 — Phase 10: the Extreme preset and realistic graph styles
+
+From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*, which wait for Gate 1.
+
+| # | Decision |
+|---|---|
+| X1 | E38 is reopened: there is a Phase 10. The brief also replaces parts of the Phase 8 and 9 style designs: fixed positions, links as 1 px lines, pages as glowing balls, presets checked by name, and the ray-march limit in `graph-visuals.md`. |
+| X2 | *Claude:* one renderer, three.js `WebGPURenderer` with TSL shaders, on WebGPU or its own WebGL2 backend. Measured in the packaged app without browser flags (`graph-realism.md`). Own WebGL2 was faster in the test, mostly because of one replaceable pass; the ready-made temporal, occlusion and motion-blur passes decided it. |
+| X3 | *Claude:* styles use compute only for plain buffers, so the fallback runs the same code. |
+| X4 | *Claude:* pages and cords share one solver on the CPU, with small sub-steps. Decoration is on the GPU. |
+| X5 | *Claude:* Galaxy's pages turn together with the arms; only the decoration stars orbit faster inside. Otherwise clusters would shear apart and the map would stop being learnable. |
+| X6 | *Claude:* Black hole bends light through a precomputed table instead of a ray-march, so High and up get the real picture. |
+| X7 | *Claude:* the renderer lives as long as the app and styles are scenes on it. The old style stays on screen until the new one is ready. |
+| X8 | No new dependency, asset file or CSP change is needed. |
+| X9 | The user's approval is needed at Gate 1, at the look check on Lantern festival, and at Gate 2. Unlike Phase 9 (E0), none is given in advance. |

@@ -1,6 +1,11 @@
 <!-- waymark:generated -->
 # Index
 
+Next: [Phase 10 — Extreme preset and realistic graph styles](plans/phase-10.md) (first record in file order that isn't closed)
+
+## planned
+- [Phase 10 — Extreme preset and realistic graph styles](plans/phase-10.md)
+
 ## done
 - [Lantern — Phase 1 plan: the vault and its rules](plans/phase-1.md)
 - [Phase 2 — Claude export importer](plans/phase-2.md)

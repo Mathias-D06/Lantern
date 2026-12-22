@@ -1,0 +1,7 @@
+{
+  "productName": "Lantern renderer test",
+  "mainBinaryName": "lantern-renderer-test",
+  "identifier": "local.lantern.renderer-test",
+  "build": { "frontendDist": "../renderer-test/dist", "beforeBuildCommand": "" },
+  "app": { "windows": [{ "label": "main", "title": "Lantern renderer test", "width": 1400, "height": 900 }] }
+}
