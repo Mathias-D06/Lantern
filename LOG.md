@@ -172,3 +172,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-22 step | Phase 10 step 3: Lantern festival finished at five presets after two look rounds; laptop GPU times meet every target (Extreme at 2944x1840, 15 and 1,500 pages: 16.4 and 21.2 ms dark, 23.8 and 29.7 ms light); gallery and notes in docs/research/graph-gallery/extreme/; stopped at the look check
 ## 2026-12-22 gate | Phase 10 look check: "Approve look check", in the chat. Lantern festival sets the bar for the other styles; the desktop is still unmeasured
 ## 2026-12-22 step | Phase 10 step 4: the speed page, `lantern.exe --test-mode --graph-bench` (about 4 minutes, invented pages, never a vault); checked in the packaged app with Lantern festival at all five presets
+## 2026-12-22 handoff | Phase 10 step 5: four bounded pieces to Neon, isolated: erosion, light bending, neuron shape, engraved atlas
