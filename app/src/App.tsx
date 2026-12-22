@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AppearanceDialog } from "./Appearance";
 import { Dashboard } from "./Dashboard";
+import { startGraphSession } from "./graph/settings";
 import { GraphView } from "./GraphView";
 import { PagePanel } from "./PagePanel";
 import { SearchBox } from "./SearchBox";
@@ -31,6 +32,7 @@ export default function App() {
   const errorHeadingRef = useRef<HTMLHeadingElement>(null);
   const sessionStartedRef = useRef(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [focusWanted, setFocusMode] = useState(false);
   // The mode on screen (system changes included), so the native title bar matches it.
   const mode = useSyncExternalStore(subscribe, shownMode);
   useEffect(() => syncTitleBar(mode), [mode]);
@@ -42,11 +44,12 @@ export default function App() {
       const info = await vaultPath();
       if (loadIdRef.current !== id) return;
       setTestMode(info.test_mode);
-      // Once per run: test-mode storage and the --theme / --mode flags. The error card's Reload also shows the
+      // Once per run: test-mode storage and the --theme, --mode, --graph-style and --quality flags. The error card's Reload also shows the
       // loading state, and mustn't put the flags back over a change made since (code review, Phase 7).
       if (!sessionStartedRef.current) {
         sessionStartedRef.current = true;
         startSession(info);
+        startGraphSession(info);
       }
       if (!info.path) {
         setVault(null);
@@ -124,6 +127,8 @@ export default function App() {
     [vault, selectedSlug],
   );
   const ready = status === "ready";
+  // Focus mode belongs to the graph: an error card or an empty vault always comes with the top bar.
+  const focusMode = focusWanted && ready && view === "graph";
 
   const selectedPage = useMemo(
     () => (vault && selectedSlug ? vault.pages.find((p) => p.slug === selectedSlug) ?? null : null),
@@ -142,7 +147,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
+      <header className="topbar" hidden={focusMode}>
         <span className="brand">
           <span className="brand-mark" aria-hidden="true" />
           Lantern
@@ -274,6 +279,8 @@ export default function App() {
               testMode={testMode}
               selectedSlug={selectedSlug}
               onSelectPage={setSelectedSlug}
+              focusMode={focusMode}
+              onFocusMode={setFocusMode}
             />
           )}
         </main>

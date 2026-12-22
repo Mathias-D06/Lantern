@@ -3,7 +3,6 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { escapeHtml } from "./escape";
 import { PageMarkdown } from "./markdown";
 import { search } from "./search";
 import type { Graph, Page, Vault } from "./vault";
@@ -93,8 +92,6 @@ describe("pages, search and stats", () => {
     expect(shown.nodes.some((n) => n.type === "source-summary")).toBe(false);
     const ids = new Set(shown.nodes.map((n) => n.id));
     expect(shown.links.every((l) => ids.has(l.source) && ids.has(l.target))).toBe(true);
-    shown.nodes[0].title = "mutated";
-    expect(vault.graph.nodes.some((n) => n.title === "mutated")).toBe(false);
     expect(visibleGraph(vault.graph, true).nodes).toHaveLength(15);
   });
 });
@@ -160,12 +157,6 @@ describe("today picks (docs/plans/phase-6.md, W6)", () => {
 });
 
 describe("safety", () => {
-  it("escapes labels", () => {
-    expect(escapeHtml(`<img src=x onerror="a('b')"> & co`)).toBe(
-      "&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt; &amp; co",
-    );
-  });
-
   it("renders hostile page content as text, and only safe links as links", () => {
     const hostile: Page = loadVault("hostile-vault").pages.find((p) => p.slug === "hostile-title")!;
     const onWikilink = vi.fn();

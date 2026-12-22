@@ -104,15 +104,11 @@ export function stats(vault: Vault): Stats {
   };
 }
 
-/** A fresh copy of the graph to hand to 3d-force-graph, which mutates what it's given (plan review P7). */
+/** The part of the graph on show: content pages, and source summaries when asked for. */
 export function visibleGraph(graph: Graph, showSummaries: boolean): { nodes: GraphNode[]; links: GraphLink[] } {
-  const nodes = graph.nodes.filter((n) => showSummaries || n.type !== "source-summary").map((n) => ({ ...n }));
+  const nodes = graph.nodes.filter((n) => showSummaries || n.type !== "source-summary");
   const ids = new Set(nodes.map((n) => n.id));
-  // Only the known fields: an extra "name" would become 3d-force-graph's HTML link label (code review C5).
-  const links = graph.links
-    .filter((l) => ids.has(l.source) && ids.has(l.target))
-    .map(({ source, target, weight }) => ({ source, target, weight }));
-  return { nodes, links };
+  return { nodes, links: graph.links.filter((l) => ids.has(l.source) && ids.has(l.target)) };
 }
 
 /** The local date as YYYY-MM-DD (not toISOString, which is UTC and can be a day off). */

@@ -1,269 +1,356 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import ForceGraph3D, { type ForceGraph3DInstance } from "3d-force-graph";
-import { escapeHtml } from "./escape";
-import { THEME_EVENT, token } from "./theme";
-import type { Graph, GraphNode } from "./vault";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { GraphEngine } from "./graph/engine";
+import { groupNames, prepare, shownAt } from "./graph/data";
+import { FALLBACK_STYLE, styleInfo } from "./graph/registry";
+import { getSettings, levelOf, setSettings, subscribeSettings } from "./graph/settings";
+import type { Quality } from "./graph/types";
+import { GraphList } from "./GraphList";
+import { GraphStylePanel, qualityName } from "./GraphStylePanel";
+import { GraphTimeline } from "./GraphTimeline";
+import type { Graph } from "./vault";
 import { visibleGraph } from "./wiki";
 
 // Node colours are the theme's --palette-N (clusters) and --group-N (groups) tokens, Okabe–Ito in Classic.
 const PALETTE_SIZE = 8;
+const paletteIndex = (index: number) => ((index % PALETTE_SIZE) + PALETTE_SIZE) % PALETTE_SIZE;
 
-function paletteIndex(index: number): number {
-  return ((index % PALETTE_SIZE) + PALETTE_SIZE) % PALETTE_SIZE;
-}
-
-interface GraphColours {
-  bg: string;
-  link: string;
-  selected: string;
-  palette: string[];
-  groups: string[];
-}
-
-function readColours(): GraphColours {
-  const list = (prefix: string) => Array.from({ length: PALETTE_SIZE }, (_, i) => token(`--${prefix}-${i}`, "gray"));
-  return {
-    bg: token("--graph-bg", "black"),
-    link: token("--graph-link", "gray"),
-    selected: token("--graph-selected", "white"),
-    palette: list("palette"),
-    groups: list("group"),
-  };
-}
-
-function hashUnit(str: string, seed: number): number {
-  let h = (2166136261 ^ seed) >>> 0;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h / 0xffffffff;
-}
-
-function seededCoords(id: string): { x: number; y: number; z: number } {
-  return {
-    x: (hashUnit(id, 1) - 0.5) * 200,
-    y: (hashUnit(id, 2) - 0.5) * 200,
-    z: (hashUnit(id, 3) - 0.5) * 200,
-  };
-}
+// Median frame gaps above which the preset drops (E6): Auto keeps the graph smooth, a chosen preset gets more room.
+const AUTO_LIMIT_MS = 24;
+const CHOSEN_LIMIT_MS = 33;
 
 export interface GraphViewProps {
   graph: Graph;
   testMode: boolean;
   selectedSlug: string | null;
   onSelectPage: (slug: string) => void;
+  /** Focus mode hides everything but the map (and an open page); App hides the top bar. */
+  focusMode?: boolean;
+  onFocusMode?: (on: boolean) => void;
 }
 
-export function GraphView({ graph, testMode, selectedSlug, onSelectPage }: GraphViewProps) {
+type Notice = { kind: "flat" } | { kind: "slower"; from: Quality; to: Quality };
+
+export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMode = false, onFocusMode }: GraphViewProps) {
   const [showSummaries, setShowSummaries] = useState(false);
   const [colourByGroup, setColourByGroup] = useState(false);
-  const [colours, setColours] = useState(readColours);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const fgRef = useRef<ForceGraph3DInstance | null>(null);
-  const wakeRef = useRef<(restart: boolean) => void>(() => {});
+  const [listView, setListView] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [day, setDay] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [stats, setStats] = useState(false);
+  const [pointed, setPointed] = useState("");
+  const settings = useSyncExternalStore(subscribeSettings, getSettings);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLParagraphElement>(null);
+  const styleButtonRef = useRef<HTMLButtonElement>(null);
+  const engineRef = useRef<GraphEngine | null>(null);
   const onSelectRef = useRef(onSelectPage);
   onSelectRef.current = onSelectPage;
 
-  const clusterNames = useMemo(
-    () => new Map(graph.clusters.map((c) => [c.id, c.name])),
-    [graph.clusters],
+  const clusterNames = useMemo(() => new Map(graph.clusters.map((c) => [c.id, c.name])), [graph.clusters]);
+  const groups = useMemo(() => groupNames(graph), [graph]);
+  const groupIndex = useMemo(() => new Map(groups.map((name, i) => [name, i])), [groups]);
+
+  // The vault is read again on every window focus. The same content must not restart the graph, so what the engine
+  // gets changes only when the content does (plan review E20).
+  const visible = useMemo(() => visibleGraph(graph, showSummaries), [graph, showSummaries]);
+  const signature = useMemo(() => JSON.stringify([visible, graph.clusters, groups]), [visible, graph.clusters, groups]);
+  const data = useMemo(() => prepare(visible, graph.clusters, groups), [signature]);
+
+  const sortedNodes = useMemo(
+    () => [...visible.nodes].sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id)),
+    [visible],
   );
 
-  const groupIndex = useMemo(() => {
-    const names = new Set<string>(graph.groups.map((g) => g.name));
-    for (const n of graph.nodes) names.add(n.group);
-    const sorted = [...names].sort((a, b) => a.localeCompare(b));
-    return new Map(sorted.map((name, i) => [name, i]));
-  }, [graph]);
-
-  const sortedNodes = useMemo(() => {
-    return visibleGraph(graph, showSummaries).nodes.sort(
-      (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id),
-    );
-  }, [graph, showSummaries]);
+  // --- The engine: made with the map, gone with it ---
+  useEffect(() => {
+    if (listView) return;
+    const engine = new GraphEngine(stageRef.current!, labelsRef.current!, getSettings().style, {
+      onOpen: (id) => onSelectRef.current(id),
+      onPoint: (id) => setPointed(id),
+      onFallback: () => setNotice({ kind: "flat" }),
+      onSlow: (from, to) => {
+        // Auto remembers where it settled; a preset the user chose comes back next time.
+        if (getSettings().quality === "auto") setSettings({ autoLevel: to });
+        else setSettings({ quality: to }, { save: false });
+        setNotice({ kind: "slower", from, to });
+      },
+      onStats: (text) => {
+        if (statsRef.current) statsRef.current.textContent = text;
+      },
+    });
+    engineRef.current = engine;
+    if (testMode) Object.assign(window, { __lanternGraph: engine });
+    return () => {
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, [listView, testMode]);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    setNotice(null);
+    engineRef.current?.setStyle(settings.style);
+  }, [settings.style, listView, testMode]);
+  useEffect(() => {
+    const limit = settings.pinned ? null : settings.quality === "auto" ? AUTO_LIMIT_MS : CHOSEN_LIMIT_MS;
+    engineRef.current?.setQuality(levelOf(settings), limit);
+  }, [settings, listView, testMode]);
+  useEffect(() => engineRef.current?.setColourMode(colourByGroup ? "group" : "cluster"), [colourByGroup, listView, testMode]);
+  useEffect(() => engineRef.current?.setStats(stats), [stats, listView, testMode]);
+  useEffect(() => engineRef.current?.setDay(day), [day, listView, testMode]);
+  useEffect(() => engineRef.current?.setData(data), [data, listView, testMode]);
+  useEffect(() => engineRef.current?.select(selectedSlug), [selectedSlug, listView, testMode]);
 
-    const fg = new ForceGraph3D(el);
-    fg
-      .backgroundColor(readColours().bg)
-      .nodeId("id")
-      .nodeLabel((node) => escapeHtml((node as GraphNode).title ?? ""))
-      .linkLabel(() => "") // the default reads link.name into an HTML tooltip (code review C5)
-      .onNodeClick((node) => {
-        const id = (node as GraphNode).id;
-        if (id) onSelectRef.current(id);
-      })
-      .cooldownTicks(100)
-      .onEngineStop(() => {
-        settled = true;
-        sleepSoon();
-      })
-      .showNavInfo(false);
+  // Choosing a page the timeline hasn't reached yet ends the cut, so there's something to fly to.
+  useEffect(() => {
+    const i = selectedSlug === null ? undefined : data.index.get(selectedSlug);
+    if (i !== undefined) setDay((d) => (d !== null && i >= shownAt(data, d).nodes ? null : d));
+  }, [selectedSlug, data]);
 
-    // The render loop runs every frame even when nothing moves (42 % of a core idle, Phase 7):
-    // pause it once the layout has settled and the user has stopped interacting, wake it on input.
-    let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const sleepSoon = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (settled) fg.pauseAnimation();
-      }, 2000);
+  // --- Focus mode ---
+  useEffect(() => {
+    if (!focusMode) return;
+    setPanelOpen(false);
+    stageRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation(); // Esc leaves focus mode before it does anything else
+      onFocusMode?.(false);
     };
-    const wake = () => {
-      fg.resumeAnimation();
-      sleepSoon();
-    };
-    wakeRef.current = (restart) => {
-      if (restart) settled = false; // a new layout runs until onEngineStop again
-      wake();
-    };
-    const inputs = ["pointerdown", "pointermove", "wheel", "keydown"] as const;
-    for (const name of inputs) el.addEventListener(name, wake, { passive: true });
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [focusMode, onFocusMode]);
 
-    const syncSize = () => {
-      if (el.clientWidth > 0 && el.clientHeight > 0) {
-        fg.width(el.clientWidth).height(el.clientHeight);
-        wake();
-      }
-    };
-    syncSize();
-
-    let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(syncSize);
-      observer.observe(el);
-    }
-
-    // A theme or mode change re-reads the tokens and repaints the same graph: no remount, no new layout.
-    const onTheme = () => setColours(readColours());
-    window.addEventListener(THEME_EVENT, onTheme);
-
-    fgRef.current = fg;
-    return () => {
-      window.removeEventListener(THEME_EVENT, onTheme);
-      observer?.disconnect();
-      clearTimeout(timer);
-      for (const name of inputs) el.removeEventListener(name, wake);
-      fg._destructor();
-      fgRef.current = null;
-    };
+  const closePanel = useCallback(() => {
+    setPanelOpen(false);
+    styleButtonRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const fg = fgRef.current;
-    if (!fg) return;
-    const data = visibleGraph(graph, showSummaries);
-    const nodes = testMode
-      ? data.nodes.map((n) => ({ ...n, ...seededCoords(n.id) }))
-      : data.nodes;
-    wakeRef.current(true); // new data restarts the layout
-    fg.cooldownTicks(100).graphData({ nodes, links: data.links });
-  }, [graph, showSummaries, testMode]);
-
-  useEffect(() => {
-    const fg = fgRef.current;
-    if (!fg) return;
-    fg.backgroundColor(colours.bg).linkColor(() => colours.link);
-    // The open page is drawn larger as well as in its own colour, so it reads as selected in every theme.
-    fg.nodeVal((node) => {
-      const n = node as GraphNode;
-      return Math.max(1, (n.links_in ?? 0) + 1) * (n.id === selectedSlug ? 4 : 1);
-    });
-    fg.nodeColor((node) => {
-      const n = node as GraphNode;
-      if (n.id === selectedSlug) return colours.selected; // the open page stands out
-      return colourByGroup
-        ? colours.groups[paletteIndex(groupIndex.get(n.group) ?? 0)]
-        : colours.palette[paletteIndex(n.cluster)];
-    });
-    wakeRef.current(false); // repaint once with the new colours
-  }, [colourByGroup, groupIndex, colours, selectedSlug]);
-
   const legend = useMemo(() => {
-    if (colourByGroup) return [...groupIndex].map(([name, i]) => ({ name, cls: `group-${paletteIndex(i)}` }));
+    if (colourByGroup) return groups.map((name, i) => ({ name, cls: `group-${paletteIndex(i)}` }));
     return graph.clusters.map((c) => ({ name: c.name, cls: `palette-${paletteIndex(c.id)}` }));
-  }, [colourByGroup, groupIndex, graph.clusters]);
+  }, [colourByGroup, groups, graph.clusters]);
+
+  const canPlay = data.days.length > 1;
+  const pointedNode = data.nodes[data.index.get(pointed) ?? -1];
+  const showList = settings.pagesOpen && !listView && !focusMode;
 
   return (
-    <div className="graph-view">
-      <section className="pages-sidebar" aria-label="Pages">
-        <div className="pages-sidebar-header">
-          <h2 className="pages-sidebar-title">Pages</h2>
-          <div className="graph-controls">
-            <button
-              type="button"
-              aria-label="Show summaries"
-              aria-pressed={showSummaries}
-              className="btn toggle"
-              onClick={() => setShowSummaries((v) => !v)}
-            >
-              Show summaries
-            </button>
-            <button
-              type="button"
-              aria-label="Colour by group"
-              aria-pressed={colourByGroup}
-              className="btn toggle"
-              onClick={() => setColourByGroup((v) => !v)}
-            >
-              Colour by group
-            </button>
-          </div>
-        </div>
-        <ul className="pages-list">
-          {sortedNodes.map((node) => {
-            const idx = colourByGroup ? (groupIndex.get(node.group) ?? 0) : node.cluster;
-            const cue = colourByGroup
-              ? node.group
-              : (clusterNames.get(node.cluster) ?? `Cluster ${node.cluster}`);
-            const selected = selectedSlug === node.id;
-            return (
-              <li
-                key={node.id}
-                className={selected ? "pages-row pages-row-selected" : "pages-row"}
+    <div className={focusMode ? "graph-view graph-view-focus" : "graph-view"}>
+      {showList && (
+        <section className="pages-sidebar" aria-label="Pages">
+          <div className="pages-sidebar-header">
+            <div className="pages-sidebar-top">
+              <h2 className="pages-sidebar-title">Pages</h2>
+              <button type="button" className="btn" aria-label="Hide pages" onClick={() => setSettings({ pagesOpen: false })}>
+                Hide
+              </button>
+            </div>
+            <div className="graph-controls">
+              <button
+                type="button"
+                aria-label="Show summaries"
+                aria-pressed={showSummaries}
+                className="btn toggle"
+                onClick={() => setShowSummaries((v) => !v)}
               >
+                Show summaries
+              </button>
+              <button
+                type="button"
+                aria-label="Colour by group"
+                aria-pressed={colourByGroup}
+                className="btn toggle"
+                onClick={() => setColourByGroup((v) => !v)}
+              >
+                Colour by group
+              </button>
+            </div>
+          </div>
+          <ul className="pages-list">
+            {sortedNodes.map((node) => {
+              const idx = colourByGroup ? (groupIndex.get(node.group) ?? 0) : node.cluster;
+              const cue = colourByGroup
+                ? node.group
+                : (clusterNames.get(node.cluster) ?? `Cluster ${node.cluster}`);
+              const selected = selectedSlug === node.id;
+              return (
+                <li
+                  key={node.id}
+                  className={selected ? "pages-row pages-row-selected" : "pages-row"}
+                >
+                  <button
+                    type="button"
+                    className="pages-row-btn"
+                    aria-current={selected ? "page" : undefined}
+                    onClick={() => onSelectPage(node.id)}
+                  >
+                    {node.title}
+                  </button>
+                  <span className="pages-row-meta">
+                    <span
+                      className={`colour-dot ${colourByGroup ? "group" : "palette"}-${paletteIndex(idx)}`}
+                      aria-hidden="true"
+                    />
+                    {cue}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <div className="graph-main">
+        {!focusMode && (
+          <div className="graph-toolbar" role="group" aria-label="Graph">
+            {!settings.pagesOpen && !listView && (
+              <button type="button" className="btn show-pages" aria-label="Show pages" onClick={() => setSettings({ pagesOpen: true })}>
+                Pages
+              </button>
+            )}
+            <div className="graph-switch" role="group" aria-label="Show the graph as">
+              <button type="button" className={listView ? "btn" : "btn btn-active"} aria-label="Map" aria-pressed={!listView} onClick={() => setListView(false)}>
+                Map
+              </button>
+              <button
+                type="button"
+                className={listView ? "btn btn-active" : "btn"}
+                aria-label="List"
+                aria-pressed={listView}
+                onClick={() => {
+                  setListView(true);
+                  setPanelOpen(false);
+                }}
+              >
+                List
+              </button>
+            </div>
+            <div className="topbar-spacer" />
+            {!listView && (
+              <>
                 <button
                   type="button"
-                  className="pages-row-btn"
-                  aria-current={selected ? "page" : undefined}
-                  onClick={() => onSelectPage(node.id)}
+                  className="btn"
+                  aria-label="Timeline"
+                  aria-pressed={day !== null}
+                  aria-disabled={!canPlay || undefined}
+                  title={canPlay ? undefined : "Every page was created on the same day"}
+                  onClick={() => canPlay && setDay(day === null ? data.days[data.days.length - 1] : null)}
                 >
-                  {node.title}
+                  Timeline
                 </button>
-                <span className="pages-row-meta">
-                  <span
-                    className={`colour-dot ${colourByGroup ? "group" : "palette"}-${paletteIndex(idx)}`}
-                    aria-hidden="true"
-                  />
-                  {cue}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                <button
+                  ref={styleButtonRef}
+                  type="button"
+                  className="btn"
+                  aria-label="Graph style"
+                  aria-expanded={panelOpen}
+                  aria-controls="graph-style-panel"
+                  onClick={() => setPanelOpen((v) => !v)}
+                >
+                  Style: {styleInfo(settings.style).name}
+                </button>
+                {onFocusMode && (
+                  <button type="button" className="btn" aria-label="Focus mode" title="Hide everything but the graph (F)" onClick={() => onFocusMode(true)}>
+                    Focus
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
-      <div className="graph-canvas-wrap">
-        <div className="graph-canvas" ref={containerRef} />
-        <ul className="graph-legend" aria-label={colourByGroup ? "Group colours" : "Cluster colours"}>
-          {legend.map((item) => (
-            <li key={item.name}>
-              <span className={`colour-dot ${item.cls}`} aria-hidden="true" />
-              {item.name}
-            </li>
-          ))}
-          {selectedSlug && (
-            <li>
-              <span className="colour-dot legend-selected" aria-hidden="true" />
-              Open page
-            </li>
-          )}
-        </ul>
+        {listView ? (
+          <GraphList nodes={visible.nodes} clusterNames={clusterNames} selectedSlug={selectedSlug} onSelectPage={onSelectPage} />
+        ) : (
+          <div className="graph-canvas-wrap">
+            <div
+              className="graph-canvas"
+              ref={stageRef}
+              tabIndex={0}
+              role="application"
+              aria-label={`Map of ${data.nodes.length} pages. The List button shows the same pages as a table.`}
+              aria-describedby="graph-keys"
+              onKeyDown={(e) => {
+                if (e.ctrlKey || e.altKey || e.metaKey) return;
+                if (e.key.toLowerCase() === "f" && onFocusMode) onFocusMode(!focusMode);
+                else if (!engineRef.current?.key(e.key)) return;
+                e.preventDefault();
+              }}
+            />
+            <div className="graph-labels" ref={labelsRef} aria-hidden="true" />
+            <p id="graph-keys" className="graph-keys">
+              Arrows turn · + − zoom · 0 resets · N P next page · Enter opens{onFocusMode ? " · F focus" : ""}
+            </p>
+            <p className="sr-only" aria-live="polite">{pointedNode ? pointedNode.title : ""}</p>
+            {data.nodes.length === 0 && (
+              <div className="graph-empty" role="status">
+                <p>No pages to draw yet.</p>
+              </div>
+            )}
+            {!focusMode && (
+              <>
+                <ul className="graph-legend" aria-label={colourByGroup ? "Group colours" : "Cluster colours"}>
+                  {legend.map((item) => (
+                    <li key={item.name}>
+                      <span className={`colour-dot ${item.cls}`} aria-hidden="true" />
+                      {item.name}
+                    </li>
+                  ))}
+                  {selectedSlug && (
+                    <li>
+                      <span className="colour-dot legend-selected" aria-hidden="true" />
+                      Open page
+                    </li>
+                  )}
+                </ul>
+                <div className="graph-zoom" role="group" aria-label="Zoom">
+                  <button type="button" className="btn icon-btn" aria-label="Zoom in" onClick={() => engineRef.current?.zoom(0.7)}>+</button>
+                  <button type="button" className="btn icon-btn" aria-label="Zoom out" onClick={() => engineRef.current?.zoom(1 / 0.7)}>−</button>
+                  <button type="button" className="btn" aria-label="Reset view" onClick={() => engineRef.current?.home()}>Reset</button>
+                </div>
+              </>
+            )}
+            {focusMode && (
+              <button type="button" className="btn focus-exit" aria-label="Leave focus mode" onClick={() => onFocusMode?.(false)}>
+                Leave focus (Esc)
+              </button>
+            )}
+            {day !== null && !focusMode && (
+              <GraphTimeline data={data} day={day} onDay={setDay} onClose={() => setDay(null)} />
+            )}
+            {notice && (
+              <div className="graph-notice" role="status">
+                {notice.kind === "flat" ? (
+                  <p>3D graphics couldn&apos;t start, so this is the {styleInfo(FALLBACK_STYLE).name.toLowerCase()}. Pick a style to try again.</p>
+                ) : (
+                  <p>The graph was running slowly, so quality went from {qualityName(notice.from)} to {qualityName(notice.to)}.</p>
+                )}
+                <div className="notice-actions">
+                  {notice.kind === "slower" && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setSettings({ quality: notice.from, pinned: true });
+                        setNotice(null);
+                      }}
+                    >
+                      Keep {qualityName(notice.from)}
+                    </button>
+                  )}
+                  <button type="button" className="btn" aria-label="Dismiss notice" onClick={() => setNotice(null)}>
+                    OK
+                  </button>
+                </div>
+              </div>
+            )}
+            {stats && <p className="graph-stats" ref={statsRef} aria-label="Frame rate" />}
+            {panelOpen && <GraphStylePanel stats={stats} onStats={setStats} onClose={closePanel} />}
+          </div>
+        )}
       </div>
     </div>
   );

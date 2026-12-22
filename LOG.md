@@ -154,3 +154,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-22 handoff | handoffs/2026-12-22-phase-9-plan-review/ (Neon, review only) reviewed by Claude: E17-E22 in docs/decisions.md, five accepted and one in part; plan updated
 ## 2026-12-22 gate | docs/plans/phase-9 approved approved by user
 - In advance, not in person: "im going to be gone so do everything automatically with help from gemini 4 neon" (E0).
+## 2026-12-22 step | Phase 9 steps 2-5: the graph view runs on app/src/graph/ (one engine, seven style modules, quality governor, settings), with the style panel, timeline, list view, focus mode and keyboard; Rust flags --graph-style and --quality and the log_line command; 3d-force-graph gone; small graphs framed and lit for 1-15 pages; Vitest 81, cargo test 9, tests/graph-styles.mjs all passed in headless Edge (every style at 1, 3, 15 and 1,500 pages, six theme and mode pairs)

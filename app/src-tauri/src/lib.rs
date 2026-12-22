@@ -22,17 +22,24 @@ const TEXT: &[&str] = &["md", "txt", "csv"];
 struct AppState {
     vault: Mutex<Option<PathBuf>>,
     test_mode: bool,
+    looks: Looks,
+}
+
+/// `--theme`, `--mode`, `--graph-style` and `--quality`, for this run only; the page checks them against its own lists.
+#[derive(Serialize, Clone, Debug)]
+struct Looks {
     theme: Option<String>,
     mode: Option<String>,
+    graph_style: Option<String>,
+    quality: Option<String>,
 }
 
 #[derive(Serialize)]
 struct VaultInfo {
     path: Option<String>,
     test_mode: bool,
-    /// `--theme` / `--mode` for this run only; the page checks them against its own list (Phase 7).
-    theme: Option<String>,
-    mode: Option<String>,
+    #[serde(flatten)]
+    looks: Looks,
 }
 
 #[derive(Serialize)]
@@ -217,7 +224,7 @@ fn current(state: &State<AppState>) -> Result<PathBuf, String> {
 #[tauri::command]
 fn vault_path(state: State<AppState>) -> VaultInfo {
     let path = lock(&state).as_deref().and_then(|p| display(p).ok());
-    VaultInfo { path, test_mode: state.test_mode, theme: state.theme.clone(), mode: state.mode.clone() }
+    VaultInfo { path, test_mode: state.test_mode, looks: state.looks.clone() }
 }
 
 #[tauri::command]
@@ -294,6 +301,16 @@ fn open_url(app: AppHandle, state: State<AppState>, url: String) -> Result<(), S
     tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// A line from the page for the log: escaped and cut, so it stays one line per event.
+fn log_text(text: &str) -> String {
+    text.chars().take(300).flat_map(char::escape_debug).collect()
+}
+
+#[tauri::command]
+fn log_line(app: AppHandle, text: String) {
+    log(&app, &log_text(&text));
+}
+
 /// `--test-mode` and `--vault <dir>` (docs/plans/phase-5.md, "UI testing").
 fn parse_args(args: &[String]) -> (bool, Option<PathBuf>) {
     let test_mode = args.iter().any(|a| a == "--test-mode");
@@ -324,15 +341,20 @@ fn starting_vault(app: &AppHandle, flag: Option<PathBuf>) -> Option<PathBuf> {
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
     let (test_mode, flag) = parse_args(&args);
-    let (theme, mode) = (word_flag(&args, "--theme"), word_flag(&args, "--mode"));
+    let looks = Looks {
+        theme: word_flag(&args, "--theme"),
+        mode: word_flag(&args, "--mode"),
+        graph_style: word_flag(&args, "--graph-style"),
+        quality: word_flag(&args, "--quality"),
+    };
     tauri::Builder::default()
         // Initialised for its Rust API only: no capability grants any dialog:* permission to the page.
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let handle = app.handle().clone();
             let vault = if test_mode && flag.is_none() { None } else { starting_vault(&handle, flag.clone()) };
-            log(&handle, &format!("started; test mode {test_mode}; vault {:?}; theme {theme:?}; mode {mode:?}", vault.as_deref().map(display)));
-            app.manage(AppState { vault: Mutex::new(vault), test_mode, theme: theme.clone(), mode: mode.clone() });
+            log(&handle, &format!("started; test mode {test_mode}; vault {:?}; {looks:?}", vault.as_deref().map(display)));
+            app.manage(AppState { vault: Mutex::new(vault), test_mode, looks: looks.clone() });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -341,7 +363,8 @@ pub fn run() {
             read_vault,
             read_source,
             open_original,
-            open_url
+            open_url,
+            log_line
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lantern");
@@ -500,5 +523,12 @@ mod tests {
         assert_eq!(word_flag(&words("lantern --theme"), "--theme"), None);
         assert_eq!(word_flag(&words("lantern --theme ../x"), "--theme"), None);
         assert_eq!(word_flag(&words("lantern --theme Glass"), "--theme"), None);
+    }
+
+    #[test]
+    fn page_log_lines_stay_one_short_line() {
+        assert_eq!(log_text("graph: neural, high"), "graph: neural, high");
+        assert_eq!(log_text("a\nb"), "a\\nb");
+        assert_eq!(log_text(&"x".repeat(1000)).len(), 300);
     }
 }

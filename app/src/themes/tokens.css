@@ -30,7 +30,7 @@
   --scrollbar-thumb: #475569;
   --scrollbar-track: transparent;
 
-  /* Graph (read by GraphView.tsx) and the Okabe–Ito palette, colour-blind safe */
+  /* Graph (read by src/graph/tokens.ts; --graph-bg must be opaque) and the Okabe–Ito palette, colour-blind safe */
   --graph-bg: #0F172A;
   --graph-link: rgba(148, 163, 184, 0.35);
   --graph-selected: #F8FAFC;

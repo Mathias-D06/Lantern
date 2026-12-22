@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Graph, GraphLink, GraphNode, Source, Vault, VaultInfo } from "./vault";
+import type { Graph, Source, Vault, VaultInfo } from "./vault";
 
 // --- Fixture loader (mirrors logic.test.tsx and Rust read_vault / read_source) ---
 
@@ -58,55 +58,26 @@ function readFixtureSource(name: string, relPath: string): Source {
   return { kind: "none", text: "", has_original: hasOriginal };
 }
 
-// --- Mocks for ./vault and 3d-force-graph ---
+// --- Mocks: ./vault, and every graph style (jsdom has no WebGL; tests/graph-styles.mjs draws the real ones) ---
 
-interface MockGraphInstance {
-  el: HTMLElement;
-  nodeLabelFn?: (node: GraphNode) => string;
-  linkLabelFn?: () => string;
-  nodeColorFn?: (node: GraphNode) => string;
-  nodeValFn?: (node: GraphNode) => number;
-  onNodeClickFn?: (node: GraphNode) => void;
-  graphDataCalls: Array<{ nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }>;
-  cooldownTicksCalls: number[];
-  destructorCalled: boolean;
-  onEngineStopFn?: () => void;
-  paused: number;
-  resumed: number;
-}
-
-const mockGraphInstances: MockGraphInstance[] = [];
-
-vi.mock("3d-force-graph", () => {
-  class MockForceGraph3D {
-    private record: MockGraphInstance;
-    constructor(el: HTMLElement) {
-      this.record = { el, graphDataCalls: [], cooldownTicksCalls: [], destructorCalled: false, paused: 0, resumed: 0 };
-      mockGraphInstances.push(this.record);
-    }
-    backgroundColor() { return this; }
-    nodeId() { return this; }
-    nodeLabel(fn: (node: GraphNode) => string) { this.record.nodeLabelFn = fn; return this; }
-    linkLabel(fn: () => string) { this.record.linkLabelFn = fn; return this; }
-    nodeColor(fn: (node: GraphNode) => string) { this.record.nodeColorFn = fn; return this; }
-    nodeVal(fn: (node: GraphNode) => number) { this.record.nodeValFn = fn; return this; }
-    onNodeClick(fn: (node: GraphNode) => void) { this.record.onNodeClickFn = fn; return this; }
-    cooldownTicks(n: number) { this.record.cooldownTicksCalls.push(n); return this; }
-    showNavInfo() { return this; }
-    linkColor() { return this; }
-    onEngineStop(fn: () => void) { this.record.onEngineStopFn = fn; return this; }
-    pauseAnimation() { this.record.paused++; return this; }
-    resumeAnimation() { this.record.resumed++; return this; }
-    width() { return this; }
-    height() { return this; }
-    graphData(data: { nodes: Array<GraphNode & { x?: number; y?: number; z?: number }>; links: GraphLink[] }) {
-      this.record.graphDataCalls.push(data);
-      return this;
-    }
-    _destructor() { this.record.destructorCalled = true; }
-  }
-  return { default: MockForceGraph3D };
+const fakes = vi.hoisted(() => [] as import("./graph/fake-style").FakeStyle[]);
+vi.mock("./graph/registry", async (original) => {
+  const { FakeStyle } = await import("./graph/fake-style");
+  const real = await original<typeof import("./graph/registry")>();
+  const make = () => {
+    const f = new FakeStyle();
+    fakes.push(f);
+    return f;
+  };
+  const STYLES = real.STYLES.map((s) => ({ ...s, make }));
+  return { ...real, STYLES, styleInfo: (id: string) => STYLES.find((s) => s.id === id) ?? STYLES[0] };
 });
+
+/** The style on show, once it's built. */
+const shown = async () => {
+  await waitFor(() => expect(document.querySelector(".graph-canvas")?.getAttribute("data-state")).toBe("ready"));
+  return fakes[fakes.length - 1];
+};
 
 const vaultMocks = vi.hoisted(() => ({
   vaultPath: vi.fn<() => Promise<VaultInfo>>(),
@@ -115,12 +86,13 @@ const vaultMocks = vi.hoisted(() => ({
   readSource: vi.fn<(path: string) => Promise<Source>>(),
   openOriginal: vi.fn<(path: string) => Promise<void>>(),
   openUrl: vi.fn<(url: string) => Promise<void>>(),
+  logLine: vi.fn<(text: string) => void>(),
 }));
 
 vi.mock("./vault", () => vaultMocks);
 
 import App from "./App";
-import { GraphView } from "./GraphView";
+import { resetSettingsForTests } from "./graph/settings";
 
 function useFixtureVault(name: string, testMode = false) {
   vaultMocks.vaultPath.mockResolvedValue({ path: `fixtures/${name}`, test_mode: testMode });
@@ -131,12 +103,15 @@ function useFixtureVault(name: string, testMode = false) {
 }
 
 beforeEach(() => {
-  mockGraphInstances.length = 0;
+  fakes.length = 0;
+  localStorage.clear();
+  resetSettingsForTests();
   vi.clearAllMocks();
 });
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe("App and Dashboard", () => {
@@ -269,32 +244,6 @@ describe("App and Dashboard", () => {
 });
 
 describe("GraphView and PagePanel", () => {
-  it("pauses the render loop once the layout settles and wakes it on input (Phase 7)", () => {
-    vi.useFakeTimers();
-    try {
-      const { graph } = loadFixtureVault("vault");
-      render(<GraphView graph={graph} testMode selectedSlug={null} onSelectPage={() => {}} />);
-      const fg = mockGraphInstances[0];
-      vi.advanceTimersByTime(5000);
-      expect(fg.paused).toBe(0); // the layout is still running
-      fg.onEngineStopFn!();
-      vi.advanceTimersByTime(1999);
-      expect(fg.paused).toBe(0);
-      vi.advanceTimersByTime(1);
-      expect(fg.paused).toBe(1);
-      const resumed = fg.resumed;
-      fireEvent.pointerDown(fg.el);
-      expect(fg.resumed).toBe(resumed + 1);
-      vi.advanceTimersByTime(2000);
-      expect(fg.paused).toBe(2); // asleep again after the input stops
-      fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
-      vi.advanceTimersByTime(5000);
-      expect(fg.paused).toBe(2); // new data: no pause until the new layout settles
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("opens a page from the Pages list, follows a wikilink, and toggles summaries and group colour", async () => {
     useFixtureVault("vault", true);
     const { unmount } = render(<App />);
@@ -304,9 +253,7 @@ describe("GraphView and PagePanel", () => {
 
     const pagesList = await screen.findByRole("region", { name: "Pages" });
     // Summaries hidden by default: 11 visible nodes in title order
-    const listButtons = within(pagesList).getAllByRole("button").filter(
-      (b) => b.getAttribute("aria-label") !== "Show summaries" && b.getAttribute("aria-label") !== "Colour by group",
-    );
+    const listButtons = within(within(pagesList).getByRole("list")).getAllByRole("button");
     expect(listButtons).toHaveLength(11);
     expect(listButtons[0].textContent).toBe("Brass lantern restoration");
     expect(listButtons[listButtons.length - 1].textContent).toBe("Wicks");
@@ -321,36 +268,32 @@ describe("GraphView and PagePanel", () => {
     const linkedPanel = await screen.findByRole("complementary", { name: "Chimney glass" });
     expect(within(linkedPanel).getByText(/replace the cracked chimney glass/i)).toBeTruthy();
 
-    // Check 3d-force-graph configuration: cooldownTicks, deterministic test_mode coords, toggles, destructor
-    const fg = mockGraphInstances[0];
-    expect(fg).toBeDefined();
-    expect(fg.cooldownTicksCalls.length).toBeGreaterThan(0);
-    const firstNodes = fg.graphDataCalls[0].nodes;
-    expect(firstNodes).toHaveLength(11);
-    expect(firstNodes.every((n) => typeof n.x === "number" && typeof n.y === "number" && typeof n.z === "number")).toBe(true);
-    expect(fg.nodeValFn!(firstNodes[0])).toBeGreaterThan(0);
+    // The style got the same 11 pages and flew to the open one
+    const first = await shown();
+    expect(first.data.nodes).toHaveLength(11);
+    expect(first.flights.at(-1)).toBe(first.data.index.get("chimney-glass"));
 
-    // Clicking a node via 3d-force-graph callback opens its page
-    const paraffinNode = firstNodes.find((n) => n.id === "paraffin")!;
-    fg.onNodeClickFn!(paraffinNode);
+    // Clicking a node opens its page
+    first.click(first.data.index.get("paraffin")!);
     expect(await screen.findByRole("complementary", { name: "Paraffin" })).toBeTruthy();
 
     // Toggle Show summaries -> 15 nodes
     fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
-    await waitFor(() => expect(fg.graphDataCalls[fg.graphDataCalls.length - 1].nodes).toHaveLength(15));
+    await waitFor(() => expect(fakes.at(-1)!.data.nodes).toHaveLength(15));
+    expect(first.disposed).toBe(true);
+    const fg = await shown();
 
-    // Toggle Colour by group -> Pages list shows group text ("workshop" / "garden") and nodeColor updates
+    // Toggle Colour by group -> Pages list shows group text ("workshop" / "garden") and the style repaints
     fireEvent.click(screen.getByRole("button", { name: "Colour by group" }));
     expect(within(pagesList).getAllByText("workshop").length).toBeGreaterThan(0);
-    expect(fg.nodeColorFn).toBeDefined();
+    expect(fg.state.colourMode).toBe("group");
 
     // Close page removes the panel
     fireEvent.click(screen.getByRole("button", { name: "Close page" }));
     expect(screen.queryByRole("complementary")).toBeNull();
 
-    // Unmount calls _destructor()
     unmount();
-    expect(fg.destructorCalled).toBe(true);
+    expect(fg.disposed).toBe(true);
   });
 
   it("shows PDF extracted text with page 2 marked, and marks memo Open original unavailable", async () => {
@@ -456,17 +399,15 @@ describe("Phase 7 views", () => {
     await screen.findByRole("region", { name: "Pages by type" });
     fireEvent.click(screen.getByRole("button", { name: "Graph" }));
     await screen.findByRole("region", { name: "Pages" });
-    const fg = mockGraphInstances[0];
-    const before = fg.nodeColorFn;
+    const fg = await shown();
+    const before = fg.tokensSet;
     act(() => window.dispatchEvent(new Event("lantern-themechange")));
-    await waitFor(() => expect(fg.nodeColorFn).not.toBe(before));
+    expect(fg.tokensSet).toBe(before + 1);
     expect(screen.getByRole("list", { name: "Cluster colours" })).toBeTruthy();
-    const node = fg.graphDataCalls[0].nodes.find((n) => n.id === "wicks")!;
-    const idle = fg.nodeColorFn!(node);
-    const idleSize = fg.nodeValFn!(node);
+    expect(fg.state.selected).toBeNull();
     fireEvent.click(within(screen.getByRole("region", { name: "Pages" })).getByRole("button", { name: "Wicks" }));
-    await waitFor(() => expect(fg.nodeColorFn!(node)).not.toBe(idle));
-    expect(fg.nodeValFn!(node)).toBe(idleSize * 4); // drawn larger too
+    await waitFor(() => expect(fg.state.selected).toBe(fg.data.index.get("wicks")));
+    expect(fg.state.focus.size).toBeGreaterThan(1); // its neighbours stay lit too
   });
 
   it("stops listening for theme changes and input once the graph is gone (code review, Phase 7)", async () => {
@@ -475,16 +416,16 @@ describe("Phase 7 views", () => {
     await screen.findByRole("region", { name: "Pages by type" });
     fireEvent.click(screen.getByRole("button", { name: "Graph" }));
     await screen.findByRole("region", { name: "Pages" });
-    const fg = mockGraphInstances[0];
-    const canvas = fg.el;
+    const fg = await shown();
+    const stage = document.querySelector(".graph-canvas")!;
     fireEvent.click(screen.getByRole("button", { name: "Dashboard" })); // unmounts the graph view
     await screen.findByRole("region", { name: "Pages by type" });
-    expect(fg.destructorCalled).toBe(true);
-    const [colour, resumed] = [fg.nodeColorFn, fg.resumed];
+    expect(fg.disposed).toBe(true);
+    const calls = [fg.tokensSet, fg.updates];
     act(() => window.dispatchEvent(new Event("lantern-themechange")));
-    fireEvent.pointerDown(canvas);
-    expect(fg.nodeColorFn).toBe(colour);
-    expect(fg.resumed).toBe(resumed);
+    fireEvent.pointerDown(stage);
+    await new Promise((r) => setTimeout(r, 60));
+    expect([fg.tokensSet, fg.updates]).toEqual(calls);
   });
 });
 
@@ -527,7 +468,7 @@ describe("SearchBox", () => {
 });
 
 describe("Hostile vault safety", () => {
-  it("renders hostile <script> title as literal text and escapes graph nodeLabel", async () => {
+  it("renders hostile <script> title as literal text and as a graph label", async () => {
     useFixtureVault("hostile-vault");
     const { container } = render(<App />);
 
@@ -549,31 +490,15 @@ describe("Hostile vault safety", () => {
     expect(vaultMocks.openUrl).toHaveBeenCalledWith("https://example.org");
     expect(within(panel).getByText("click me").closest("a")).toBeNull();
 
-    const fg = mockGraphInstances[0];
-    expect(fg?.nodeLabelFn).toBeDefined();
-    const hostileNode = loadFixtureVault("hostile-vault").graph.nodes.find((n) => n.id === "hostile-title")!;
-    expect(fg.nodeLabelFn!(hostileNode)).toBe(
-      "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;img src=x onerror=alert(2)&gt;",
-    );
-    expect(fg.linkLabelFn?.()).toBe(""); // no HTML link tooltips (code review C5)
-  });
-
-  it("produces repeatable starting node coordinates in test_mode", async () => {
-    useFixtureVault("vault", true);
-    const first = render(<App />);
-    await screen.findByRole("region", { name: "Pages by type" });
-    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
-    await screen.findByRole("region", { name: "Pages" });
-    const coords1 = mockGraphInstances[0].graphDataCalls[0].nodes.map(({ id, x, y, z }) => ({ id, x, y, z }));
-    first.unmount();
-
-    const second = render(<App />);
-    await screen.findByRole("region", { name: "Pages by type" });
-    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
-    await screen.findByRole("region", { name: "Pages" });
-    const coords2 = mockGraphInstances[1].graphDataCalls[0].nodes.map(({ id, x, y, z }) => ({ id, x, y, z }));
-    second.unmount();
-
-    expect(coords2).toEqual(coords1);
+    // Names on the map are text too (jsdom lays nothing out, so give the map a height)
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
+    await shown();
+    fireEvent.pointerMove(container.querySelector(".graph-canvas")!);
+    const label = await waitFor(() => {
+      const el = [...container.querySelectorAll(".graph-label")].find((l) => l.textContent === hostileTitle);
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(label.children).toHaveLength(0);
   });
 });

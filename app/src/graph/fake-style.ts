@@ -1,0 +1,49 @@
+// A style that draws nothing and remembers what it was told, for the tests that run without WebGL.
+import type { Data, Quality, StyleAdapter, StyleContext, ViewState } from "./types";
+
+export class FakeStyle implements StyleAdapter {
+  animated = false;
+  data!: Data;
+  state!: ViewState;
+  quality!: Quality;
+  tokensSet = 0;
+  updates = 0;
+  flights: number[] = [];
+  disposed = false;
+  private el = document.createElement("canvas");
+
+  /** Set to make the next mounts fail, as a machine without WebGL does. */
+  static broken = false;
+
+  async mount(el: HTMLElement, ctx: StyleContext) {
+    if (FakeStyle.broken) throw new Error("no WebGL");
+    this.data = ctx.data;
+    this.state = ctx.state;
+    this.quality = ctx.quality;
+    el.appendChild(this.el);
+  }
+  setState(state: ViewState) { this.state = state; }
+  setTokens() { this.tokensSet++; }
+  setQuality(quality: Quality) { this.quality = quality; }
+  update() { this.updates++; }
+  resize() {}
+  /** Node i is clicked at x = 30 i; the stage is 0 px wide in jsdom, so every label sits at the origin. */
+  pick(x: number) { return Math.round(x / 30) < this.state.shownNodes ? Math.round(x / 30) : null; }
+  project(i: number) { return i >= 0 && i < this.state.shownNodes ? { x: 0, y: 0 } : null; }
+  click(i: number) {
+    for (const type of ["pointerdown", "pointerup"]) {
+      this.el.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX: 30 * i, clientY: 10 }));
+    }
+  }
+  flyTo(i: number) { this.flights.push(i); }
+  goHome() {}
+  zoomBy() {}
+  turn() {}
+  moving() { return false; }
+  getStats() { return { drawCalls: 0, triangles: 0, points: 0, lines: 0, geometries: 0, textures: 0, programs: 0 }; }
+  canvas() { return this.el; }
+  dispose() {
+    this.disposed = true;
+    this.el.remove();
+  }
+}

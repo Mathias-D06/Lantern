@@ -21,10 +21,12 @@ describe("no hard-coded colours outside src/themes/", () => {
     const offenders: string[] = [];
     for (const path of files(SRC)) {
       if (path.startsWith(THEME_DIR + sep) || !/\.(css|tsx?)$/.test(path) || /\.test\.tsx?$/.test(path)) continue;
+      if (path === join(SRC, "graph", "tokens.ts")) continue; // it parses the theme's rgb() values for three.js
       readFileSync(path, "utf-8").split("\n").forEach((line, i) => {
         // SVG path data and `#` in prose aren't colours: only flag a literal that looks like one.
         // A `//` inside a URL (`https://`) isn't a comment, so only one at the line start or after a space is cut.
-        const code = line.replace(/(^|\s)\/\/.*$|\/\*.*?\*\//g, "$1");
+        // `new THREE.Color(…)` in src/graph/ is a constructor; what it's given is still checked.
+        const code = line.replace(/(^|\s)\/\/.*$|\/\*.*?\*\//g, "$1").replace(/\bTHREE\.Color\(/g, "");
         if (literal.test(code)) offenders.push(`${relative(SRC, path)}:${i + 1}: ${line.trim()}`);
       });
     }

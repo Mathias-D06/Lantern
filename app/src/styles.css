@@ -700,14 +700,42 @@ a {
 }
 
 .graph-canvas {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.graph-canvas:focus-visible {
+  outline-offset: -3px;
+}
+
+.graph-canvas canvas {
+  display: block;
+}
+
+/* Everything over the canvas is solid: nothing blurs over WebGL (docs/plans/phase-7.md). */
+.graph-legend,
+.graph-timeline,
+.graph-notice,
+.graph-panel,
+.graph-zoom,
+.graph-stats,
+.focus-exit.btn {
+  position: absolute;
+  background: var(--surface-solid);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+  color: var(--fg);
 }
 
 .graph-legend {
-  position: absolute;
   left: var(--space-4);
   bottom: var(--space-4);
+  max-height: 40%;
+  max-width: 220px;
+  overflow: hidden;
   margin: 0;
   padding: var(--space-2) var(--space-3);
   list-style: none;
@@ -715,11 +743,6 @@ a {
   flex-direction: column;
   gap: var(--space-1);
   font-size: var(--text-sm);
-  color: var(--fg);
-  background: var(--surface-solid); /* solid: nothing blurs over the WebGL canvas (docs/plans/phase-7.md) */
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-1);
   pointer-events: none;
 }
 
@@ -729,14 +752,314 @@ a {
   gap: var(--space-2);
 }
 
-/* 3d-force-graph's hover label */
-.graph-canvas .scene-tooltip {
+/* Page names on the map. Their two colours come from the style on show (engine.ts), which can be dark in a light app. */
+.graph-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.graph-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--label-fg);
+  text-shadow: 0 0 3px var(--label-bg), 0 0 3px var(--label-bg), 0 0 6px var(--label-bg);
+}
+
+.graph-label-main {
+  z-index: 1;
+  background: var(--label-bg);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.graph-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.graph-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--border-width) solid var(--border);
+  background: var(--surface);
+  backdrop-filter: var(--surface-filter);
+  flex-shrink: 0;
+}
+
+.graph-switch,
+.graph-zoom {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.graph-zoom {
+  right: var(--space-4);
+  bottom: var(--space-4);
+  padding: var(--space-1);
+}
+
+.graph-zoom .icon-btn,
+.graph-timeline .icon-btn {
+  min-width: 32px;
+  font-size: var(--text-lg);
+}
+
+.graph-keys {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-4);
+  margin: 0;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--tooltip-bg);
   color: var(--tooltip-fg);
-  font-family: var(--font-ui);
   font-size: var(--text-sm);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* The key list shows while the map has keyboard focus. */
+.graph-canvas:focus-visible ~ .graph-keys {
+  visibility: visible;
+}
+
+.graph-stats {
+  top: var(--space-3);
+  left: var(--space-4);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.graph-stats:empty {
+  display: none;
+}
+
+.graph-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+}
+
+.graph-timeline {
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  max-width: calc(100% - var(--space-6));
+  z-index: 2;
+}
+
+.graph-timeline input {
+  width: clamp(80px, 18vw, 260px);
+  height: 24px;
+  accent-color: var(--accent);
+}
+
+.timeline-day {
+  min-width: 190px;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-notice {
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(560px, calc(100% - var(--space-6)));
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-md);
+  z-index: 3;
+}
+
+.graph-notice p {
+  margin: 0;
+}
+
+.notice-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.focus-exit.btn {
+  top: var(--space-3);
+  right: var(--space-3);
+  border-color: var(--border-control);
+}
+
+.graph-panel {
+  top: var(--space-3);
+  right: var(--space-3);
+  width: 350px;
+  max-height: calc(100% - var(--space-5));
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-color: var(--border-control);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  z-index: 4;
+}
+
+.graph-panel-head,
+.pages-sidebar-top,
+.style-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.graph-panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  text-transform: var(--display-case);
+  letter-spacing: var(--display-tracking);
+}
+
+.graph-panel fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.graph-panel legend {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.style-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.style-choice {
+  align-items: flex-start;
+}
+
+.style-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.style-note {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* The graph as a table */
+.graph-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--space-4) var(--space-4);
+  background: var(--surface-solid);
+}
+
+.graph-list table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+
+.graph-list th,
+.graph-list td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--border-width) solid var(--border);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-list thead th {
+  position: sticky;
+  top: 0;
+  padding: var(--space-2) 0;
+  background: var(--surface-solid);
+}
+
+.graph-list thead button {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.graph-list thead button:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+.graph-list tbody tr:hover,
+.list-row-selected {
+  background: var(--surface-hover);
+}
+
+.list-row-selected th {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* A narrow window has no room for the list, the map and an open page at once: the list steps aside. */
+@media (max-width: 1199px) {
+  .workspace:has(.page-panel) .pages-sidebar,
+  .workspace:has(.page-panel) .show-pages {
+    display: none;
+  }
+
+  .workspace:has(.page-panel) .page-panel {
+    width: min(520px, 50%);
+  }
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* Page panel */

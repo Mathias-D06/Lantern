@@ -32,7 +32,7 @@
   --tooltip-fg: #F1F5F3;
   --scrim: rgba(4, 8, 10, 0.5);
   --scrollbar-thumb: rgba(255, 255, 255, 0.3);
-  --graph-bg: rgba(0, 0, 0, 0);
+  --graph-bg: #0B1417; /* opaque: glow needs a solid ground (docs/decisions.md, E11) */
   --graph-link: rgba(241, 245, 243, 0.28);
   --graph-selected: #FFFFFF;
 
@@ -95,7 +95,7 @@
   --tooltip-fg: #F8FAF9;
   --scrim: rgba(15, 34, 38, 0.25);
   --scrollbar-thumb: rgba(15, 34, 38, 0.3);
-  --graph-bg: rgba(0, 0, 0, 0);
+  --graph-bg: #EAF0EE;
   --graph-link: rgba(15, 34, 38, 0.3);
   --graph-selected: #0E6F66; /* sea teal: amber would vanish among the brass-lantern cluster's nodes */
 
