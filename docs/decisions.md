@@ -527,10 +527,10 @@ The user ran `/lantern-next` with "im going to be gone so do everything automati
 | E3 | `3d-force-graph` goes; today's look isn't kept as a seventh style. It was the least smooth in both benches, and Neural and the flat map cover its uses. |
 | E4 | The 2D fallback is its own style on Canvas 2D, so it also works where WebGL doesn't. |
 | E5 | Dark-only styles (Galaxy, Black hole) keep a dark canvas in light mode with a note, as Aurora does. |
-| E6 | Quality: Auto starts at High (both machines hold it), steps down over a 22 ms median, and remembers. A chosen preset steps down only over 33 ms and only for the run. "Keep" pins it. |
+| E6 | Quality: Auto starts at High (both machines hold it), steps down over a 24 ms median, and remembers. A chosen preset steps down only over 33 ms and only for the run. "Keep" pins it. |
 | E7 | Data is sorted by `created`, so the timeline is a draw range in every style. |
 | E8 | A missing `created` falls back to `updated`; `graph.json` stays version 1. |
-| E9 | The layout is cached in `localStorage` (page ids hashed, positions as 16-bit integers), one entry per dimension. |
+| E9 | Withdrawn while building: the layout is cached for the run only. It settles at once at today's size and in about 2 s at 1,500 pages, so a saved copy isn't worth its invalidation rules yet. |
 | E10 | The loop drops to 30 fps after 20 s without input. Always-moving styles would otherwise keep the GPU busy all day. |
 | E11 | Glassmorphism gets an opaque `--graph-bg`: bloom needs one. |
 | E12 | The list view is a table in place of the canvas; the Pages list beside the graph stays and collapses. |
@@ -538,3 +538,14 @@ The user ran `/lantern-next` with "im going to be gone so do everything automati
 | E14 | Suggested themes: Neural–Material 3, Galaxy–Aurora, Black hole–Classic, Lantern festival–Glassmorphism, Constellation–Bauhaus, Topographic–Neumorphism, Flat map–Classic. Suggestions only. |
 | E15 | Left out: shortest path, minimap, cluster collapse, first-person camera, filters. None is in the brief's Phase C list. |
 | E16 | Neon fixes the three weak-spot styles and reviews the plan and the code. |
+
+### Neon's plan review (handoffs/2026-12-22-phase-9-plan-review/)
+
+| # | Point | Verdict |
+|---|---|---|
+| E17 | The 30 fps idle cap would read as slow frames, and 22 ms trips on one missed frame at 90 Hz | Accepted: throttled frames and the first second aren't judged; the limit is 24 ms or 1.4 times the screen's own gap. |
+| E18 | A draw range alone isn't enough: instance counts, tree order, pulses, picking, focus | Accepted: the cut is nodes and links in `ViewState`; every style has a `cut()`; the terrain is raised again from the shown notes. |
+| E19 | 0 to 15 pages break the styles | Accepted: no style is mounted for an empty graph, and each style is checked and tuned at 1, 3 and 15 pages. |
+| E20 | Focus reloads rebuild the graph; mount and dispose race; context loss; the layout cache key | Accepted: an unchanged graph isn't rebuilt; the engine waits a tick and checks before mounting; loss listeners go before disposal; the saved cache is gone (E9). |
+| E21 | Dark tokens: drop `:root` from the theme selectors so a wrapper can be dark | Partly: the values are looked up in the stylesheets instead, so no theme file changes; labels take the style's own colours. |
+| E22 | Undefined: where `created` comes from, what picks do, `Esc` order, key guards, the worker file | Accepted: all written into the plan. |

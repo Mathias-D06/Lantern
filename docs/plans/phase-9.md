@@ -1,5 +1,5 @@
 ---
-status: planned
+status: building
 ---
 # Phase 9 — Graph styles in the app
 
@@ -27,9 +27,9 @@ comfort and layout work the user's brief asks for. The user is away and handed o
 ### Files (`app/src/graph/`)
 | File | Holds |
 |---|---|
-| `types.ts` | `StyleAdapter`, `Data`, `ViewState`, `Tokens`, `Quality` (from the prototype, plus `setShown`) |
-| `data.ts` | `prepare(graph)`: nodes sorted oldest first, links by their newest end, neighbours, ages, `shownAt(date)` |
-| `layout.ts`, `layout.worker.ts` | The seeded layout in a worker (a real file: the CSP allows `'self'`, not `blob:`), cached in memory and in `localStorage` |
+| `types.ts` | `StyleAdapter`, `Data`, `ViewState`, `Tokens`, `Quality` (from the prototype; how much the timeline shows is part of `ViewState`) |
+| `data.ts` | `prepare(graph)`: nodes sorted oldest first, links by their newest end, neighbours, ages, `shownAt(data, day)` |
+| `layout.ts`, `layout.worker.ts` | The seeded layout in a worker (a real file: the CSP allows `'self'`, not `blob:`), cached for the run |
 | `tokens.ts` | Reads the theme's tokens; a dark-only style reads the theme's dark set |
 | `three-style.ts`, `points.ts` | The shared three.js base |
 | `registry.ts` | One line per style: id, name, description, dark-only, suggested theme, `make` |
@@ -49,19 +49,21 @@ React: `GraphView.tsx` (canvas, toolbar, Pages list), `GraphStylePanel.tsx` (the
 2. **Flat map (`flat`).** Canvas 2D, no WebGL: the readable fallback. Used by itself, with a notice, when WebGL2 can't
    start or its context is lost and doesn't come back.
 3. **Quality.** Auto (default), Low, Medium, High, Ultra. Auto starts at High and steps down while the median frame
-   time stays over 22 ms, then remembers the level it settled on. A chosen preset also steps down if the median stays
+   time stays over 24 ms (or 1.4 times the screen's own frame gap, if that's longer), then remembers the level it settled on. A chosen preset also steps down if the median stays
    over 33 ms, for this run only. Either way a notice says so and offers "Keep High". Frames while the window is
-   hidden or unfocused, and gaps over 250 ms, are never judged.
+   hidden, unfocused or throttled, gaps over 250 ms, and the first second of a style or preset are never judged.
 4. **Timeline.** Off by default. A slider over the `created` dates with Play/Pause and step buttons; pages and links
-   appear in date order. Data is sorted by date, so a cut is a draw range, not a rebuild.
+   appear in date order. Data is sorted by date, so a cut is a prefix of both
+   lists, not a rebuild. The cut is a date, so a vault reload keeps it. Choosing a page that isn't shown yet ends the cut.
 5. **Labels.** The open page, the pointed-at page and its neighbours, then the best-linked pages on screen that don't
    overlap, up to 24: zooming in brings deeper pages up. HTML text, so it's readable and themed.
 6. **Camera.** Choosing a page anywhere (graph, list, search, page links, dashboard) flies to it. Buttons for zoom in,
-   zoom out and reset; the canvas takes focus: arrows orbit, `+`/`-` zoom, `0` resets, `[` and `]` walk the open
-   page's neighbours, `Enter` opens, `Esc` clears.
+   zoom out and reset; the canvas takes focus: arrows orbit, `+`/`-` zoom, `0` resets, `N` and `P` walk the open
+   page's neighbours (letters, not brackets: those need AltGr on many keyboards), `Enter` opens, `Esc` clears. These keys only work while the canvas has focus.
+   Picks on the dashboard and in search open the page where the user is; they don't switch to the graph.
 7. **Layout.** The Pages list collapses. Under 1200 px it steps aside while a page is open. A **List** view shows every
    page as a table (title, type, group, cluster, links, created) with the canvas unmounted. **Focus mode** (`F`)
-   hides the top bar, list, legend and toolbar; `Esc` or its button leaves it.
+   hides the top bar, list, legend and toolbar; `Esc` or its button leaves it, before `Esc` does anything else.
 8. **Comfort.** Reduce motion stops drift, pulses, twinkle and camera easing. The checkbox is repeated in the picker,
    so moving content can be stopped where it's seen. The loop stops when hidden, sleeps when nothing moves, and drops
    to 30 fps after 20 s without input.
@@ -71,7 +73,7 @@ React: `GraphView.tsx` (canvas, toolbar, Pages list), `GraphStylePanel.tsx` (the
 
 ### Data
 `build_graph.py` adds `created` to each node (additive, `version` stays 1). A graph without it still opens: `updated`
-stands in. `app/fixtures/vault/graph/graph.json` and the real, generated `vault/graph/graph.json` are rebuilt;
+stands in. The date is the page's own frontmatter, which lint already checks. `app/fixtures/vault/graph/graph.json` and the real, generated `vault/graph/graph.json` are rebuilt;
 nothing else under `vault/` changes and `vault/raw/` is never touched.
 
 ### Weak spots to fix (N6)
@@ -89,7 +91,7 @@ in F11, all MIT. `3d-force-graph` is removed.
 
 ## Steps
 1. `created` in `build_graph.py`, tests, fixtures, the rebuilt graph.
-2. `app/src/graph/`: port the shared code and the six styles; `setShown`; the flat map; settings, governor, engine.
+2. `app/src/graph/`: port the shared code and the six styles; the timeline cut; the flat map; settings, governor, engine.
 3. `GraphView` on the engine; `3d-force-graph` out; view tests moved to a fake adapter.
 4. Neon: the three weak-spot styles, in parallel with 5.
 5. Picker, quality notice, timeline, list view, focus mode, keyboard, flags, `log_line`.

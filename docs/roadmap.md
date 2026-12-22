@@ -3,7 +3,7 @@
 
 Next: [Phase 9 — Graph styles in the app](plans/phase-9.md) (first record in file order that isn't closed)
 
-## planned
+## building
 - [Phase 9 — Graph styles in the app](plans/phase-9.md)
 
 ## done
