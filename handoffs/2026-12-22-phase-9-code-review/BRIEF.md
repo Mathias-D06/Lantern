@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: f53f0e4
 may_read: ["AGENTS.md", "docs/plans/phase-9.md", "docs/decisions.md", "app/src/", "app/src-tauri/src/lib.rs", "app/src-tauri/build.rs", "app/src-tauri/capabilities/default.json", "app/src-tauri/tauri.conf.json", "app/tests/", "app/DESIGN.md", "tools/build_graph.py", "tools/tests/test_build_graph.py"]

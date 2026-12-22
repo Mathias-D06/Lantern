@@ -40,6 +40,7 @@ const five = graphOf(
 );
 
 beforeEach(() => {
+  FakeStyle.hold = null;
   fakes.length = log.length = 0;
   FakeStyle.broken = false;
   localStorage.clear();
@@ -149,6 +150,16 @@ describe("governor", () => {
     expect(hit).toBe(false);
   });
 
+  it("steps down when frames take longer than a quarter of a second", () => {
+    expect(run(new Governor(), 400, 10)).toBe(true);
+  });
+
+  it("isn't misled by a busy start while it measures the screen", () => {
+    const g = new Governor();
+    g.setRefresh([16, 17, 40, 48, 45, 16, 44, 17, 49, 41]);
+    expect(run(g, 40, 10)).toBe(true);
+  });
+
   it("doesn't read a 30 Hz screen as a slow computer", () => {
     const g = new Governor();
     g.setRefresh([33, 34, 33, 33]);
@@ -210,6 +221,92 @@ describe("the view on the engine", () => {
     update(five, { selectedSlug: "e" });
     await waitFor(() => expect(screen.queryByRole("slider")).toBeNull());
     expect(f.state).toMatchObject({ shownNodes: 5, selected: 4 });
+    expect(f.flights).toEqual([4]); // and the camera goes there
+  });
+
+  it("moves an open timeline along when the vault loses its first day, and closes it when one day is left", async () => {
+    const { update } = show();
+    await built();
+    fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Day" }), { target: { value: "0" } });
+    const later = (n: number) => graphOf(five.nodes.slice(n));
+    update(later(1));
+    await waitFor(() => expect(fakes).toHaveLength(2));
+    await built();
+    expect(fakes[1].state.shownNodes).toBe(1);
+    fireEvent.keyDown(stage(), { key: "n" });
+    expect(fakes[1].state.hover).toBe(0);
+    update(later(4));
+    await waitFor(() => expect(fakes).toHaveLength(3));
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(fakes[2].state.shownNodes).toBe(1);
+  });
+
+  it("throws a style away at once when another is chosen while it's still being built", async () => {
+    let release = () => {};
+    FakeStyle.hold = new Promise((r) => (release = r));
+    show();
+    await waitFor(() => expect(fakes).toHaveLength(1));
+    act(() => setSettings({ style: "galaxy" }));
+    await waitFor(() => expect(fakes).toHaveLength(2));
+    expect(fakes[0].disposed).toBe(true);
+    release();
+    FakeStyle.hold = null;
+    await built();
+    await waitFor(() => expect(stage().querySelectorAll("canvas")).toHaveLength(1));
+    expect(stage().dataset.style).toBe("galaxy");
+  });
+
+  it("tries 3D again from the notice", async () => {
+    FakeStyle.broken = true;
+    show();
+    await screen.findByText(/3D graphics couldn't start/);
+    await waitFor(() => expect(stage().dataset.state).toBe("failed"));
+    FakeStyle.broken = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(stage().dataset).toMatchObject({ state: "ready", style: "neural" }));
+    expect(screen.queryByText(/3D graphics couldn't start/)).toBeNull();
+  });
+
+  it("doesn't judge frames while another window is in front, or once a quality is kept", async () => {
+    const front = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    vi.spyOn(Governor.prototype, "tooSlow").mockReturnValue(true);
+    show();
+    const f = await built();
+    const frames = async () => {
+      const from = f.updates;
+      fireEvent.wheel(stage());
+      await waitFor(() => expect(f.updates).toBeGreaterThan(from + 2));
+    };
+    await frames();
+    expect(f.quality).toBe("high");
+    front.mockReturnValue(true);
+    act(() => setSettings({ quality: "ultra", pinned: true }));
+    await frames();
+    expect(f.quality).toBe("ultra");
+    act(() => setSettings({ pinned: false }));
+    await waitFor(() => expect(f.quality).toBe("low")); // all the way down, now that it's judged
+  });
+
+  it("keeps the keyboard when the Pages list is hidden and shown, and says a page's name again after Esc", async () => {
+    show();
+    await built();
+    fireEvent.click(screen.getByRole("button", { name: "Hide pages" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show pages" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show pages" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide pages" }));
+    const said = () => document.querySelector(".sr-only[aria-live]")!.textContent;
+    fireEvent.keyDown(stage(), { key: "n" });
+    expect(said()).not.toBe("");
+    fireEvent.keyDown(stage(), { key: "Escape" });
+    expect(said()).toBe("");
+  });
+
+  it("has Show summaries in the list too", async () => {
+    show();
+    await built();
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.getByRole("button", { name: "Show summaries" })).toBeTruthy();
   });
 
   it("tries the flat map, with a notice and a log line, when 3D can't start", async () => {
@@ -254,6 +351,33 @@ describe("the view on the engine", () => {
     expect(onFocusMode).toHaveBeenCalledWith(true);
     fireEvent.keyDown(stage(), { key: "f", ctrlKey: true });
     expect(onFocusMode).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves the highlight to a page opened elsewhere, away from the one the keyboard was on", async () => {
+    const { rerender } = show(five);
+    const f = await built();
+    fireEvent.keyDown(stage(), { key: "n" });
+    expect(f.state.hover).toBe(0);
+    rerender(<GraphView graph={five} testMode={false} selectedSlug="c" onSelectPage={() => {}} />);
+    expect(f.state.hover).toBeNull();
+    expect(f.data.nodes[f.state.selected!].id).toBe("c");
+  });
+
+  it("keeps the keyboard on the map after focus mode and the timeline are closed with their buttons", async () => {
+    show(five, { onFocusMode: vi.fn(), focusMode: true });
+    await built();
+    const leave = screen.getByRole("button", { name: "Leave focus mode" });
+    leave.focus();
+    fireEvent.click(leave);
+    expect(document.activeElement).toBe(stage());
+    cleanup();
+    show(five);
+    await waitFor(() => expect(stage().dataset.state).toBe("ready"));
+    fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
+    const close = screen.getByRole("button", { name: "Close timeline" });
+    close.focus();
+    fireEvent.click(close);
+    expect(document.activeElement).toBe(stage());
   });
 
   it("lists the same pages as a sortable table, with the graph put away", async () => {

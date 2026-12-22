@@ -43,6 +43,7 @@ export abstract class ThreeStyle implements StyleAdapter {
   private fly: { from: THREE.Vector3; to: THREE.Vector3; fromT: THREE.Vector3; toT: THREE.Vector3; t0: number; ms: number } | null = null;
   protected home = { position: new THREE.Vector3(0, 0, 300), target: new THREE.Vector3() };
   private damping = false;
+  private gone = false;
   protected size = { w: 1, h: 1, dpr: 1 };
   private v = new THREE.Vector3();
   private at = { x: 0, y: 0 };
@@ -89,6 +90,28 @@ export abstract class ThreeStyle implements StyleAdapter {
   protected fit(halfWidth: number, halfHeight: number) {
     const t = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     return Math.max(halfHeight / t, halfWidth / (t * this.camera.aspect)) * 1.08;
+  }
+  /** The nearest place along `dir` from `target` that sees every point (x, y, z triples) with its padding, at the window's shape. */
+  protected frame(dir: THREE.Vector3, target: THREE.Vector3, points: ArrayLike<number>, pad: (i: number) => number, room = 25) {
+    const back = dir.clone().normalize();
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+    const up = back.clone().cross(right);
+    const tv = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / 1.14; // a margin round the edge
+    const th = tv * Math.max(0.1, this.camera.aspect);
+    const [padV, padH] = [Math.hypot(1, tv) / tv, Math.hypot(1, th) / th];
+    let dist = room * Math.max(padV, padH); // one to three notes still get some room round them
+    const v = new THREE.Vector3();
+    for (let i = 0; 3 * i < points.length; i++) {
+      v.fromArray(points, 3 * i).sub(target);
+      const z = v.dot(back);
+      dist = Math.max(dist, z + Math.abs(v.dot(right)) / th + pad(i) * padH, z + Math.abs(v.dot(up)) / tv + pad(i) * padV);
+    }
+    return { position: target.clone().addScaledVector(back, dist), target };
+  }
+  /** For notes that circle the centre: sees the whole ring of this radius, wherever they are on it. */
+  protected frameRing(dir: THREE.Vector3, radius: number, pad: number) {
+    const ring = Array.from({ length: 32 }, (_, k) => [radius * Math.cos((k * Math.PI) / 16), 0, radius * Math.sin((k * Math.PI) / 16)]).flat();
+    return this.frame(dir, new THREE.Vector3(), ring, () => pad);
   }
   /** Passes between the scene render and bloom (the black hole's lens). */
   protected extraPasses(): Pass[] {
@@ -326,11 +349,12 @@ export abstract class ThreeStyle implements StyleAdapter {
   }
 
   dispose() {
-    if (!this.controls) return; // the renderer never started
+    if (!this.controls || this.gone) return; // the renderer never started, or this ran while it was being built
+    this.gone = true;
     this.controls.dispose();
     this.clear(this.scene);
-    for (const p of this.composer.passes) p.dispose?.();
-    this.composer.dispose();
+    for (const p of this.composer?.passes ?? []) p.dispose?.();
+    this.composer?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

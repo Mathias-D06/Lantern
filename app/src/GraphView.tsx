@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GraphEngine } from "./graph/engine";
-import { groupNames, prepare, shownAt } from "./graph/data";
+import { dayIn, groupNames, prepare, shownAt } from "./graph/data";
 import { FALLBACK_STYLE, styleInfo } from "./graph/registry";
 import { getSettings, levelOf, setSettings, subscribeSettings } from "./graph/settings";
 import type { Quality } from "./graph/types";
@@ -35,7 +35,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
   const [colourByGroup, setColourByGroup] = useState(false);
   const [listView, setListView] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [day, setDay] = useState<string | null>(null);
+  const [dayWanted, setDay] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [stats, setStats] = useState(false);
   const [pointed, setPointed] = useState("");
@@ -57,6 +57,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
   const visible = useMemo(() => visibleGraph(graph, showSummaries), [graph, showSummaries]);
   const signature = useMemo(() => JSON.stringify([visible, graph.clusters, groups]), [visible, graph.clusters, groups]);
   const data = useMemo(() => prepare(visible, graph.clusters, groups), [signature]);
+  const day = dayIn(data, dayWanted);
 
   const sortedNodes = useMemo(
     () => [...visible.nodes].sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id)),
@@ -68,7 +69,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
     if (listView) return;
     const engine = new GraphEngine(stageRef.current!, labelsRef.current!, getSettings().style, {
       onOpen: (id) => onSelectRef.current(id),
-      onPoint: (id) => setPointed(id),
+      onPoint: (id) => setPointed(id ?? ""),
       onFallback: () => setNotice({ kind: "flat" }),
       onSlow: (from, to) => {
         // Auto remembers where it settled; a preset the user chose comes back next time.
@@ -109,6 +110,11 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
   }, [selectedSlug, data]);
 
   // --- Focus mode ---
+  // The button that was pressed goes away, so the keyboard goes back to the map.
+  const leaveFocusMode = useCallback(() => {
+    stageRef.current?.focus();
+    onFocusMode?.(false);
+  }, [onFocusMode]);
   useEffect(() => {
     if (!focusMode) return;
     setPanelOpen(false);
@@ -116,16 +122,33 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopPropagation(); // Esc leaves focus mode before it does anything else
-      onFocusMode?.(false);
+      leaveFocusMode();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [focusMode, onFocusMode]);
+  }, [focusMode, leaveFocusMode]);
 
   const closePanel = useCallback(() => {
     setPanelOpen(false);
     styleButtonRef.current?.focus();
   }, []);
+
+  // Hiding the Pages list removes the button that did it, and so does showing it: the keyboard goes to the other one.
+  const followPages = useRef(false);
+  const pagesButton = useCallback((el: HTMLButtonElement | null) => {
+    if (el && followPages.current) el.focus();
+    if (el) followPages.current = false;
+  }, []);
+  const showPages = (pagesOpen: boolean) => {
+    followPages.current = true;
+    setSettings({ pagesOpen });
+  };
+
+  const summariesButton = (
+    <button type="button" aria-label="Show summaries" aria-pressed={showSummaries} className="btn toggle" onClick={() => setShowSummaries((v) => !v)}>
+      Show summaries
+    </button>
+  );
 
   const legend = useMemo(() => {
     if (colourByGroup) return groups.map((name, i) => ({ name, cls: `group-${paletteIndex(i)}` }));
@@ -143,20 +166,12 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
           <div className="pages-sidebar-header">
             <div className="pages-sidebar-top">
               <h2 className="pages-sidebar-title">Pages</h2>
-              <button type="button" className="btn" aria-label="Hide pages" onClick={() => setSettings({ pagesOpen: false })}>
+              <button ref={pagesButton} type="button" className="btn" aria-label="Hide pages" onClick={() => showPages(false)}>
                 Hide
               </button>
             </div>
             <div className="graph-controls">
-              <button
-                type="button"
-                aria-label="Show summaries"
-                aria-pressed={showSummaries}
-                className="btn toggle"
-                onClick={() => setShowSummaries((v) => !v)}
-              >
-                Show summaries
-              </button>
+              {summariesButton}
               <button
                 type="button"
                 aria-label="Colour by group"
@@ -206,7 +221,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
         {!focusMode && (
           <div className="graph-toolbar" role="group" aria-label="Graph">
             {!settings.pagesOpen && !listView && (
-              <button type="button" className="btn show-pages" aria-label="Show pages" onClick={() => setSettings({ pagesOpen: true })}>
+              <button ref={pagesButton} type="button" className="btn show-pages" aria-label="Show pages" onClick={() => showPages(true)}>
                 Pages
               </button>
             )}
@@ -228,6 +243,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
               </button>
             </div>
             <div className="topbar-spacer" />
+            {listView && summariesButton}
             {!listView && (
               <>
                 <button
@@ -314,18 +330,30 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
               </>
             )}
             {focusMode && (
-              <button type="button" className="btn focus-exit" aria-label="Leave focus mode" onClick={() => onFocusMode?.(false)}>
+              <button type="button" className="btn focus-exit" aria-label="Leave focus mode" onClick={leaveFocusMode}>
                 Leave focus (Esc)
               </button>
             )}
             {notice && (
               <div className="graph-notice" role="status">
                 {notice.kind === "flat" ? (
-                  <p>3D graphics couldn&apos;t start, so this is the {styleInfo(FALLBACK_STYLE).name.toLowerCase()}. Pick a style to try again.</p>
+                  <p>3D graphics couldn&apos;t start, so this is the {styleInfo(FALLBACK_STYLE).name.toLowerCase()}.</p>
                 ) : (
                   <p>The graph was running slowly, so quality went from {qualityName(notice.from)} to {qualityName(notice.to)}.</p>
                 )}
                 <div className="notice-actions">
+                  {notice.kind === "flat" && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setNotice(null);
+                        engineRef.current?.setStyle(settings.style);
+                      }}
+                    >
+                      Try again
+                    </button>
+                  )}
                   {notice.kind === "slower" && (
                     <button
                       type="button"
@@ -349,7 +377,10 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
           </div>
         )}
         {day !== null && !focusMode && !listView && (
-          <GraphTimeline data={data} day={day} onDay={setDay} onClose={() => setDay(null)} />
+          <GraphTimeline data={data} day={day} onDay={setDay} onClose={() => {
+            stageRef.current?.focus();
+            setDay(null);
+          }} />
         )}
       </div>
     </div>

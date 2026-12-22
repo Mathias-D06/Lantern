@@ -470,6 +470,8 @@ describe("SearchBox", () => {
 describe("Hostile vault safety", () => {
   it("renders hostile <script> title as literal text and as a graph label", async () => {
     useFixtureVault("hostile-vault");
+    // jsdom lays nothing out, so give the map a height: names are only drawn inside it
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
     const { container } = render(<App />);
 
     await screen.findByRole("region", { name: "Pages by type" });
@@ -490,8 +492,7 @@ describe("Hostile vault safety", () => {
     expect(vaultMocks.openUrl).toHaveBeenCalledWith("https://example.org");
     expect(within(panel).getByText("click me").closest("a")).toBeNull();
 
-    // Names on the map are text too (jsdom lays nothing out, so give the map a height)
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
+    // Names on the map are text too
     await shown();
     fireEvent.pointerMove(container.querySelector(".graph-canvas")!);
     const label = await waitFor(() => {

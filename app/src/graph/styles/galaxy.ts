@@ -169,7 +169,15 @@ export class GalaxyStyle extends ThreeStyle {
   }
 
   protected cameraHome() {
-    return { position: new THREE.Vector3(0, this.radius * 0.9, this.radius * 1.5), target: new THREE.Vector3() };
+    // The whole disc while it's small; a big one is seen from inside its outer arms.
+    const reach = this.reach() * (0.72 + 0.28 * this.few);
+    return this.frameRing(new THREE.Vector3(0, 0.9, 1.5), reach, 12);
+  }
+
+  private reach() {
+    let r = 0;
+    for (let i = 0; i < this.pos.length; i += 3) r = Math.max(r, Math.hypot(this.pos[i], this.pos[i + 2]));
+    return r;
   }
 
   protected cut(nodes: number, links: number) {

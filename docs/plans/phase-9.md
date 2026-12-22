@@ -1,5 +1,5 @@
 ---
-status: building
+status: reviewing
 ---
 # Phase 9 — Graph styles in the app
 
@@ -38,7 +38,7 @@ comfort and layout work the user's brief asks for. The user is away and handed o
 | `engine.ts` | The render loop, sleep, picking, labels, keyboard camera, timeline cut, stats. No React |
 | `styles/*.ts` | `constellation`, `galaxy`, `blackhole`, `neural`, `lantern`, `topographic`, `flat` |
 
-React: `GraphView.tsx` (canvas, toolbar, Pages list), `GraphStylePanel.tsx` (the picker), `Timeline.tsx`.
+React: `GraphView.tsx` (canvas, toolbar, Pages list), `GraphStylePanel.tsx` (the picker), `GraphTimeline.tsx`, `GraphList.tsx`.
 
 **Adding a style = one module plus one registry line.** The engine never names a style.
 

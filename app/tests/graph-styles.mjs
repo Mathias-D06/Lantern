@@ -127,6 +127,17 @@ async function everyStyle(size) {
     const name = `${id} at ${size}`;
     await choose(page, id);
     await page.waitForTimeout(350);
+    if (size < 1500) {
+      const outside = await page.evaluate(() => {
+        const e = window.__lanternGraph;
+        const { clientWidth: w, clientHeight: h } = document.querySelector(".graph-canvas");
+        return e.data.nodes.filter((n) => {
+          const p = e.where(n.id);
+          return !p || p.x < 0 || p.y < 0 || p.x > w || p.y > h;
+        }).map((n) => n.id);
+      });
+      check(`${name}: the whole graph fits beside the style panel`, outside.length === 0, outside.join());
+    }
     check(`${name}: drew something`, (await lit(page)) > 3, `${await lit(page)} colours`);
     const live = await page.evaluate(() => [document.querySelectorAll(".graph-canvas canvas").length,
       window.__contexts.filter((c) => !c.isContextLost()).length]);
@@ -144,6 +155,18 @@ async function everyStyle(size) {
       const p = e.where(slug);
       return p && { ...p, hit: e.what(p.x, p.y) };
     }, picked);
+    if (size === 1500) {
+      // Zoomed in on the least linked page, far from the 160 best linked ones: whatever is in view has a name.
+      const named = await page.evaluate(async () => {
+        const e = window.__lanternGraph;
+        const far = e.byLinks.at(-1);
+        e.adapter.flyTo(far, 0);
+        e.zoom(0.5);
+        await new Promise((r) => setTimeout(r, 400));
+        return [...document.querySelectorAll(".graph-label")].filter((l) => !l.hidden).length;
+      });
+      check(`${name}: names the pages it's zoomed in on`, named > 0, `${named} names`);
+    }
     check(`${name}: picks the note where it's drawn`, found?.hit === picked, JSON.stringify(found));
     check(`${name}: no errors`, page.errors.length === 0, page.errors.join(" | "));
     page.errors.length = 0;

@@ -13,6 +13,8 @@ export class FakeStyle implements StyleAdapter {
   disposed = false;
   private el = document.createElement("canvas");
 
+  /** Set to keep the next mounts waiting, as a long layout does. */
+  static hold: Promise<void> | null = null;
   /** Set to make the next mounts fail, as a machine without WebGL does. */
   static broken = false;
 
@@ -21,6 +23,7 @@ export class FakeStyle implements StyleAdapter {
     this.data = ctx.data;
     this.state = ctx.state;
     this.quality = ctx.quality;
+    if (FakeStyle.hold) await FakeStyle.hold;
     el.appendChild(this.el);
   }
   setState(state: ViewState) { this.state = state; }

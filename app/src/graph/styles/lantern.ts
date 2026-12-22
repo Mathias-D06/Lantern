@@ -172,27 +172,8 @@ export class LanternStyle extends ThreeStyle {
       bounds.expandByPoint(v.set(x + pad, y + pad, z + pad));
     }
     const target = n > 0 ? bounds.getCenter(new THREE.Vector3()) : new THREE.Vector3(0, this.top * 0.45, 0);
-    // Gentle upward gaze towards the rising lanterns; distance fits every lantern's radius and depth at any aspect.
-    const dir = new THREE.Vector3(0, -0.06, 1).normalize();
-    const forward = dir.clone().negate();
-    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
-    const margin = 1.14;
-    const tv = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / margin;
-    const th = tv * Math.max(0.1, this.camera.aspect);
-    const invSinV = Math.hypot(1, tv) / tv;
-    const invSinH = Math.hypot(1, th) / th;
-    // Keep a small minimum room round one to three lanterns.
-    let dist = 25 * Math.max(invSinV, invSinH);
-    for (let i = 0; i < n; i++) {
-      v.set(this.pos[3 * i] - target.x, this.pos[3 * i + 1] - target.y, this.pos[3 * i + 2] - target.z);
-      const xc = Math.abs(v.dot(right));
-      const yc = Math.abs(v.dot(up));
-      const zc = v.dot(dir);
-      const pad = this.nodeRadius(i) + 1;
-      dist = Math.max(dist, zc + xc / th + pad * invSinH, zc + yc / tv + pad * invSinV);
-    }
-    return { position: target.clone().addScaledVector(dir, dist), target };
+    // A gentle upward gaze towards the rising lanterns; + 1 as above.
+    return this.frame(new THREE.Vector3(0, -0.06, 1), target, this.pos, (i) => this.nodeRadius(i) + 1);
   }
 
   protected cut(nodes: number, links: number) {

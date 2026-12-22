@@ -2,9 +2,10 @@
 
 const WARM_UP_MS = 1000; // shaders compile and buffers fill in the first second of a style or preset
 const WINDOW_MS = 2500;
-const GAP_MS = 250; // a pause, not a slow frame
+const GAP_MS = 1000; // a pause, not a slow frame
+const SLOWEST_SCREEN_MS = 50;
 
-const median = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1];
+const at = (v: number[], share: number) => [...v].sort((a, b) => a - b)[Math.floor(v.length * share)];
 
 export class Governor {
   private gaps: number[] = [];
@@ -13,8 +14,8 @@ export class Governor {
   private refresh = 0;
 
   setRefresh(gaps: number[]) {
-    const usable = gaps.filter((g) => g > 0 && g <= GAP_MS);
-    if (usable.length) this.refresh = median(usable);
+    const usable = gaps.filter((g) => g > 0 && g <= SLOWEST_SCREEN_MS);
+    if (usable.length) this.refresh = at(usable, 0.25); // not the median: the app is busy starting, which only adds long gaps
   }
 
   /** Start over: a new style, preset or graph. */
@@ -30,7 +31,7 @@ export class Governor {
     if (this.seen < WARM_UP_MS) return false;
     this.gaps.push(gap);
     if (this.seen < WARM_UP_MS + WINDOW_MS) return false;
-    const slow = median(this.gaps) > Math.max(limit, this.refresh * 1.4);
+    const slow = at(this.gaps, 0.5) > Math.max(limit, this.refresh * 1.4);
     this.gaps = [];
     this.seen = WARM_UP_MS;
     return slow;

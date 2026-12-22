@@ -1,7 +1,8 @@
 // The graph styles in the packaged app (docs/plans/phase-9.md, "Tests"): what only the real app can show. Its own
 // security policy with the layout worker, the launch flags, a restart, the log file, and frame times on 1,500 pages.
 // Only temporary copies of the fixtures are opened, never vault/.
-//   npm run tauri build -- --no-bundle && node tests/graph-cdp.mjs [--shots <dir>] [--times <file.json>]
+//   npm run tauri build -- --no-bundle && node tests/graph-cdp.mjs [--part behaviour|speed] [--shots <dir>] [--times <file.json>]
+// "behaviour" can run beside other tests; "speed" measures frame times and needs the computer to itself.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,7 +11,7 @@ import { launchApp } from "./launch-app.mjs";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
-const [shots, times] = [arg("--shots"), arg("--times")];
+const [shots, times, part] = [arg("--shots"), arg("--times"), arg("--part")];
 if (shots) mkdirSync(shots, { recursive: true });
 const FLOOR_MS = 33; // the slowest median frame gap that still counts as usable (30 fps)
 
@@ -74,13 +75,17 @@ const frames = (page, ms) => page.evaluate(async (ms) => {
   return { frames: s.length, p50: at(0.5), p95: at(0.95) };
 }, ms);
 
+async function styles(page) {
+  await page.getByRole("button", { name: "Graph style", exact: true }).click();
+  return page.locator("input[name=graph-style]").evaluateAll((els) => els.map((e) => e.value));
+}
+
 let app = null;
-try {
+async function behaviour() {
   // 1. Every style on 15 pages under the app's own security policy.
   app = await start(small);
   check("starts on the default style", (await stage(app.page)).style === "neural", JSON.stringify(await stage(app.page)));
-  await app.page.getByRole("button", { name: "Graph style", exact: true }).click();
-  const ids = await app.page.locator("input[name=graph-style]").evaluateAll((els) => els.map((e) => e.value));
+  const ids = await styles(app.page);
   for (const id of ids) {
     await choose(app.page, id);
     const d = await stage(app.page);
@@ -107,7 +112,14 @@ try {
   await app.close();
   app = null;
 
-  // 3. 1,500 pages: how long a read of the vault takes once the files are known, and frame times at High.
+  // 3. The log names each style as it's drawn.
+  const log = newLog();
+  check("the log has every style", ids.every((id) => log.includes(`graph: ${id}, `)), log.slice(-300));
+  check("the log has the flags", /graph_style: Some\("topographic"\)/.test(log));
+}
+
+async function speed() {
+  // 4. 1,500 pages: how long a read of the vault takes once the files are known, and frame times at High.
   app = await start(medium, ["--quality", "high"], "webview-medium");
   const readMs = await app.page.evaluate(async () => {
     const t = performance.now();
@@ -115,15 +127,14 @@ try {
     return Math.round(performance.now() - t);
   });
   check("reads 1,500 pages again in under a second", readMs < 1000, `${readMs} ms`);
-  await app.page.getByRole("button", { name: "Graph style", exact: true }).click();
   const measured = {};
-  for (const id of ids) {
+  for (const id of await styles(app.page)) {
     await choose(app.page, id);
     await app.page.waitForTimeout(800);
     const f = await frames(app.page, 2000);
     const { quality, nodes } = await stage(app.page);
     measured[id] = { ...f, quality, nodes: Number(nodes) };
-    if (f.frames < 10) console.log(`skip ${id}: the window got no frames (hidden or the screen is locked)`);
+    if (f.frames < 10) check(`${id} on 1,500 pages`, false, "not measured: the window got no frames; is it hidden, or the screen locked?");
     else check(`${id} on 1,500 pages`, f.p50 <= FLOOR_MS && quality === "high", `P50 ${f.p50} ms, P95 ${f.p95} ms, ${f.frames} frames, ${quality}`);
     if (shots) await app.page.screenshot({ path: join(shots, `app-${id}-1500.png`) });
   }
@@ -131,11 +142,11 @@ try {
   if (times) writeFileSync(times, `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), quality: "high", pages: 1500, styles: measured }, null, 1)}\n`);
   await app.close();
   app = null;
+}
 
-  // 4. The log names each style as it's drawn.
-  const log = newLog();
-  check("the log has every style", ids.every((id) => log.includes(`graph: ${id}, `)), log.slice(-300));
-  check("the log has the flags", /graph_style: Some\("topographic"\)/.test(log));
+try {
+  if (part !== "speed") await behaviour();
+  if (part !== "behaviour") await speed();
 } catch (e) {
   check("ran to the end", false, String(e).slice(0, 600));
 } finally {

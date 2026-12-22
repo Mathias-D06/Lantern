@@ -220,7 +220,7 @@ export class TopographicStyle extends ThreeStyle {
   }
 
   protected cameraHome() {
-    return { position: new THREE.Vector3(0, 0.67, 0.74).setLength(this.fit(this.span * 0.8, this.span * 0.72)), target: new THREE.Vector3(0, 0, 0) };
+    return this.frame(new THREE.Vector3(0, 0.67, 0.74), new THREE.Vector3(), this.pos, () => 2 * this.sigmaWorld); // the pad is a note's own hill
   }
 
   protected paint() {

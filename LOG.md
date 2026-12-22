@@ -158,3 +158,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-22 handoff | phase-9-style-polish to neon (isolated): the visual weak spots of five styles
 ## 2026-12-22 handoff | handoffs/2026-12-22-phase-9-style-polish/ (Neon) landed and reviewed by Claude: all seven fixes kept (E29); the style panel stands beside the map, the timeline under it, log_line allowed in the app's command list; Vitest 81, cargo test 9, Python tests 149, graph-styles.mjs all passed (with 900 x 600 added)
 ## 2026-12-22 handoff | phase-9-code-review to neon (isolated, review only)
+## 2026-12-22 handoff | handoffs/2026-12-22-phase-9-code-review/ (Neon, review only) reviewed by Claude: eight points, six accepted and two in part (E30-E37), each fixed; Vitest 91, cargo test 9, graph-styles.mjs all passed

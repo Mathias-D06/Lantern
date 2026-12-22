@@ -7,6 +7,7 @@ use serde::Serialize;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
@@ -301,14 +302,19 @@ fn open_url(app: AppHandle, state: State<AppState>, url: String) -> Result<(), S
     tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
-/// A line from the page for the log: escaped and cut, so it stays one line per event.
+/// A line from the page for the log: escaped and cut, so it stays one line per event, and marked as the page's own.
 fn log_text(text: &str) -> String {
-    text.chars().take(300).flat_map(char::escape_debug).collect()
+    format!("page: {}", text.chars().take(300).flat_map(char::escape_debug).collect::<String>())
 }
+
+/// Lines the page may still log in this run, so it can't fill the disk.
+static LOG_LINES_LEFT: AtomicU32 = AtomicU32::new(500);
 
 #[tauri::command]
 fn log_line(app: AppHandle, text: String) {
-    log(&app, &log_text(&text));
+    if LOG_LINES_LEFT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1)).is_ok() {
+        log(&app, &log_text(&text));
+    }
 }
 
 /// `--test-mode` and `--vault <dir>` (docs/plans/phase-5.md, "UI testing").
@@ -527,8 +533,8 @@ mod tests {
 
     #[test]
     fn page_log_lines_stay_one_short_line() {
-        assert_eq!(log_text("graph: neural, high"), "graph: neural, high");
-        assert_eq!(log_text("a\nb"), "a\\nb");
-        assert_eq!(log_text(&"x".repeat(1000)).len(), 300);
+        assert_eq!(log_text("graph: neural, high"), "page: graph: neural, high");
+        assert_eq!(log_text("a\nb"), "page: a\\nb");
+        assert_eq!(log_text(&"x".repeat(1000)).len(), 306);
     }
 }

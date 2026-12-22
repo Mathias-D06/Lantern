@@ -203,7 +203,7 @@ export class BlackHoleStyle extends ThreeStyle {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     }));
-    this.dust.frustumCulled = false;
+    this.dust.frustumCulled = this.hot.frustumCulled = false; // both move every frame
     this.dustCount = -1;
     this.hotPairs = [];
     this.hotAttr = null;
@@ -267,7 +267,9 @@ export class BlackHoleStyle extends ThreeStyle {
   }
 
   protected cameraHome() {
-    return { position: new THREE.Vector3(0, 0.28, 0.96).setLength(Math.max(this.outer * 0.57, H * 27)), target: new THREE.Vector3() };
+    // Every orbit while there are few; a big disc is seen from inside its outer orbits.
+    const reach = Math.max(H * 8, ...this.orbitR) * (0.45 + 0.55 * this.few);
+    return this.frameRing(new THREE.Vector3(0, 0.28, 0.96), reach, H * 0.6);
   }
 
   protected cut(nodes: number) {

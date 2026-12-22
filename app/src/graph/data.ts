@@ -53,6 +53,12 @@ export function prepare(
   };
 }
 
+/** The timeline's day in this data: the vault can change under it, so a day that's gone becomes the last one before it. */
+export function dayIn(data: Data, day: string | null): string | null {
+  if (day === null || data.days.length < 2) return null;
+  return data.days.filter((d) => d <= day).at(-1) ?? data.days[0];
+}
+
 /** How many nodes and links exist by the end of `day`; null means all of them. */
 export function shownAt(data: Data, day: string | null): { nodes: number; links: number } {
   const all = { nodes: data.nodes.length, links: data.pairs.length / 2 };

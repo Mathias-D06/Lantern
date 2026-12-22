@@ -555,7 +555,7 @@ The user ran `/lantern-next` with "im going to be gone so do everything automati
 | # | Decision |
 |---|---|
 | E23 | Black hole: names and clicks go through the same bend as the picture, so they land on the stars as drawn (P1 had them on the unbent positions, which put names inside the black centre). |
-| E24 | Each style frames the whole graph at the window's own shape, and frames it again when the window changes, until the camera is moved. |
+| E24 | Each style frames the whole graph at the window's own shape, and frames it again when the window changes, until the camera is moved. Galaxy and Black hole start inside their outer arms once a graph is big (hundreds of pages). |
 | E25 | The style panel stands beside the map, not over it, when there's room: the style being chosen stays in full view. |
 | E26 | The app may write lines to its own log (`log_line`), escaped and cut at 300 characters. That's a seventh command in the app's allow-list; it can't name a file. |
 | E27 | Under 400 pages the glowing styles glow less and Black hole has a smaller disc: a small graph is seen from close by. |
@@ -566,3 +566,21 @@ The user ran `/lantern-next` with "im going to be gone so do everything automati
 | # | Point | Verdict |
 |---|---|---|
 | E29 | Seven fixes: lantern framing and glare, topographic sea and relief, black-hole glare, constellation rings, galaxy dust | Accepted, all seven, after looking at every style at 1, 3, 15 and 1,500 pages (Neon's sandbox couldn't take screenshots). One addition by Claude: larger stars in Black hole on a small graph, where an unlinked page was a speck. |
+
+### Neon's code review (handoffs/2026-12-22-phase-9-code-review/)
+
+Each accepted bug got a test that failed before its fix, except where noted.
+
+| # | Point | Verdict |
+|---|---|---|
+| E30 | An open timeline goes wrong when the vault loses its first day; `N` then throws | Accepted: the day is worked out from the data on each read (`dayIn`), and an empty list is guarded. |
+| E31 | Opening a page the timeline hides never moves the camera | Accepted: ending the timeline flies to the open page. |
+| E32 | A style left while it's being built keeps its graphics context until the layout is done; `dispose()` can throw | Accepted: it is thrown away at once, and a late layout stops there. No abort signal: the check after the layout does the same. |
+| E33 | Frames over 250 ms never lower the quality; a hidden or busy start spoils the screen measurement | Accepted: up to 1 s counts as a slow frame, a hidden start is measured again (no test), and the measurement uses the shorter gaps. |
+| E34 | `log_line` could pass for the app's own lines, or flood the log | Partly: lines start with `page:` and stop at 500 a run (the cap has no test). No closed list of events: it's a local log. |
+| E35 | No names when zoomed in on a corner of a big graph; layout read every frame; Black hole's highlighted links can vanish | Accepted. The vanishing links were fixed from the code, without a test. |
+| E36 | Keyboard focus lost when a button removes itself; Show summaries missing from the list; a repeated name not announced; no way to retry 3D | Partly: all fixed, with **Try again** on the notice. Rejected: Show summaries in a narrow window with a page open, where closing the page brings it back. |
+| E37 | Tests that pass with the feature broken | Accepted: camera flights, kept quality, a window in the background, frames that weren't measured, and different created and updated dates. |
+
+Claude's own review found two more: a page opened from search left the highlight on the page the keyboard was on, and
+Galaxy and Black hole pushed pages off the map beside the style panel.

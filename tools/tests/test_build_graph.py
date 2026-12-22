@@ -69,7 +69,9 @@ class BuildGraphTest(unittest.TestCase):
         return json.loads((self.vault / "graph" / "graph.json").read_text(encoding="utf-8"))
 
     def test_nodes_links_and_counts(self):
-        self.write(wiki())
+        files = wiki()
+        files["wiki/a1.md"] = files["wiki/a1.md"].replace("created: 2026-11-27", "created: 2026-11-20")
+        self.write(files)
         code, out, err = self.run_build()
         self.assertEqual(code, 0, err)
         g = self.graph()
@@ -79,7 +81,7 @@ class BuildGraphTest(unittest.TestCase):
         self.assertEqual(node["a1"]["title"], "Page A1")
         self.assertEqual((node["a1"]["type"], node["src-a"]["type"]), ("topic", "source-summary"))
         self.assertEqual(node["a1"]["sources"], ["raw/notes/a.md"])
-        self.assertEqual((node["a1"]["created"], node["a1"]["updated"]), ("2026-11-27", "2026-11-27"))
+        self.assertEqual((node["a1"]["created"], node["a1"]["updated"]), ("2026-11-20", "2026-11-27"))
         links = {(l["source"], l["target"]): l["weight"] for l in g["links"]}
         self.assertEqual(links[("a1", "a2")], 2)
         self.assertNotIn(("a1", "a1"), links)

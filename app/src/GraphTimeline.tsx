@@ -15,6 +15,7 @@ export function dayName(day: string): string {
 
 interface Props {
   data: Data;
+  /** One of data.days (dayIn). */
   day: string;
   onDay: (day: string) => void;
   onClose: () => void;
@@ -24,8 +25,7 @@ export function GraphTimeline({ data, day, onDay, onClose }: Props) {
   const [playing, setPlaying] = useState(false);
   const { days } = data;
   const end = days.length - 1;
-  // The vault can change while the timeline is open: a day that's gone becomes the last one before it.
-  const at = Math.max(0, days.filter((d) => d <= day).length - 1);
+  const at = days.indexOf(day);
 
   useEffect(() => {
     if (!playing) return;

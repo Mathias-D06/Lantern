@@ -13,13 +13,13 @@ const SLEEP_MS = 2000; // nothing moves and nothing was touched for this long: s
 const CALM_MS = 20_000; // no input for this long: a style that moves by itself drops to 30 fps (E10)
 const FLY_MS = 1100;
 const LABELS = 18;
-const LABEL_TRIES = 160;
+const LABEL_TRIES = 2000; // enough to name what is in view when zoomed in on a corner of a big graph
 
 export interface EngineEvents {
   /** A node was clicked, or Enter was pressed on it. */
   onOpen(id: string): void;
-  /** The keyboard moved to this node. */
-  onPoint(id: string): void;
+  /** The keyboard moved to this node, or off the last one. */
+  onPoint(id: string | null): void;
   /** Frames are too slow at this preset; `to` is the next one down. */
   onSlow(from: Quality, to: Quality): void;
   /** 3D couldn't be drawn, so the 2D fallback is showing. */
@@ -40,7 +40,10 @@ function measureRefresh(): Promise<number[]> {
       else resolve(gaps);
     };
     requestAnimationFrame(step);
-    setTimeout(() => resolve(gaps), 400); // a hidden window gets no frames
+    setTimeout(() => {
+      if (!gaps.length) refresh = null; // a hidden window gets no frames: measure again with the next style
+      resolve(gaps);
+    }, 400);
   });
   return refresh;
 }
@@ -50,6 +53,7 @@ export class GraphEngine {
   private byLinks: number[] = [];
   private info: StyleInfo;
   private adapter: StyleAdapter | null = null;
+  private building: StyleAdapter | null = null;
   private seq = 0; // the newest build; an older one finishing late is thrown away
   private fallback = false;
   private lostAt = -Infinity;
@@ -68,6 +72,7 @@ export class GraphEngine {
   private lastInput = 0;
   private stats = { on: false, frames: 0, since: 0 };
   private pool: HTMLElement[] = [];
+  private size: [number, number] = [0, 0];
   private stop = new AbortController();
   private stopLost = new AbortController();
   private observer: ResizeObserver | null = null;
@@ -97,6 +102,7 @@ export class GraphEngine {
 
   /** `slowLimit`: the median frame gap in ms above which onSlow fires; null never fires it. */
   setQuality(quality: Quality, slowLimit: number | null) {
+    if (slowLimit !== this.slowLimit) this.governor.reset();
     this.slowLimit = slowLimit;
     if (quality === this.quality) return;
     this.quality = quality;
@@ -114,6 +120,7 @@ export class GraphEngine {
   /** The open page: the camera flies to it. */
   select(id: string | null) {
     this.selectedId = id;
+    if (id !== null) this.state.hover = null; // the keyboard's place moves on to the page just opened
     this.push();
     if (this.state.selected !== null) this.fly(this.state.selected, this.ms(FLY_MS));
   }
@@ -121,7 +128,10 @@ export class GraphEngine {
   /** The timeline: only what existed by the end of `day`; null shows everything. */
   setDay(day: string | null) {
     this.day = day;
+    const before = this.state.selected;
     this.push();
+    // The open page was still to come on that day; now it's there to fly to.
+    if (day === null && before === null && this.state.selected !== null) this.fly(this.state.selected, this.ms(FLY_MS));
   }
 
   setStats(on: boolean) {
@@ -164,7 +174,10 @@ export class GraphEngine {
     else if (key.toLowerCase() === "n") this.walk(1);
     else if (key.toLowerCase() === "p") this.walk(-1);
     else if (key === "Enter" && this.state.hover !== null) this.events.onOpen(this.data!.nodes[this.state.hover].id);
-    else if (key === "Escape" && this.state.hover !== null) this.point(null);
+    else if (key === "Escape" && this.state.hover !== null) {
+      this.point(null);
+      this.events.onPoint(null);
+    }
     else return false;
     this.wake();
     return true;
@@ -175,11 +188,12 @@ export class GraphEngine {
     const { selected, hover, shownNodes } = this.state;
     const linked = selected === null ? [] : this.data!.neighbours[selected].filter((i) => i < shownNodes);
     const list = linked.length ? linked : this.byLinks.filter((i) => i < shownNodes);
+    if (!list.length) return;
     const at = hover === null ? -1 : list.indexOf(hover);
     const next = list[at === -1 ? (step === 1 ? 0 : list.length - 1) : (at + step + list.length) % list.length];
     this.point(next);
     const p = this.adapter!.project(next);
-    const inView = p && p.x > 0 && p.y > 0 && p.x < this.stage.clientWidth && p.y < this.stage.clientHeight;
+    const inView = p && p.x > 0 && p.y > 0 && p.x < this.size[0] && p.y < this.size[1];
     if (!inView) this.fly(next, this.ms(FLY_MS));
     this.events.onPoint(this.data!.nodes[next].id);
   }
@@ -200,12 +214,17 @@ export class GraphEngine {
     }
     const data = this.data;
     const info = this.fallback ? styleInfo(FALLBACK_STYLE) : this.info;
-    const a = info.make();
+    const a = (this.building = info.make());
+    const settled = async (dims: 2 | 3) => {
+      const p = await layout(data, dims);
+      if (seq !== this.seq) throw new Error("another style was chosen meanwhile"); // drop() has disposed this one
+      return p;
+    };
     this.readTheme(info);
     this.refreshState();
     try {
       await a.mount(this.stage, {
-        data, tokens: readTokens(info.darkOnly), state: { ...this.state }, quality: this.quality, layout: (dims) => layout(data, dims),
+        data, tokens: readTokens(info.darkOnly), state: { ...this.state }, quality: this.quality, layout: settled,
       });
     } catch (e) {
       a.dispose();
@@ -213,6 +232,7 @@ export class GraphEngine {
       return;
     }
     if (seq !== this.seq) return a.dispose();
+    this.building = null;
     this.adapter = a;
     a.canvas().addEventListener("webglcontextlost", (e) => this.lost(e, info), { signal: this.stopLost.signal });
     this.governor.reset();
@@ -231,7 +251,8 @@ export class GraphEngine {
     this.stopLost.abort(); // before dispose(), which ends the context on purpose
     this.stopLost = new AbortController();
     this.adapter?.dispose();
-    this.adapter = null;
+    this.building?.dispose(); // a slow layout must not keep its graphics context until it's done
+    this.adapter = this.building = null;
   }
 
   private cantDraw(info: StyleInfo, error: unknown) {
@@ -355,7 +376,7 @@ export class GraphEngine {
       const main = [hover, selected].filter((i, k, all): i is number => i !== null && all.indexOf(i) === k);
       const centre = hover ?? selected;
       const rest = centre === null ? this.byLinks.slice(0, LABEL_TRIES) : this.data.neighbours[centre];
-      const [w, h] = [this.stage.clientWidth, this.stage.clientHeight];
+      const [w, h] = this.size;
       const taken: [number, number, number][] = []; // x, y, half width
       for (const i of [...main, ...rest]) {
         if (used >= LABELS) break;
@@ -386,6 +407,7 @@ export class GraphEngine {
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.stage;
+    this.size = [w, h];
     if (w > 0 && h > 0 && this.adapter) {
       this.adapter.resize(w, h, devicePixelRatio);
       if (this.homed) this.adapter.goHome(0);
