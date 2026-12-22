@@ -36,6 +36,8 @@ export class Rig {
   phi: [number, number] = [0.05, Math.PI - 0.05];
   /** The camera never goes below this height. */
   floor = -Infinity;
+  /** Nor below this land: its height at (x, z). */
+  ground: ((x: number, z: number) => number) | null = null;
   /** A flat chart: turning pans instead. */
   flat = false;
   /** Height over width of the view at distance 1: 2 tan(fov / 2). */
@@ -77,6 +79,11 @@ export class Rig {
     if (Number.isFinite(this.floor)) {
       g[1] = Math.max(g[1], this.floor);
       if (g[1] + d * Math.cos(g[5]) < this.floor) g[5] = Math.acos(Math.min(1, (this.floor - g[1]) / d));
+    }
+    // Hills change under the camera as it's lifted, so it's lifted in two goes.
+    for (let k = 0; this.ground && k < 2; k++) {
+      const need = this.ground(g[0] + d * Math.sin(g[5]) * Math.sin(g[4]), g[2] + d * Math.sin(g[5]) * Math.cos(g[4]));
+      if (g[1] + d * Math.cos(g[5]) < need) g[5] = Math.acos(Math.min(1, (need - g[1]) / d));
     }
     return g;
   }
@@ -183,7 +190,7 @@ export class Rig {
   }
 
   private keepAbove() {
-    if (!Number.isFinite(this.floor)) return;
+    if (!Number.isFinite(this.floor) && !this.ground) return;
     const g = this.limit(this.s.map((q) => q.x));
     this.s.forEach((q, i) => {
       if (i !== 3 && q.x !== g[i]) q.x = g[i];

@@ -1,6 +1,6 @@
 // Pictures of one graph style, on the tests' own clock so that two runs give the same frames:
 //   npm run build && node tests/graph-look.mjs --style lantern --out <dir> [--pages 3,15,1500] [--quality extreme]
-//     [--mode dark,light] [--at home,close,low,under,down,mouth,throw,pulse,<ms>] [--size 1920x1080] [--ratio 1] [--theme classic]
+//     [--mode dark,light] [--at home,close,low,under,down,mouth,way,throw,pulse,<ms>] [--size 1920x1080] [--ratio 1] [--theme classic]
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { close, GRAPHS, open } from "./graph-page.mjs";
@@ -39,6 +39,18 @@ const MOVES = {
     e.adapter.flyTo(best, 0);
     const v = e.adapter.view();
     e.adapter.setView({ ...v, target: [v.target[0], v.target[1] - 2, v.target[2]], dist: v.dist * 0.55, phi: 2.5 });
+  },
+  // Topographic: over the sea part of the best linked page's longest route.
+  way: () => {
+    const e = window.__lanternGraph;
+    const best = e.data.nodes.map((n, i) => [n.links_in, i]).sort((a, b) => b[0] - a[0])[0][1];
+    e.select(e.data.nodes[best].id);
+    window.__lantern.step(17);
+    const { roads, points } = e.adapter.ways;
+    const row = e.data.neighbours[best].map((_, k) => k).sort((a, b) => roads.array[4 * b + 2] - roads.array[4 * a + 2])[0];
+    const sea = Array.from({ length: 64 }, (_, k) => [...points.image.data.slice(4 * (64 * row + k), 4 * (64 * row + k) + 4)]).filter((p) => p[3]);
+    const [x, , z] = sea[sea.length >> 1];
+    e.adapter.setView({ target: [x, 0, z], dist: 16 * e.adapter.big, phi: 1.2, theta: 0.6 });
   },
   // Takes the best linked page, pulls it across a third of the picture in half a second and lets go; follow with <ms>.
   throw: () => {

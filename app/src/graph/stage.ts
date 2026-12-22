@@ -88,6 +88,8 @@ export abstract class StageStyle implements StyleAdapter {
   protected camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 6000);
   protected rig = new Rig();
   protected world!: World;
+  /** How wide a page is drawn, as a share of its height. */
+  protected slim = 1;
   /** Each page's radius: what picking, collisions and names go by. */
   protected radius!: Float32Array;
   protected pages!: PageData;
@@ -264,6 +266,9 @@ export abstract class StageStyle implements StyleAdapter {
     if (f.temporal) {
       const small = c.isTextureNode ? c : sized(convertToTexture(c), 1);
       const aa = taau(small, p.getTextureNode("depth"), p.getTextureNode("velocity"), camera) as N;
+      // It tells by depth, as a share of the camera's range, that a page has left a pixel: less than a page's thickness.
+      aa.depthThreshold = Math.min(aa.depthThreshold, (0.3 * Math.min(...this.radius)) / camera.far);
+      aa.edgeDepthDiff = 2 * aa.depthThreshold;
       this.trash.push(aa, ...(small === p.getTextureNode("output") ? [] : [small]));
       c = aa.getTextureNode();
     }
@@ -472,22 +477,27 @@ export abstract class StageStyle implements StyleAdapter {
   private frames = 0;
   private seen = { frame: -1, ids: [] as number[], px: [] as number[] };
 
+  /** How much of page i other pages hide from this side: 0 nothing, 1 one of them stands right in front. */
+  protected hiddenBy(i: number, theta: number, phi: number, dist: number): number {
+    const p = this.world.pos;
+    const d = [Math.sin(phi) * Math.sin(theta), Math.cos(phi), Math.sin(phi) * Math.cos(theta)];
+    let hidden = 0;
+    for (let j = 0; j < this.state.shownNodes; j++) {
+      if (j === i) continue;
+      const v = [0, 1, 2].map((a) => p[3 * j + a] - p[3 * i + a]);
+      const along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+      if (along < 0 || along > dist + this.radius[j]) continue;
+      const off = Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - along * along));
+      const room = this.radius[j] * 1.3 + this.radius[i] * 1.1 * Math.max(0, 1 - along / dist); // the sight lines narrow towards the eye
+      hidden += Math.max(0, 1 - off / (room * this.slim));
+    }
+    return hidden;
+  }
   /** The side nearest to `theta` from which page i isn't hidden behind another one. */
   protected clearSide(i: number, theta: number, phi: number, dist: number): number {
-    const p = this.world.pos;
     let [best, least] = [theta, Infinity];
     for (const turn of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
-      const d = [Math.sin(phi) * Math.sin(theta + turn), Math.cos(phi), Math.sin(phi) * Math.cos(theta + turn)];
-      let hidden = 0.04 * Math.abs(turn); // turning costs a little too
-      for (let j = 0; j < this.state.shownNodes; j++) {
-        if (j === i) continue;
-        const v = [0, 1, 2].map((a) => p[3 * j + a] - p[3 * i + a]);
-        const along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
-        if (along < 0 || along > dist + this.radius[j]) continue;
-        const off = Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - along * along));
-        const room = this.radius[j] * 1.3 + this.radius[i] * 1.1 * Math.max(0, 1 - along / dist); // the sight lines narrow towards the eye
-        hidden += Math.max(0, 1 - off / room);
-      }
+      const hidden = 0.04 * Math.abs(turn) + this.hiddenBy(i, theta + turn, phi, dist); // turning costs a little too
       if (hidden < least) [best, least] = [theta + turn, hidden];
     }
     return best;
@@ -553,7 +563,7 @@ export abstract class StageStyle implements StyleAdapter {
       const p = this.project(i);
       if (!p) continue;
       const d = Math.hypot(p.x - x, p.y - y);
-      if (d < p.r * 0.9 && this.radius[i] / p.r < front) [over, front] = [i, this.radius[i] / p.r];
+      if (Math.hypot((p.x - x) / this.slim, p.y - y) < p.r * 0.9 && this.radius[i] / p.r < front) [over, front] = [i, this.radius[i] / p.r];
       if (d < least) [best, least] = [i, d];
     }
     return over ?? best;

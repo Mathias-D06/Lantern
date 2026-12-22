@@ -162,3 +162,43 @@ Steady GPU ms a frame, measured like Black hole.
 |---|---|---|---|---|---|
 | 15 | 2.2 | 8.0 | 9.3 | 11.1 | 17.8 |
 | 1,500 | 3.7 | 10.7 | 12.2 | 15.3 | 25.0 |
+
+# Topographic
+
+Dark is moonlight, light is day. The height rule is the old one; a droplet erosion weathers the land between the pages.
+A page is a lighthouse whose paint and lamp carry the colour. The links of the page in focus are routes: boats with wakes
+at sea, marked paths over the passes. The contour lines are still there, faintly.
+
+| | 3 pages | 15 pages | 1,500 pages | A page opened, of 15 | of 1,500 |
+|---|---|---|---|---|---|
+| Dark | [picture](topographic-dark-3.jpg) | [picture](topographic-dark-15.jpg) | [picture](topographic-dark-1500.jpg) | [picture](topographic-dark-close.jpg) | [picture](topographic-dark-1500-close.jpg) |
+| Light | [picture](topographic-light-3.jpg) | [picture](topographic-light-15.jpg) | [picture](topographic-light-1500.jpg) | [picture](topographic-light-close.jpg) | [picture](topographic-light-1500-close.jpg) |
+
+- [Grab and throw](topographic-throw.jpg): the lighthouse comes off its rock and swings back like a planted reed; its neighbours only lean.
+- [Low to Extreme side by side](topographic-presets.jpg): from the left; below each, a page opened.
+
+## Look round 1: what looked fake, and what changed
+- Bare grey cones with a ring of sand → lower land with forest, grass, layered rock and snow; beaches only in the bays; coasts that wander.
+- The sea showed a repeating grid of glitter → every texture on land and sea is laid twice, turned, and mixed, so no repeat shows.
+- Clouds hung down like curtains → flat undersides and round tops.
+- Towers stood on boulders in the air → the ground round each foot is levelled, and the rule still ranks the pages.
+- At night the land was black → a full moon from the side.
+
+## Look round 2
+- Grey patches on the water → the waves mirror a softer sky, and whitecaps are few and small.
+- A boat's wake repeated like a stamp → foam in two sizes.
+- A thrown tower left orange specks behind → the anti-aliasing now notices when something as thin as a page has left. This helps every style.
+- Neighbours slid off their mountains during a throw → stiffer footing, weaker pull.
+
+**Still not perfect:** from far away, Medium to Extreme look alike; the difference shows close by. With 1,500 pages the peaks
+stand close together like needles. Clouds are a little blocky when seen from sea level.
+
+## Speed on the laptop
+Steady GPU ms a frame, measured like Black hole; the slower of dark and light.
+
+| Pages | Low | Medium | High | Ultra | Extreme |
+|---|---|---|---|---|---|
+| 15 | 2.8 | 8.4 | 9.1 | 15.0 | 22.3 |
+| 1,500 | 3.3 | 10.2 | 10.4 | 15.3 | 23.7 |
+
+From click to first picture at Extreme: 2.4 s with 1,500 pages, 5.7 s with 10,000 (in the test browser).

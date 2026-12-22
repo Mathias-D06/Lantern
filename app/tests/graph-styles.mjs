@@ -85,13 +85,14 @@ async function everyStyle(size) {
   await page.context().close();
 }
 
-/** Waits until the camera has come to rest (at most 8 s): on a busy computer a flight takes longer. */
+/** Waits until the camera has come to rest (at most 12 s). On a busy computer a flight takes longer, and one look without
+ *  movement can be a late frame, so it takes three. */
 const rests = (page, id) => page.evaluate(async (id) => {
   let last = window.__lanternGraph.where(id);
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0, still = 0; k < 60 && still < 3; k++) {
     await new Promise((done) => setTimeout(done, 200));
     const now = window.__lanternGraph.where(id);
-    if (Math.hypot(now.x - last.x, now.y - last.y) < 1) return;
+    still = Math.hypot(now.x - last.x, now.y - last.y) < 1 ? still + 1 : 0;
     last = now;
   }
 }, id);
@@ -224,7 +225,7 @@ async function fallback() {
 
 /** The rebuilt styles at every preset, on both ways of drawing, and what happens when the device goes away. */
 const arg = (name, all) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1].split(",") : all);
-const STAGED = arg("--staged", ["lantern", "neural", "blackhole", "galaxy"]); // a share of them, to run shares side by side
+const STAGED = arg("--staged", ["lantern", "neural", "blackhole", "galaxy", "topographic"]); // a share of them, to run shares side by side
 async function presets(noWebgpu) {
   const on = noWebgpu ? "webgl2" : "webgpu";
   const page = await open(GRAPHS[15], { noWebgpu });

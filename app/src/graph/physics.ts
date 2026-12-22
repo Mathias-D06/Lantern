@@ -26,6 +26,8 @@ export interface Feel {
   most: number;
   /** Pages never go below this. */
   floor?: number;
+  /** Nor below the land. */
+  ground?: (x: number, z: number) => number;
   /** Nor nearer to the middle than this. */
   core?: number;
   /** Everything stays at z = 0. */
@@ -403,6 +405,7 @@ export class World {
       this.solveTouching();
       const floor = feel.floor ?? -Infinity;
       for (let i = 0; i < n; i++) if (x[3 * i + 1] < floor + b.radius[i]) x[3 * i + 1] = floor + b.radius[i];
+      if (feel.ground) for (let i = 0; i < n; i++) x[3 * i + 1] = Math.max(x[3 * i + 1], feel.ground(x[3 * i], x[3 * i + 2]) + b.radius[i]);
       if (feel.core) for (let i = 0; i < n; i++) {
         const d = Math.hypot(x[3 * i], x[3 * i + 1], x[3 * i + 2]);
         const least = feel.core + b.radius[i];

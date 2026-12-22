@@ -121,3 +121,16 @@ describe("the camera", () => {
     expect(gap(run(1 / 30), run(1 / 150))).toBeLessThan(0.01);
   });
 });
+
+it("stays above the hills on its way", () => {
+  const rig = new Rig();
+  const hill = (x: number, z: number) => 30 * Math.exp(-((x - 20) ** 2 + (z - 30) ** 2) / 200);
+  rig.ground = (x, z) => hill(x, z) + 1;
+  rig.jump({ target: [0, 2, 0], dist: 40, theta: 0, phi: 1.5 });
+  rig.turn(1.4, 0);
+  for (let k = 0; k < 200; k++) {
+    rig.step(1 / 60);
+    const [x, y, z] = rig.position();
+    expect(y).toBeGreaterThan(hill(x, z));
+  }
+});

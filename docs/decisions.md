@@ -645,3 +645,11 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X26 | Speed is measured on steady frames after a warm-up. The first frames run on a cold graphics card and gave figures up to twice too high. |
 | X27 | Galaxy's gas is drawn in the full picture, not in a separate half-size pass as planned. High and Ultra already draw at 80% and rebuild the rest; Extreme draws in full and only shrinks when it falls behind. It meets the laptop's targets, and a second small pass would blur the dust lanes. |
 | X28 | A page's link threads share a fixed amount of light once it has more than nine links, in Black hole and Galaxy. A fan of fifty full-strength threads hid the page. |
+
+### While building Topographic
+
+| # | Decision |
+|---|---|
+| X29 | Routes run on a coarse map (96 by 96) and only for the page in focus. The sea is cheap, climbing is dear, so boats go round islands. A route can be longer than the straight line; its ends still show what is linked. |
+| X30 | The anti-aliasing's depth threshold follows the size of a page in every style. It's a share of the camera's range, so in a wide scene it was thicker than a tower, and thrown pages left specks behind. |
+| X31 | Picking and the clear-view search know how slim a page is (`slim`). A lighthouse is 0.4 as wide as it is tall; with a full ball, the tower in front took the click. |
