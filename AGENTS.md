@@ -13,8 +13,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 8: Gate 2 (the user picks the styles for Phase 9). Step 5 review done (N1-N6)
-- waiting: the user's style picks; both benches in, no desktop clips recorded (F6)
+- next: Phase 9 (graph styles in the app, all six picked) when the user runs `/lantern-next`; it starts with its own grill
+- waiting: nothing
 - updated: 2026-12-22
 
 ## Map

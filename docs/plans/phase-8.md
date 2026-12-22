@@ -1,5 +1,5 @@
 ---
-status: building
+status: done
 ---
 # Phase 8 — Graph visual styles: research and prototypes
 

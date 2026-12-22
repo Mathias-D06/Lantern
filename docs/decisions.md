@@ -506,3 +506,11 @@ Run through the usage-limit hand-off (`gemini-handoff`, `.handoff/CLAUDE-HANDOFF
 | N4 | Baseline's By group used clusters; the lens drew a phantom horizon when behind the camera; Galaxy spun its starfield, blew out its nebulae and ignored By group; Lantern updated hidden embers; Topographic built its terrain twice, had a hard slab edge and clipped the near island | ACCEPT | All fixed; screenshots regenerated and checked. |
 | N5 | `uPixel` not set on HiDPI until a quality change; a drag didn't cancel fly-to; rapid style switches could mount two styles; unbounded `dt`; spread over all dates; recorder re-entrancy | ACCEPT | All fixed; the switch guard disposes a mount that lost the race. |
 | N6 | Phase 9 notes: cosmos.gl unused; black-hole stars don't group by cluster; lanterns are small at the home camera; topo headlamp shading and nearest-cell pin heights; `contexts.ts` keeps lost contexts | NOTE | Carried to Phase 9. cosmos.gl stays installed but unused in Phase 8 (the 10,000-node styles build without it; their speed is for the bench to show). |
+
+## 2026-12-22 — Phase 8 Gate 2
+
+| # | Decision |
+|---|---|
+| F12 | All six styles go into Phase 9: neural, galaxy, black hole, lantern festival, constellation, topographic archipelago. Claude suggested four (without lantern festival and topographic); the user chose all six. |
+| F13 | Phase 8 closes without the F6 recordings: every style can be watched live in the bench page. |
+| F14 | The desktop bench ran in Firefox 162, not Edge. It is accepted for F8 (P50 6.2 ms against 16.7 ms); Phase 9 confirms frame times in the app itself (WebView2). |
