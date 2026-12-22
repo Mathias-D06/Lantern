@@ -635,3 +635,11 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X21 | An impulse gives a cell a share that shrinks with its number of links. With a fixed share, well-linked cells fired without pause and never went dark. |
 | X22 | In light mode the light inside a branch is nearly neutral, not amber. Amber turned blue stain brown, and colours have to match the legend. |
 | X23 | Ambient occlusion is built now (High and up), for styles whose surfaces touch. Lantern festival doesn't use it. |
+
+### While building Black hole and Galaxy
+
+| # | Decision |
+|---|---|
+| X24 | Low and Medium use the same bending table as High and up, not the old cheap lens. It costs 1.4 ms at Low, and one way of bending means names and clicks agree everywhere. The disc is thin there, and has thickness from High. |
+| X25 | A page is a young star with its own tilted disc of dust, not a cloud of gas. The cloud looked like a glowing ball. The disc's dust carries the colour. |
+| X26 | Speed is measured on steady frames after a warm-up. The first frames run on a cold graphics card and gave figures up to twice too high. |

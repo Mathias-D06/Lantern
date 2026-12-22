@@ -102,3 +102,32 @@ export function paperTexture(size = 512): THREE.Texture {
   }
   return finish(new THREE.DataTexture(data, size, size, THREE.RGBAFormat));
 }
+
+/** A net of cells with narrow borders, tiling: r = how far from the border (0 on it), g = a smaller net, b = one number
+ *  per cell. For the skin of a star. */
+export function cellTexture(size = 256): THREE.Texture {
+  const data = new Uint8Array(size * size * 4);
+  const net = (cells: number, seed: number) => {
+    const r = rng(seed);
+    const at = Float32Array.from({ length: cells * cells * 3 }, () => r.u());
+    return (x: number, y: number) => {
+      const [gx, gy] = [x * cells, y * cells];
+      const [ix, iy] = [Math.floor(gx), Math.floor(gy)];
+      let [first, second, own] = [9, 9, 0];
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+        const k = 3 * ((((iy + b) % cells) + cells) % cells * cells + ((((ix + a) % cells) + cells) % cells));
+        const d = Math.hypot(ix + a + at[k] - gx, iy + b + at[k + 1] - gy);
+        if (d < first) [second, first, own] = [first, d, at[k + 2]];
+        else if (d < second) second = d;
+      }
+      return [second - first, own];
+    };
+  };
+  const [big, small] = [net(12, 71), net(31, 72)];
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const [a, own] = big(x / size, y / size);
+    const [b] = small(x / size, y / size);
+    data.set([255 * Math.min(1, a * 1.6), 255 * Math.min(1, b * 1.6), 255 * own, 255], 4 * (y * size + x));
+  }
+  return finish(new THREE.DataTexture(data, size, size, THREE.RGBAFormat));
+}

@@ -94,3 +94,37 @@ GPU ms a frame at 2800 × 1800, in headless Edge (the packaged app is measured f
 | 1,500 | 2.0 | 7.8 | 8.7 | 13.5 | 22.0 |
 
 1,500 pages in light mode: 12.5 at Ultra, 17.3 at Extreme.
+
+# Black hole
+
+Dark only. Every pixel's ray is looked up in our own bending table, so the disc's far side arches over the shadow, its
+underside curves below, and the hair-thin ring inside is the light that went round. Names and clicks use the same table.
+
+| 3 pages | 15 pages | 1,500 pages | A page opened, of 15 | of 1,500 |
+|---|---|---|---|---|
+| [picture](blackhole-dark-3.jpg) | [picture](blackhole-dark-15.jpg) | [picture](blackhole-dark-1500.jpg) | [picture](blackhole-dark-close.jpg) | [picture](blackhole-dark-1500-close.jpg) |
+
+- [Grab and throw](blackhole-throw.jpg): its neighbours swing out with it, and all of them drift back along their orbit. No page can be thrown into the hole.
+- [Low to Extreme side by side](blackhole-presets.jpg): from the left; below, a page opened.
+
+## Look round 1: what looked fake, and what changed
+- The shadow was grey, because the glow spread into it → little glow, only from the hottest gas. It's black now.
+- Pages were coloured balls of haze → each is a young star with its own tilted disc of dust, with rings and gaps swept clean, as telescopes see them.
+- Links were thick orange tubes → thin threads of gas.
+- The stars were an even snowfall → many faint ones, few bright ones.
+
+## Look round 2
+- The disc's edges looked like curtains, and Low was crisper than Ultra → a thinner disc, whose streaks run through its whole thickness and whose ridges are lit from the inside.
+- A hard-edged halo round some stars → gone.
+
+**Still not perfect:** the disc's outer edge shows some ribs from the side; High and Ultra look alike from far away; with 1,500
+pages, a well-linked page's threads are a dense fan.
+
+## Speed on the laptop
+Steady GPU ms a frame at 2800 × 1720 in headless Edge, after a warm-up. The tables above included cold frames, which are
+slower: measured this way, Lantern festival at Extreme with 1,500 pages is 14.1, not 21.
+
+| Pages | Low | Medium | High | Ultra | Extreme |
+|---|---|---|---|---|---|
+| 15 | 1.4 | 5.5 | 6.0 | 7.0 | 9.7 |
+| 1,500 | 2.1 | 6.9 | 7.9 | 9.2 | 14.5 |

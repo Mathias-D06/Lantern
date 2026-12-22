@@ -139,6 +139,20 @@ describe("pages", () => {
     expect(Math.hypot(w.pos[0] - 50 * Math.cos(w.time), w.pos[2] - 50 * Math.sin(w.time))).toBeLessThan(2.5);
   });
 
+  it("can't be thrown into the hole in the middle, and get their orbit back", () => {
+    const b: Bodies = { home: Float32Array.of(80, 0, 0), radius: Float32Array.of(3), mass: Float32Array.of(1), pairs: new Uint32Array(0) };
+    const w = new World(b, { ...FEEL, core: 25 }, FEATURES.extreme);
+    let least = Infinity;
+    w.push(0, -160, 0, 0);
+    for (let t = 0; t < 8; t += 1 / 60) {
+      w.step(1 / 60);
+      least = Math.min(least, Math.hypot(w.pos[0], w.pos[1], w.pos[2]));
+    }
+    expect(least).toBeGreaterThan(27.5);
+    expect(least).toBeLessThan(60); // it did go in
+    expect(off(w, b, 0)).toBeLessThan(2);
+  });
+
   it("rise from where they're born and arrive home", () => {
     const b = bodies(5);
     const w = new World(b, FEEL, FEATURES.high);

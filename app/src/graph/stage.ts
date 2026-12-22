@@ -527,9 +527,14 @@ export abstract class StageStyle implements StyleAdapter {
     return [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
   }
 
+  /** Where page i is drawn, for a style that bends its light. */
+  protected seenAt(i: number): V3 {
+    return this.at(i);
+  }
+
   project(i: number) {
     if (i < 0 || i >= this.data.nodes.length) return null;
-    const v = this.v.set(...this.at(i));
+    const v = this.v.set(...this.seenAt(i));
     const depth = -v.applyMatrix4(this.camera.matrixWorldInverse).z;
     if (depth < this.camera.near) return null;
     v.applyMatrix4(this.camera.projectionMatrix);

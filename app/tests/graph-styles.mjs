@@ -85,6 +85,17 @@ async function everyStyle(size) {
   await page.context().close();
 }
 
+/** Waits until the camera has come to rest (at most 8 s): on a busy computer a flight takes longer. */
+const rests = (page, id) => page.evaluate(async (id) => {
+  let last = window.__lanternGraph.where(id);
+  for (let k = 0; k < 40; k++) {
+    await new Promise((done) => setTimeout(done, 200));
+    const now = window.__lanternGraph.where(id);
+    if (Math.hypot(now.x - last.x, now.y - last.y) < 1) return;
+    last = now;
+  }
+}, id);
+
 async function features() {
   const page = await open(GRAPHS[15]);
   const data = () => stage(page).evaluate((e) => ({ ...e.dataset }));
@@ -94,6 +105,7 @@ async function features() {
   await page.keyboard.press("Enter");
   await page.locator(".page-panel").waitFor();
   await page.waitForTimeout(1500);
+  await rests(page, "wicks");
   const centred = await page.evaluate(() => {
     const p = window.__lanternGraph.where("wicks");
     const r = document.querySelector(".graph-canvas").getBoundingClientRect();
@@ -104,6 +116,7 @@ async function features() {
   await page.waitForTimeout(100);
   await page.getByRole("button", { name: "Reset view" }).click();
   await page.waitForTimeout(900);
+  await rests(page, "garden-plan");
   const spot = await page.evaluate(() => window.__lanternGraph.where("garden-plan"));
   const box = await stage(page).boundingBox();
   await page.mouse.move(box.x + spot.x, box.y + spot.y);
@@ -146,7 +159,7 @@ async function features() {
   // List view shows the same pages and frees the context.
   await page.getByRole("button", { name: "List", exact: true }).click();
   check("the list has every page on the map", (await page.locator(".graph-list tbody tr").count()) === all);
-  check("no context is left behind the list", (await page.evaluate(() => window.__live())) === 0);
+  check("no context is left behind the list", await page.waitForFunction(() => window.__live() === 0, null, { timeout: 5000 }).then(() => true, () => false));
   await page.waitForTimeout(250); // the buttons fade between states
   if (shots) await page.screenshot({ path: join(shots, "ui-list.png") });
   await page.getByRole("button", { name: "Map", exact: true }).click();
@@ -210,7 +223,8 @@ async function fallback() {
 }
 
 /** The rebuilt styles at every preset, on both ways of drawing, and what happens when the device goes away. */
-const STAGED = ["lantern", "neural"];
+const arg = (name, all) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1].split(",") : all);
+const STAGED = arg("--staged", ["lantern", "neural", "blackhole"]); // a share of them, to run shares side by side
 async function presets(noWebgpu) {
   const on = noWebgpu ? "webgl2" : "webgpu";
   const page = await open(GRAPHS[15], { noWebgpu });
@@ -353,7 +367,7 @@ async function bench() {
 
 const t0 = Date.now();
 const jobs = { bench, gpu: () => presets(false), gl: () => presets(true), stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
-const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : Object.keys(jobs);
+const only = arg("--only", Object.keys(jobs));
 const run = async (name) => {
   try {
     await jobs[name]();

@@ -26,6 +26,8 @@ export interface Feel {
   most: number;
   /** Pages never go below this. */
   floor?: number;
+  /** Nor nearer to the middle than this. */
+  core?: number;
   /** Everything stays at z = 0. */
   flat?: boolean;
   /** Pages hang like pendulums: swings per second, damping, and radians of lean per unit of speed they're dragged at. */
@@ -356,6 +358,7 @@ export class World {
         homeV[3 * i + 1] = (home[3 * i + 1] - hy) / STEP;
         homeV[3 * i + 2] = (home[3 * i + 2] - hz) / STEP;
       }
+      for (let k = 0; k < this.rest.length; k++) this.rest[k] = this.span(home, k); // homes that move change how far apart they are
     }
     const windy = this.gusts.length > 0 || (this.f.field && !!feel.field);
     if (windy) {
@@ -400,6 +403,11 @@ export class World {
       this.solveTouching();
       const floor = feel.floor ?? -Infinity;
       for (let i = 0; i < n; i++) if (x[3 * i + 1] < floor + b.radius[i]) x[3 * i + 1] = floor + b.radius[i];
+      if (feel.core) for (let i = 0; i < n; i++) {
+        const d = Math.hypot(x[3 * i], x[3 * i + 1], x[3 * i + 2]);
+        const least = feel.core + b.radius[i];
+        if (d < least) for (let a = 0; a < 3; a++) x[3 * i + a] = d > 1e-6 ? (x[3 * i + a] * least) / d : a ? 0 : least;
+      }
       for (let a = 0; a < 3 * n; a++) v[a] = (x[a] - old[a]) / h;
     }
     for (const [i, r] of this.rising) {
