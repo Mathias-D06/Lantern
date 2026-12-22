@@ -117,8 +117,7 @@ underside curves below, and the hair-thin ring inside is the light that went rou
 - The disc's edges looked like curtains, and Low was crisper than Ultra → a thinner disc, whose streaks run through its whole thickness and whose ridges are lit from the inside.
 - A hard-edged halo round some stars → gone.
 
-**Still not perfect:** the disc's outer edge shows some ribs from the side; High and Ultra look alike from far away; with 1,500
-pages, a well-linked page's threads are a dense fan.
+**Still not perfect:** the disc's outer edge shows some ribs from the side; High and Ultra look alike from far away.
 
 ## Speed on the laptop
 Steady GPU ms a frame at 2800 × 1720 in headless Edge, after a warm-up. The tables above included cold frames, which are
@@ -128,3 +127,38 @@ slower: measured this way, Lantern festival at Extreme with 1,500 pages is 14.1,
 |---|---|---|---|---|---|
 | 15 | 1.4 | 5.5 | 6.0 | 7.0 | 9.7 |
 | 1,500 | 2.1 | 6.9 | 7.9 | 9.2 | 14.5 |
+
+# Galaxy
+
+Dark only. A flat disc of real thickness: old cream stars in the middle, gas in the arms, dark dust on their inner edges,
+pink clouds where stars form. The gas round each cluster takes the colour of its pages. Decoration stars nearer the middle
+go round faster; the pages, arms and clusters turn together.
+
+| 3 pages | 15 pages | 1,500 pages | A page opened, of 15 | of 1,500 |
+|---|---|---|---|---|
+| [picture](galaxy-dark-3.jpg) | [picture](galaxy-dark-15.jpg) | [picture](galaxy-dark-1500.jpg) | [picture](galaxy-dark-close.jpg) | [picture](galaxy-dark-1500-close.jpg) |
+
+- [Grab and throw](galaxy-throw.jpg): the linked pages lean after it, and it swings back round the core to its place in the arm.
+- [Low to Extreme side by side](galaxy-presets.jpg): from the left; below, a page opened.
+
+## Look round 1: what looked fake, and what changed
+- The gas stood up in columns like curtains, and the disc was a white sheet from close by → a thinner disc, clouds that lean, and a disc that breaks up into single stars as you come near.
+- The dust lanes were smooth black ribbons → threads of dust with gaps and side branches.
+- Pages were coloured balls → a star with cells on its face, in a cloud it has blown a hollow into.
+- With 1,500 pages, soft dots → small stars with a telescope's cross, in the colour of their cluster.
+
+## Look round 2
+- The clouds looked like flat paint → their edges facing the star are lit, their bodies are dark, and thick parts cast shadows outwards.
+- The hollow slid away from the star when the view turned → it stays round the star.
+- A page with fifty links blinded the view → its threads share the light. Black hole got the same fix.
+
+**Still not perfect:** Medium to Extreme look alike from far away (the difference shows close by); the pink clouds are soft
+when you are near them; some near decoration stars look like small flakes.
+
+## Speed on the laptop
+Steady GPU ms a frame, measured like Black hole.
+
+| Pages | Low | Medium | High | Ultra | Extreme |
+|---|---|---|---|---|---|
+| 15 | 2.2 | 8.0 | 9.3 | 11.1 | 17.8 |
+| 1,500 | 3.7 | 10.7 | 12.2 | 15.3 | 25.0 |

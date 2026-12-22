@@ -643,3 +643,5 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X24 | Low and Medium use the same bending table as High and up, not the old cheap lens. It costs 1.4 ms at Low, and one way of bending means names and clicks agree everywhere. The disc is thin there, and has thickness from High. |
 | X25 | A page is a young star with its own tilted disc of dust, not a cloud of gas. The cloud looked like a glowing ball. The disc's dust carries the colour. |
 | X26 | Speed is measured on steady frames after a warm-up. The first frames run on a cold graphics card and gave figures up to twice too high. |
+| X27 | Galaxy's gas is drawn in the full picture, not in a separate half-size pass as planned. High and Ultra already draw at 80% and rebuild the rest; Extreme draws in full and only shrinks when it falls behind. It meets the laptop's targets, and a second small pass would blur the dust lanes. |
+| X28 | A page's link threads share a fixed amount of light once it has more than nine links, in Black hole and Galaxy. A fan of fifty full-strength threads hid the page. |

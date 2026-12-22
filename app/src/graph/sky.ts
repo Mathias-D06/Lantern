@@ -1,7 +1,7 @@
 // Stars far behind everything, worked out from the direction alone, so that they can be bent, mirrored or tilted.
 import { TSL, type N } from "./nodes";
 
-const { abs, asin, atan, dot, exp, float, floor, fract, max, mix, normalize, pow, select, sin, smoothstep, texture, vec2, vec3 } = TSL;
+const { abs, asin, atan, cos, dot, exp, float, floor, fract, length, max, mix, normalize, pow, select, sin, smoothstep, sqrt, texture, vec2, vec3 } = TSL;
 
 const rand = (p: N, k: number): N => fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)).add(k)).mul(43758.5453));
 
@@ -48,4 +48,33 @@ export function milkyWay(dir: N, noise: N, pole: readonly [number, number, numbe
   const glow = mix(vec3(0.62, 0.68, 0.84), vec3(1, 0.86, 0.7), exp(lat.mul(lat).mul(-40)));
   const pink = smoothstep(0.74, 0.86, mid.r).mul(exp(lat.mul(lat).mul(-120))).mul(0.5);
   return glow.mul(band).mul(cloud).mul(dust.oneMinus()).add(vec3(1, 0.32, 0.42).mul(pink).mul(band));
+}
+
+/** A star's skin at `p` (1 = its edge): a net of bright cells with dark borders, darker towards the rim. */
+export function sunSkin(p: N, tint: N, cells: N | null, seed: N, t: N): N {
+  const h = sqrt(dot(p, p).oneMinus().max(0));
+  const turn = t.mul(0.05).add(seed.mul(20));
+  const skin = vec2(atan(p.x, h.add(1e-3)).div(3.14159).add(turn.mul(0.3)), p.y.mul(0.5));
+  const net = cells
+    ? texture(cells, skin.mul(vec2(1, 0.9)).add(seed)).r.mul(0.5).add(texture(cells, skin.mul(vec2(1.7, 1.5)).add(t.mul(0.004))).g.mul(0.5))
+    : float(0.55);
+  return mix(tint, vec3(1, 0.95, 0.88), h.mul(0.5).add(0.2)).mul(h.mul(0.95).add(0.3)).mul(mix(0.22, 1.1, smoothstep(0.06, 0.6, net))).mul(1.6);
+}
+
+/** Galaxies too far away to be more than smudges, each with its own tilt and colour. */
+export function farGalaxies(dir: N, px: N): N {
+  const a = abs(dir);
+  const x = a.x.greaterThan(a.y).and(a.x.greaterThan(a.z));
+  const y = a.y.greaterThan(a.z);
+  const face = select(x, float(1), select(y, float(2), float(3))).mul(select(select(x, dir.x, select(y, dir.y, dir.z)).greaterThan(0), 1, -1));
+  const at = select(x, dir.yz.div(a.x), select(y, dir.zx.div(a.y), dir.xy.div(a.z))).mul(9);
+  const cell = vec3(floor(at), face.mul(23));
+  const [r1, r2, r3, r4] = [rand(cell, 0.3), rand(cell, 2.7), rand(cell, 4.1), rand(cell, 6.9)];
+  const p = at.sub(floor(at)).sub(vec2(r1, r2).mul(0.6).add(0.2)).div(9);
+  const turn = r3.mul(6.28319);
+  const q = vec2(p.x.mul(cos(turn)).add(p.y.mul(sin(turn))), p.y.mul(cos(turn)).sub(p.x.mul(sin(turn))).mul(r4.mul(3).add(1.2)));
+  const size = r2.mul(r2).mul(0.006).add(0.0016);
+  const d = length(q).div(max(size, px));
+  const tone = mix(vec3(1, 0.72, 0.5), vec3(0.62, 0.76, 1), smoothstep(0.3, 0.8, r4));
+  return tone.mul(exp(d.mul(-1.5)).mul(0.3).add(exp(d.mul(d).mul(-9)).mul(0.4))).mul(r3.lessThan(0.4).select(1, 0));
 }

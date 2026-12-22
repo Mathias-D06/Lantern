@@ -6,11 +6,11 @@
 import * as THREE from "three/webgpu";
 import { aim, buildBend, type Bend } from "../bend";
 import { AT, LOOK, motion, TINT, TSL, WAS, type N } from "../nodes";
-import { ids, quads } from "../parts";
+import { ids, over, quads, Threads } from "../parts";
 import { separate, type Feel } from "../physics";
 import { rng } from "../points";
 import type { View } from "../rig";
-import { milkyWay, starfield } from "../sky";
+import { milkyWay, starfield, sunSkin } from "../sky";
 import { StageStyle } from "../stage";
 import { cellTexture, noiseTexture } from "../textures";
 import { nodeColours } from "../tokens";
@@ -104,8 +104,7 @@ export class BlackHoleStyle extends StageStyle {
   private rim = 8;
   private order!: THREE.InstancedBufferAttribute;
   private suns!: THREE.Mesh;
-  private streams!: THREE.Mesh;
-  private streamPairs!: THREE.InstancedBufferAttribute;
+  private streams!: Threads;
   private eye = uniform(new THREE.Vector3(0, 0, 100)); // the camera, in horizons
   private pixel = uniform(0.001);
 
@@ -436,14 +435,7 @@ export class BlackHoleStyle extends StageStyle {
       }
 
       // The star: a net of bright cells with dark borders, darker towards the rim, and a thin corona.
-      const h = ball.div(CORE);
-      const face3 = vec3(p.div(CORE), h);
-      const turn = t.mul(0.05).add(seed.mul(20));
-      const skin = vec2(atan(face3.x, face3.z.add(1e-3)).div(3.14159).add(turn.mul(0.3)), face3.y.mul(0.5));
-      const net = m >= 2
-        ? texture(cells, skin.mul(vec2(1, 0.9)).add(seed)).r.mul(0.5).add(texture(cells, skin.mul(vec2(1.7, 1.5)).add(t.mul(0.004))).g.mul(0.5))
-        : float(0.55);
-      const face = mix(tint, vec3(1, 0.95, 0.88), h.mul(0.5).add(0.2)).mul(h.mul(0.95).add(0.3)).mul(mix(0.22, 1.1, smoothstep(0.06, 0.6, net))).mul(1.6);
+      const face = sunSkin(p.div(CORE), tint, m >= 2 ? cells : null, seed, t);
       const disc = smoothstep(px.mul(1.2), px.mul(-1.2), d.sub(CORE)).toVar();
       const ray = m >= 1 ? texture(noise, vec2(atan(p.x, p.y).div(6.28319).mul(3).add(seed), t.mul(0.01).add(d.mul(0.05)))).level(1).r : float(0.5);
       const glare = mix(tint, vec3(1, 0.93, 0.85), 0.45).mul(exp(d.sub(CORE).max(0).mul(-5.5)).sub(0.02).max(0)).mul(ray.mul(0.9).add(0.2)).mul(0.55);
@@ -464,52 +456,16 @@ export class BlackHoleStyle extends StageStyle {
 
   /** The open page's links: gas drawn from one star to the other, round the hole and bent like all light. */
   private makeStreams() {
-    const { f, noise } = this;
-    const parts = [24, 36, 56][f.links - 1];
-    const strip = new THREE.PlaneGeometry(1, 2, parts, 1);
-    const geo = new THREE.InstancedBufferGeometry();
-    geo.index = strip.index;
-    geo.setAttribute("position", strip.attributes.position);
-    this.streamPairs = new THREE.InstancedBufferAttribute(new Float32Array(2 * MOST_STREAMS), 2);
-    geo.setAttribute("aPair", this.streamPairs);
-    geo.instanceCount = 0;
-    const pair = attribute("aPair", "vec2");
-    const read = (id: N) => this.pages.read(id, AT).xyz;
-    const [a, b] = [read(pair.x), read(pair.y)];
-    const s = fract(pair.x.mul(0.371).add(pair.y.mul(0.717)));
-    const way = (t: N): N => {
-      const p = mix(a, b, t).add(normalize(cross(vec3(0, 1, 0), a.sub(b)).add(vec3(0, 1e-3, 0))).mul(sin(t.mul(PI)).mul(1.5)));
-      const want = mix(length(a), length(b), t); // it keeps its distance from the hole
-      const sag = sin(t.mul(PI)).mul(sin(t.mul(9).add(s.mul(40)).add(this.u.time.mul(0.3)))).mul(1.4);
-      return p.div(length(p).max(1)).mul(want).add(vec3(0, sag, 0));
-    };
-    const t = positionGeometry.x.add(0.5);
-    const now = this.image(way(t));
-    const next = this.image(way(t.add(0.01))).xyz;
-    const to = cameraPosition.sub(now.xyz);
-    const side = normalize(cross(next.sub(now.xyz).add(vec3(1e-5, 0, 0)), to));
-    const swell = this.pages.read(pair.x, LOOK).z.mul(exp(t.mul(-9))).add(this.pages.read(pair.y, LOOK).z.mul(exp(t.oneMinus().mul(-9)))).mul(0.24).add(0.13);
-    const wide = max(swell, length(to).mul(this.pixel).mul(1.6));
-    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide });
-    over(mat);
-    mat.positionNode = now.xyz.add(side.mul(positionGeometry.y).mul(wide));
-    if (f.temporal) mat.mrtNode = mrt({ velocity: motion(now.xyz) });
-    const v = varying(vec4(t, positionGeometry.y, length(b.sub(a)), s));
-    const [ta, tb, seen] = [varying(this.pages.read(pair.x, TINT).xyz), varying(this.pages.read(pair.y, TINT).xyz), varying(now.w)];
-    mat.colorNode = Fn(() => {
-      const flow = v.x.mul(v.z).mul(0.045);
-      const n = texture(noise, vec2(flow.sub(this.u.time.mul(0.06)), v.y.mul(0.09).add(v.w))).r.mul(0.6)
-        .add(texture(noise, vec2(flow.mul(2.7).sub(this.u.time.mul(0.11)), v.y.mul(0.3).add(v.w.mul(3)))).g.mul(0.4));
-      const edge = exp(v.y.mul(v.y).mul(-3.2)).mul(smoothstep(1, 0.7, abs(v.y)));
-      const thread = smoothstep(0.4, 0.66, n.add(edge.mul(0.1))).mul(edge).toVar();
-      edge.lessThan(0.08).discard();
-      const c = mix(ta, tb, smoothstep(0.15, 0.85, v.x));
-      return vec4(mix(c, vec3(1, 0.95, 0.88), edge.mul(0.12)).mul(thread.mul(0.55).add(edge.mul(0.07))).mul(seen), thread.mul(0.4).mul(seen));
-    })();
-    this.streams = new THREE.Mesh(geo, mat);
-    this.streams.frustumCulled = false;
-    this.streams.renderOrder = 3;
-    this.scene.add(this.streams);
+    this.streams = new Threads(this.pages, this.noise, this.f, this.pixel, this.u.time, MOST_STREAMS, {
+      place: (p) => this.image(p),
+      way: (a, b, t, s) => {
+        const p = mix(a, b, t).add(normalize(cross(vec3(0, 1, 0), a.sub(b)).add(vec3(0, 1e-3, 0))).mul(sin(t.mul(PI)).mul(1.5)));
+        const want = mix(length(a), length(b), t); // it keeps its distance from the hole
+        const sag = sin(t.mul(PI)).mul(sin(t.mul(9).add(s.mul(40)).add(this.u.time.mul(0.3)))).mul(1.4);
+        return p.div(length(p).max(1)).mul(want).add(vec3(0, sag, 0));
+      },
+    });
+    this.scene.add(this.streams.mesh);
   }
 
   /** Glowing grit on its own fast orbits: what shows that everything here is falling round the hole. */
@@ -568,15 +524,8 @@ export class BlackHoleStyle extends StageStyle {
   private showStreams() {
     const { state, data } = this;
     const main = state.hover ?? state.selected;
-    const out = this.streamPairs.array as Float32Array;
-    let n = 0;
-    if (main !== null) for (let k = 0; k < state.shownLinks && n < MOST_STREAMS; k++) {
-      if (data.pairs[2 * k] !== main && data.pairs[2 * k + 1] !== main) continue;
-      out.set([data.pairs[2 * k], data.pairs[2 * k + 1]], 2 * n++);
-    }
-    (this.streams.geometry as THREE.InstancedBufferGeometry).instanceCount = n;
-    this.streams.visible = n > 0;
-    this.streamPairs.needsUpdate = true;
+    const hot = Math.min(1, 9 / Math.max(1, state.focus.size)) ** 0.45; // a fan of fifty would blind
+    this.streams.show(data.pairs, main === null ? 0 : state.shownLinks, (i, j) => (i === main || j === main ? hot : 0));
   }
 
   protected cut(nodes: number) {
@@ -645,11 +594,3 @@ export class BlackHoleStyle extends StageStyle {
 const MOST_STREAMS = 400;
 let kept: Bend | null = null;
 const bendTable = () => (kept ??= buildBend()); // 70 ms, the same for every graph
-
-/** Light that has the shade it casts worked into it already: added on top of what's left of the light behind. */
-function over(mat: THREE.Material) {
-  mat.blending = THREE.CustomBlending;
-  mat.blendSrc = THREE.OneFactor;
-  mat.blendDst = THREE.OneMinusSrcAlphaFactor;
-}
-

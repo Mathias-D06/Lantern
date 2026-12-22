@@ -1,7 +1,8 @@
 // What several styles are built from: things drawn once per page with as much detail as they need, the cords between
 // pages, and small stuff adrift in the air or the water.
 import * as THREE from "three/webgpu";
-import { AT, motion, TSL, type N, type PageData } from "./nodes";
+import type { Features } from "./features";
+import { AT, LOOK, motion, TINT, TSL, type N, type PageData } from "./nodes";
 import { CORD_POINTS, type World } from "./physics";
 import type { Data } from "./types";
 
@@ -257,3 +258,75 @@ export const swirl = (p: N, t: N, wide: number, power: number): N => {
 };
 
 export type { V3 };
+
+/** Light that has the shade it casts worked into it already: added on top of what's left of the light behind. */
+export function over(mat: THREE.Material) {
+  mat.blending = THREE.CustomBlending;
+  mat.blendSrc = THREE.OneFactor;
+  mat.blendDst = THREE.OneMinusSrcAlphaFactor;
+}
+
+/** Threads of glowing gas between pages. */
+export class Threads {
+  readonly mesh: THREE.Mesh;
+  private links: THREE.InstancedBufferAttribute;
+  constructor(pages: PageData, noise: THREE.Texture, f: Features, pixel: N, time: N, private most: number, shape: {
+    /** Where a point appears, and how much of its light gets through. */
+    place: (p: N) => N;
+    /** The way from page a to page b, t from 0 to 1; `s` is the link's own number. */
+    way: (a: N, b: N, t: N, s: N) => N;
+  }) {
+    const { abs, attribute, cameraPosition, cross, exp, fract, length, max, mix, mrt, normalize, positionGeometry, smoothstep, texture, varying, vec2, vec3, vec4 } = TSL;
+    const strip = new THREE.PlaneGeometry(1, 2, [24, 36, 56][f.links - 1], 1);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = strip.index;
+    geo.setAttribute("position", strip.attributes.position);
+    this.links = new THREE.InstancedBufferAttribute(new Float32Array(3 * most), 3);
+    geo.setAttribute("aLink", this.links);
+    geo.instanceCount = 0;
+    const link = attribute("aLink", "vec3"); // its two pages, and how bright
+    const read = (id: N) => pages.read(id, AT).xyz;
+    const [a, b] = [read(link.x), read(link.y)];
+    const s = fract(link.x.mul(0.371).add(link.y.mul(0.717)));
+    const t = positionGeometry.x.add(0.5);
+    const now = shape.place(shape.way(a, b, t, s));
+    const next = shape.place(shape.way(a, b, t.add(0.01), s)).xyz;
+    const to = cameraPosition.sub(now.xyz);
+    const side = normalize(cross(next.sub(now.xyz).add(vec3(1e-5, 0, 0)), to));
+    const swell = pages.read(link.x, LOOK).z.mul(exp(t.mul(-9))).add(pages.read(link.y, LOOK).z.mul(exp(t.oneMinus().mul(-9)))).mul(0.24).add(0.13);
+    const wide = max(swell, length(to).mul(pixel).mul(1.6));
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide });
+    over(mat);
+    mat.positionNode = now.xyz.add(side.mul(positionGeometry.y).mul(wide));
+    if (f.temporal) mat.mrtNode = mrt({ velocity: motion(now.xyz) });
+    const v = varying(vec4(t, positionGeometry.y, length(b.sub(a)), s));
+    const [ta, tb] = [varying(pages.read(link.x, TINT).xyz), varying(pages.read(link.y, TINT).xyz)];
+    const seen = varying(now.w.mul(link.z).mul(pages.read(link.x, AT).w).mul(pages.read(link.y, AT).w));
+    mat.colorNode = TSL.Fn(() => {
+      const flow = v.x.mul(v.z).mul(0.045);
+      const n = texture(noise, vec2(flow.sub(time.mul(0.06)), v.y.mul(0.09).add(v.w))).r.mul(0.6)
+        .add(texture(noise, vec2(flow.mul(2.7).sub(time.mul(0.11)), v.y.mul(0.3).add(v.w.mul(3)))).g.mul(0.4));
+      const edge = exp(v.y.mul(v.y).mul(-3.2)).mul(smoothstep(1, 0.7, abs(v.y)));
+      const thread = smoothstep(0.4, 0.66, n.add(edge.mul(0.1))).mul(edge).toVar();
+      edge.lessThan(0.08).discard();
+      const c = mix(ta, tb, smoothstep(0.15, 0.85, v.x));
+      return vec4(mix(c, vec3(1, 0.95, 0.88), edge.mul(0.12)).mul(thread.mul(0.55).add(edge.mul(0.07))).mul(seen), thread.mul(0.4).mul(seen));
+    })();
+    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 3;
+  }
+
+  /** Draws the first `links` pairs, each as bright as `level` says; 0 leaves it out. */
+  show(pairs: ArrayLike<number>, links: number, level: (i: number, j: number) => number) {
+    const out = this.links.array as Float32Array;
+    let n = 0;
+    for (let k = 0; k < links && n < this.most; k++) {
+      const l = level(pairs[2 * k], pairs[2 * k + 1]);
+      if (l > 0) out.set([pairs[2 * k], pairs[2 * k + 1], l], 3 * n++);
+    }
+    (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = n;
+    this.mesh.visible = n > 0;
+    this.links.needsUpdate = true;
+  }
+}

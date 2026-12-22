@@ -224,7 +224,7 @@ async function fallback() {
 
 /** The rebuilt styles at every preset, on both ways of drawing, and what happens when the device goes away. */
 const arg = (name, all) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1].split(",") : all);
-const STAGED = arg("--staged", ["lantern", "neural", "blackhole"]); // a share of them, to run shares side by side
+const STAGED = arg("--staged", ["lantern", "neural", "blackhole", "galaxy"]); // a share of them, to run shares side by side
 async function presets(noWebgpu) {
   const on = noWebgpu ? "webgl2" : "webgpu";
   const page = await open(GRAPHS[15], { noWebgpu });
