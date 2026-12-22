@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GraphEngine } from "./graph/engine";
 import { dayIn, groupNames, prepare, shownAt } from "./graph/data";
+import { FEATURES } from "./graph/features";
 import { FALLBACK_STYLE, styleInfo } from "./graph/registry";
 import { getSettings, levelOf, setSettings, subscribeSettings } from "./graph/settings";
 import type { Quality } from "./graph/types";
@@ -14,9 +15,8 @@ import { visibleGraph } from "./wiki";
 const PALETTE_SIZE = 8;
 const paletteIndex = (index: number) => ((index % PALETTE_SIZE) + PALETTE_SIZE) % PALETTE_SIZE;
 
-// Median frame gaps above which the preset drops (E6): Auto keeps the graph smooth, a chosen preset gets more room.
+// Median frame gap above which Auto drops a preset (E6). A chosen preset gets more room: its own limit in FEATURES.
 const AUTO_LIMIT_MS = 24;
-const CHOSEN_LIMIT_MS = 33;
 
 export interface GraphViewProps {
   graph: Graph;
@@ -28,7 +28,7 @@ export interface GraphViewProps {
   onFocusMode?: (on: boolean) => void;
 }
 
-type Notice = { kind: "flat" } | { kind: "slower"; from: Quality; to: Quality };
+type Notice = { kind: "flat" } | { kind: "plain" } | { kind: "slower"; from: Quality; to: Quality };
 
 export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMode = false, onFocusMode }: GraphViewProps) {
   const [showSummaries, setShowSummaries] = useState(false);
@@ -37,6 +37,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
   const [panelOpen, setPanelOpen] = useState(false);
   const [dayWanted, setDay] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [building, setBuilding] = useState<string | null>(null);
   const [stats, setStats] = useState(false);
   const [pointed, setPointed] = useState("");
   const settings = useSyncExternalStore(subscribeSettings, getSettings);
@@ -71,6 +72,8 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
       onOpen: (id) => onSelectRef.current(id),
       onPoint: (id) => setPointed(id ?? ""),
       onFallback: () => setNotice({ kind: "flat" }),
+      onPlain: () => setNotice({ kind: "plain" }),
+      onBuilding: setBuilding,
       onSlow: (from, to) => {
         // Auto remembers where it settled; a preset the user chose comes back next time.
         if (getSettings().quality === "auto") setSettings({ autoLevel: to });
@@ -82,7 +85,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
       },
     });
     engineRef.current = engine;
-    if (testMode) Object.assign(window, { __lanternGraph: engine });
+    if (testMode) Object.assign(window, { __lanternGraph: engine, __lantern: { step: engine.step } });
     return () => {
       engine.dispose();
       engineRef.current = null;
@@ -94,11 +97,12 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
     engineRef.current?.setStyle(settings.style);
   }, [settings.style, listView, testMode]);
   useEffect(() => {
-    const limit = settings.pinned ? null : settings.quality === "auto" ? AUTO_LIMIT_MS : CHOSEN_LIMIT_MS;
+    const limit = settings.pinned ? null : settings.quality === "auto" ? AUTO_LIMIT_MS : FEATURES[settings.quality].limit;
     engineRef.current?.setQuality(levelOf(settings), limit);
   }, [settings, listView, testMode]);
   useEffect(() => engineRef.current?.setColourMode(colourByGroup ? "group" : "cluster"), [colourByGroup, listView, testMode]);
   useEffect(() => engineRef.current?.setStats(stats), [stats, listView, testMode]);
+  useEffect(() => engineRef.current?.setFilm(focusMode), [focusMode, listView, testMode]);
   useEffect(() => engineRef.current?.setDay(day), [day, listView, testMode]);
   useEffect(() => engineRef.current?.setData(data), [data, listView, testMode]);
   useEffect(() => engineRef.current?.select(selectedSlug), [selectedSlug, listView, testMode]);
@@ -292,15 +296,16 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
               onKeyDown={(e) => {
                 if (e.ctrlKey || e.altKey || e.metaKey) return;
                 if (e.key.toLowerCase() === "f" && onFocusMode) onFocusMode(!focusMode);
-                else if (!engineRef.current?.key(e.key)) return;
+                else if (!engineRef.current?.key(e.key, e.shiftKey)) return;
                 e.preventDefault();
               }}
             />
             <div className="graph-labels" ref={labelsRef} aria-hidden="true" />
             <p id="graph-keys" className="graph-keys">
-              Arrows turn · + − zoom · 0 resets · N P next page · Enter opens{onFocusMode ? " · F focus" : ""}
+              Arrows turn · + − zoom · 0 resets · N P next page · Enter opens · Shift + arrows push · B pulse{onFocusMode ? " · F focus" : ""}
             </p>
             <p className="sr-only" aria-live="polite">{pointedNode ? pointedNode.title : ""}</p>
+            {building && <p className="graph-building" role="status">Preparing {building}…</p>}
             {data.nodes.length === 0 && (
               <div className="graph-empty" role="status">
                 <p>No pages to draw yet.</p>
@@ -338,6 +343,8 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
               <div className="graph-notice" role="status">
                 {notice.kind === "flat" ? (
                   <p>3D graphics couldn&apos;t start, so this is the {styleInfo(FALLBACK_STYLE).name.toLowerCase()}.</p>
+                ) : notice.kind === "plain" ? (
+                  <p>Running without WebGPU: it looks the same, but styles take longer to start.</p>
                 ) : (
                   <p>The graph was running slowly, so quality went from {qualityName(notice.from)} to {qualityName(notice.to)}.</p>
                 )}

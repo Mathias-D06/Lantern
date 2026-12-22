@@ -112,7 +112,7 @@ export class TopographicStyle extends ThreeStyle {
   }
 
   private makeGrid() {
-    const G = { low: 128, medium: 192, high: 256, ultra: 320 }[this.quality];
+    const G = { low: 128, medium: 192, high: 256, ultra: 320, extreme: 320 }[this.quality];
     if (G === this.G) return;
     this.G = G;
     const geo = new THREE.PlaneGeometry(this.extent * 2, this.extent * 2, G - 1, G - 1);

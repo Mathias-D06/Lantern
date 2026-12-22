@@ -2,6 +2,8 @@
 // renderer adapter that owns drawing and the camera. Adding a style = one module plus one line in registry.ts.
 import type { GraphNode } from "../vault";
 import type { Mode } from "../theme";
+import type { View } from "./rig";
+import type { Stage } from "./stage";
 
 /** The visible graph plus the lookups every style needs. Node i is nodes[i]; nodes run oldest first. */
 export interface Data {
@@ -20,8 +22,8 @@ export interface Data {
   days: string[];
 }
 
-export type Quality = "low" | "medium" | "high" | "ultra";
-export const QUALITIES: readonly Quality[] = ["low", "medium", "high", "ultra"];
+export type Quality = "low" | "medium" | "high" | "ultra" | "extreme";
+export const QUALITIES: readonly Quality[] = ["low", "medium", "high", "ultra", "extreme"];
 
 export interface ViewState {
   hover: number | null;
@@ -57,6 +59,10 @@ export interface StyleContext {
   quality: Quality;
   /** A seeded force layout, positions as x,y,z per node (z = 0 when dims is 2). Shared: copy it before changing it. */
   layout(dims: 2 | 3): Promise<Float32Array>;
+  /** The renderer that styles share, started when the first one asks for it. */
+  stage(): Promise<Stage>;
+  /** Where to start in the preset's list of resolution steps. */
+  step: number;
 }
 
 export interface StyleStats {
@@ -70,8 +76,10 @@ export interface StyleStats {
 }
 
 export interface StyleAdapter {
-  /** Moves by itself (drift, pulses, orbits) unless motion is reduced. */
+  /** Moves by itself (drift, pulses, orbits) unless motion is reduced. Read every frame: a style can come to rest. */
   readonly animated: boolean;
+  /** Draws on the shared renderer, and is built afresh for another preset or mode instead of being changed. */
+  readonly staged?: true;
   /** Rejects when it can't draw (no WebGL2). The engine disposes it only once this settles. */
   mount(container: HTMLElement, ctx: StyleContext): Promise<void>;
   setState(state: ViewState): void;
@@ -90,8 +98,38 @@ export interface StyleAdapter {
   zoomBy(factor: number, ms: number): void;
   /** Turn (or, on a flat map, pan) by a fraction of the view. */
   turn(dx: number, dy: number): void;
-  /** True while the camera is still easing (a fly-to, damping): the loop mustn't sleep. */
+  /** True while the camera is still easing (a fly-to, damping) or pages are: the loop mustn't sleep. */
   moving(): boolean;
+
+  // What a style can do beyond being looked at; the engine asks before it calls. Canvas points and speeds are in CSS px.
+  /** Takes hold of page i at a canvas point; it follows drag() until release() throws it. */
+  grab?(i: number, x: number, y: number): void;
+  drag?(x: number, y: number): void;
+  release?(vx: number, vy: number): void;
+  /** The camera follows a drag over empty space: turns, or slides. */
+  dragBy?(dx: number, dy: number, slide: boolean): void;
+  /** Closer (factor < 1) or further, keeping what's under the point there. */
+  zoomAt?(factor: number, x: number, y: number): void;
+  /** The pointer moved over the scene: a breeze, a current. */
+  pointer?(x: number, y: number, vx: number, vy: number): void;
+  /** A pulse from a canvas point, or from a page. */
+  pulse?(at: { x: number; y: number } | number): void;
+  /** A shove for page i, in fractions of the view. */
+  push?(i: number, dx: number, dy: number): void;
+  /** Page i was opened: a wave runs out along its links. */
+  wave?(i: number): void;
+  /** Any input: ends an opening shot or the film camera. */
+  touched?(): void;
+  /** Called every frame while the film camera may run. */
+  film?(): void;
+  settled?(): boolean;
+  /** Which of the preset's resolution steps to draw at, and the GPU's time for a frame in ms, when it can be measured. */
+  setStep?(k: number): void;
+  gpuMs?(): number | null;
+  /** The camera, carried over when a style is built afresh. */
+  view?(): View;
+  setView?(v: View): void;
+
   getStats(): StyleStats;
   canvas(): HTMLCanvasElement;
   dispose(): void;

@@ -234,7 +234,7 @@ export class LanternStyle extends ThreeStyle {
     const tm = this.threads.material as THREE.LineBasicMaterial;
     tm.color.copy(dark ? warm.clone().multiplyScalar(0.6) : colour(t.link));
     tm.opacity = t.linkAlpha * 0.5;
-    this.threads.visible = this.quality === "ultra"; // all threads only on Ultra: they cross the sky vertically
+    this.threads.visible = this.amount() > 1; // all threads only on Ultra: they cross the sky vertically
     const fp = focusPairs(data.pairs, this.state);
     const hp = new Float32Array(fp.length * 3);
     fp.forEach((i, k) => hp.set(this.pos.subarray(3 * i, 3 * i + 3), 3 * k));

@@ -43,7 +43,7 @@ export function parseSettings(text: string | null): GraphSettings {
   return {
     style: isStyle(raw.style) ? raw.style : d.style,
     quality: raw.quality === "auto" || isQuality(raw.quality) ? raw.quality : d.quality,
-    autoLevel: isQuality(raw.autoLevel) ? raw.autoLevel : d.autoLevel,
+    autoLevel: isQuality(raw.autoLevel) && QUALITIES.indexOf(raw.autoLevel) <= QUALITIES.indexOf(d.autoLevel) ? raw.autoLevel : d.autoLevel, // never above High by itself
     pinned: raw.pinned === true,
     pagesOpen: raw.pagesOpen !== false,
   };

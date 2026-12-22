@@ -733,6 +733,7 @@ a {
 .graph-panel,
 .graph-zoom,
 .graph-stats,
+.graph-building,
 .focus-exit.btn {
   position: absolute;
   background: var(--surface-solid);
@@ -859,6 +860,16 @@ a {
   padding: var(--space-1) var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.graph-building {
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-md);
   pointer-events: none;
 }
 

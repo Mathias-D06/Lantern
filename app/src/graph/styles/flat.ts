@@ -1,62 +1,43 @@
-// Flat map: plain dots and lines on Canvas 2D. No WebGL and no motion of its own, so it's both the calmest view and
-// what the graph falls back to when 3D can't start (E4).
+// Flat map: plain dots and lines on Canvas 2D. No 3D graphics and no motion of its own, so it's both the calmest view
+// and what the graph falls back to when 3D can't start (E4). Its pages can be grabbed and thrown, and it pans smoothly.
+import { FEATURES } from "../features";
+import { World, type Feel } from "../physics";
+import { Smooth } from "../rig";
 import type { Quality, StyleAdapter, StyleContext, StyleStats, Tokens, ViewState } from "../types";
 
-const MAX_DPR: Record<Quality, number> = { low: 1, medium: 1.5, high: 2, ultra: 3 };
 const PICK_PX = 14;
+const FEEL: Feel = { homeHz: 0.55, homeDamping: 0.5, linkHz: 0.8, drag: 0.2, gap: 0.3, most: 220, flat: true };
 
 export class FlatStyle implements StyleAdapter {
   readonly animated = false;
   private el = document.createElement("canvas");
   private g: CanvasRenderingContext2D | null = null;
   private ctx!: StyleContext;
-  private pos: Float32Array = new Float32Array(0);
+  private world!: World;
   private w = 1;
   private h = 1;
   private dpr = 1;
   private ratio = 1;
-  /** The layout point in the middle of the canvas, and pixels per layout unit. */
-  private view = { x: 0, y: 0, k: 1 };
+  /** The layout point in the middle of the canvas, and pixels per layout unit; it glides to `goal`. */
+  private at = { x: 0, y: 0, k: 1 };
+  private goal = { x: 0, y: 0, k: 1 };
   private home = { x: 0, y: 0, k: 1 };
-  private fly: { from: { x: number; y: number; k: number }; to: { x: number; y: number; k: number }; t0: number; ms: number } | null = null;
-  private stop = new AbortController();
+  private glide = [new Smooth(0), new Smooth(0), new Smooth(0)];
+  private rate = 14;
+  private hold = { dx: 0, dy: 0 };
 
   async mount(container: HTMLElement, ctx: StyleContext) {
     this.ctx = ctx;
     this.g = this.el.getContext("2d");
     if (!this.g) throw new Error("Canvas 2D isn't available");
     this.el.setAttribute("aria-hidden", "true");
-    this.pos = await ctx.layout(2);
+    const home = await ctx.layout(2);
+    const radius = Float32Array.from(ctx.data.nodes, (n) => 1 + 0.4 * Math.sqrt(n.links_in));
+    this.world = new World({ home, radius, mass: radius, pairs: ctx.data.pairs }, FEEL, { ...FEATURES[ctx.quality], field: false });
+    this.world.shown = ctx.state.shownNodes;
     container.appendChild(this.el);
     this.resize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight), devicePixelRatio);
     this.goHome(0);
-    this.listen();
-  }
-
-  private listen() {
-    const on = { signal: this.stop.signal };
-    let last: [number, number] | null = null;
-    this.el.addEventListener("pointerdown", (e) => {
-      last = [e.clientX, e.clientY];
-      this.fly = null;
-      this.el.setPointerCapture(e.pointerId);
-    }, on);
-    this.el.addEventListener("pointermove", (e) => {
-      if (!last) return;
-      this.view.x -= (e.clientX - last[0]) / this.view.k;
-      this.view.y -= (e.clientY - last[1]) / this.view.k;
-      last = [e.clientX, e.clientY];
-    }, on);
-    for (const name of ["pointerup", "pointercancel"] as const) this.el.addEventListener(name, () => (last = null), on);
-    this.el.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      this.fly = null;
-      // Zoom towards the pointer: the layout point under it stays put.
-      const [px, py] = [e.offsetX - this.w / 2, e.offsetY - this.h / 2];
-      const [x, y] = [this.view.x + px / this.view.k, this.view.y + py / this.view.k];
-      const k = this.clamp(this.view.k * Math.exp(-e.deltaY * 0.0015));
-      this.view = { k, x: x - px / k, y: y - py / k };
-    }, { ...on, passive: false });
   }
 
   private clamp(k: number) {
@@ -64,7 +45,9 @@ export class FlatStyle implements StyleAdapter {
   }
 
   setState(state: ViewState) {
+    if (state.shownNodes !== this.ctx.state.shownNodes) this.world.wake();
     this.ctx.state = state;
+    this.world.shown = state.shownNodes;
   }
 
   setTokens(tokens: Tokens) {
@@ -77,23 +60,25 @@ export class FlatStyle implements StyleAdapter {
   }
 
   private radius(i: number) {
-    const zoom = Math.min(2.2, Math.max(0.75, Math.sqrt(this.view.k / this.home.k)));
+    const zoom = Math.min(2.2, Math.max(0.75, Math.sqrt(this.at.k / this.home.k)));
     return (3 + 1.6 * Math.sqrt(this.ctx.data.nodes[i].links_in)) * zoom;
   }
 
-  update() {
+  private get pos() {
+    return this.world.pos;
+  }
+
+  update(dt: number) {
     const g = this.g!;
-    if (this.fly) {
-      const s = Math.min(1, (performance.now() - this.fly.t0) / this.fly.ms);
-      const e = 1 - (1 - s) ** 3;
-      const mix = (a: number, b: number) => a + (b - a) * e;
-      const { from, to } = this.fly;
-      this.view = { x: mix(from.x, to.x), y: mix(from.y, to.y), k: from.k * (to.k / from.k) ** e };
-      if (s >= 1) this.fly = null;
-    }
+    if (this.ctx.state.reducedMotion) this.world.still();
+    else this.world.step(dt);
+    const [x, y, k] = this.glide;
+    const s = this.ctx.state.reducedMotion ? 10 : dt;
+    const zoom = Math.exp(k.to(Math.log(this.goal.k), this.rate, s));
+    this.at = { x: x.to(this.goal.x, this.rate, s), y: y.to(this.goal.y, this.rate, s), k: zoom };
     const { data, tokens: t, state } = this.ctx;
-    const X = (i: number) => (this.pos[3 * i] - this.view.x) * this.view.k + this.w / 2;
-    const Y = (i: number) => (this.pos[3 * i + 1] - this.view.y) * this.view.k + this.h / 2;
+    const X = (i: number) => (this.pos[3 * i] - this.at.x) * this.at.k + this.w / 2;
+    const Y = (i: number) => (this.pos[3 * i + 1] - this.at.y) * this.at.k + this.h / 2;
     const centre = state.hover ?? state.selected;
     const any = state.focus.size > 0;
     g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
@@ -141,7 +126,7 @@ export class FlatStyle implements StyleAdapter {
 
   resize(w: number, h: number, dpr: number) {
     [this.w, this.h, this.dpr] = [w, h, dpr];
-    this.ratio = Math.min(dpr, MAX_DPR[this.ctx.quality]);
+    this.ratio = Math.min(dpr, Math.sqrt((FEATURES[this.ctx.quality].canvas * 1e6) / (w * h)));
     this.el.width = Math.round(w * this.ratio);
     this.el.height = Math.round(h * this.ratio);
     this.el.style.width = `${w}px`;
@@ -161,19 +146,25 @@ export class FlatStyle implements StyleAdapter {
 
   project(i: number) {
     return {
-      x: (this.pos[3 * i] - this.view.x) * this.view.k + this.w / 2,
-      y: (this.pos[3 * i + 1] - this.view.y) * this.view.k + this.h / 2,
+      x: (this.pos[3 * i] - this.at.x) * this.at.k + this.w / 2,
+      y: (this.pos[3 * i + 1] - this.at.y) * this.at.k + this.h / 2,
       r: this.radius(i),
     };
   }
 
   private moveTo(to: { x: number; y: number; k: number }, ms: number) {
-    this.fly = ms > 0 ? { from: { ...this.view }, to, t0: performance.now(), ms } : null;
-    if (ms <= 0) this.view = to;
+    this.goal = to;
+    this.rate = ms > 500 ? 6 : 14;
+    if (ms > 0) return;
+    this.at = { ...to };
+    [to.x, to.y, Math.log(to.k)].forEach((v, i) => {
+      this.glide[i].x = v;
+      this.glide[i].v = 0;
+    });
   }
 
   flyTo(i: number, ms: number) {
-    this.moveTo({ x: this.pos[3 * i], y: this.pos[3 * i + 1], k: Math.max(this.view.k, this.clamp(this.home.k * 2)) }, ms);
+    this.moveTo({ x: this.pos[3 * i], y: this.pos[3 * i + 1], k: Math.max(this.goal.k, this.clamp(this.home.k * 2)) }, ms);
   }
 
   goHome(ms: number) {
@@ -187,17 +178,52 @@ export class FlatStyle implements StyleAdapter {
     this.moveTo({ ...this.home }, ms);
   }
 
-  zoomBy(factor: number, ms: number) {
-    const from = this.fly?.to ?? this.view;
-    this.moveTo({ ...from, k: this.clamp(from.k / factor) }, ms);
+  zoomBy(factor: number) {
+    this.zoomAt(factor, this.w / 2, this.h / 2);
+  }
+
+  /** The layout point under the pointer stays put. */
+  zoomAt(factor: number, px: number, py: number) {
+    const [dx, dy] = [px - this.w / 2, py - this.h / 2];
+    const k = this.clamp(this.goal.k / factor);
+    const by = 1 / this.goal.k - 1 / k;
+    this.moveTo({ k, x: this.goal.x + dx * by, y: this.goal.y + dy * by }, 1);
   }
 
   turn(dx: number, dy: number) {
-    this.moveTo({ ...this.view, x: this.view.x + (dx * this.w) / this.view.k, y: this.view.y + (dy * this.h) / this.view.k }, 0);
+    this.moveTo({ ...this.goal, x: this.goal.x + (dx * this.w) / this.goal.k, y: this.goal.y + (dy * this.h) / this.goal.k }, 1);
+  }
+
+  dragBy(dx: number, dy: number) {
+    this.moveTo({ ...this.goal, x: this.goal.x - dx / this.at.k, y: this.goal.y - dy / this.at.k }, 1);
+    this.rate = 30; // close behind the hand
+  }
+
+  grab(i: number, x: number, y: number) {
+    const p = this.project(i);
+    this.hold = { dx: p.x - x, dy: p.y - y };
+    this.world.grab(i);
+  }
+
+  drag(x: number, y: number) {
+    this.world.drag((x + this.hold.dx - this.w / 2) / this.at.k + this.at.x, (y + this.hold.dy - this.h / 2) / this.at.k + this.at.y, 0);
+  }
+
+  release(vx: number, vy: number) {
+    this.world.release(vx / this.at.k, vy / this.at.k);
+  }
+
+  push(i: number, dx: number, dy: number) {
+    this.world.push(i, (dx * 0.5 * this.h) / this.at.k, (dy * 0.5 * this.h) / this.at.k, 0);
+  }
+
+  settled() {
+    return this.world.settled;
   }
 
   moving() {
-    return this.fly !== null;
+    const { at, goal } = this;
+    return !this.world.settled || Math.hypot(at.x - goal.x, at.y - goal.y) * at.k > 0.1 || Math.abs(Math.log(at.k / goal.k)) > 1e-3;
   }
 
   getStats(): StyleStats {
@@ -209,7 +235,6 @@ export class FlatStyle implements StyleAdapter {
   }
 
   dispose() {
-    this.stop.abort();
     this.el.remove();
   }
 }

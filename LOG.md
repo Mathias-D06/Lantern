@@ -165,3 +165,6 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-22 step | Phase 10 planned: renderer tested in the packaged app (WebGPU works without flags), reference notes in docs/research/graph-realism.md, plan in docs/plans/phase-10.md, decisions X1-X9
 ## 2026-12-22 handoff | phase-10-plan-review to neon (isolated, review only)
 ## 2026-12-22 handoff | handoffs/2026-12-22-phase-10-plan-review/ (Neon, review only) reviewed by Claude: X10-X16 in docs/decisions.md, five accepted and two in part; plan updated; the film chain tested on both backends
+## 2026-12-22 gate | docs/plans/phase-10 approved approved by user
+- "Approve Gate 1", in the chat, after the renderer test and Neon's plan review. The desktop hasn't run the renderer test yet.
+## 2026-12-22 step | Phase 10 step 1: feature table with Extreme, page and cord physics, camera rig, engine actions (grab, throw, breeze, pulse, wave), resolution steps, the old style kept on screen while the next is built, Flat map on the new physics; Vitest 123, browser run green

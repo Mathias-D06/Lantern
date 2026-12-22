@@ -232,7 +232,7 @@ export class GalaxyStyle extends ThreeStyle {
     const lm = this.links.material as THREE.LineBasicMaterial;
     lm.color.copy(colour(t.link));
     lm.opacity = t.linkAlpha * (this.state.focus.size ? 0.04 : 0.1);
-    this.links.visible = this.quality === "high" || this.quality === "ultra";
+    this.links.visible = this.amount() >= 1;
     const fp = focusPairs(data.pairs, this.state);
     const hp = new Float32Array(fp.length * 3);
     fp.forEach((i, k) => hp.set(this.pos.subarray(3 * i, 3 * i + 3), 3 * k));

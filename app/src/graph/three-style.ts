@@ -15,6 +15,7 @@ export const QUALITY = {
   medium: { dpr: 1.25, bloom: 0.7, amount: 0.5 },
   high: { dpr: 1.5, bloom: 1, amount: 1 },
   ultra: { dpr: 2, bloom: 1.25, amount: 2 },
+  extreme: { dpr: 2, bloom: 1.25, amount: 2 }, // until its style moves to stage.ts
 } as const;
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);

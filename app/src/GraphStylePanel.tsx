@@ -5,7 +5,7 @@ import { STYLES, styleInfo } from "./graph/registry";
 import { QUALITIES, type Quality } from "./graph/types";
 import { effectiveReduceMotion, getAppearance, setAppearance, shownMode, subscribe, THEMES } from "./theme";
 
-const QUALITY_NAMES: Record<Quality, string> = { low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
+const QUALITY_NAMES: Record<Quality, string> = { low: "Low", medium: "Medium", high: "High", ultra: "Ultra", extreme: "Extreme" };
 export const qualityName = (q: Quality) => QUALITY_NAMES[q];
 
 interface Props {
@@ -98,6 +98,7 @@ export function GraphStylePanel({ stats, onStats, onClose }: Props) {
             </label>
           ))}
         </div>
+        {s.quality === "extreme" && <p className="appearance-hint">Film-level detail. Needs a strong graphics card.</p>}
         {s.quality === "auto" && <p className="appearance-hint">Auto is using {qualityName(levelOf(s))} on this computer.</p>}
       </fieldset>
 

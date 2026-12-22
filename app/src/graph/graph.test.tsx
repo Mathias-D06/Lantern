@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Graph, GraphNode } from "../vault";
 import { createdOf, groupNames, prepare, shownAt } from "./data";
 import type { FakeStyle as Fake } from "./fake-style";
+import { FEATURES } from "./features";
 import { Governor } from "./governor";
 
 const fakes = vi.hoisted(() => [] as Fake[]);
@@ -26,6 +27,7 @@ import { THEMES } from "../theme";
 import { GraphView } from "../GraphView";
 import { FakeStyle } from "./fake-style";
 import { DEFAULT_STYLE, STYLES } from "./registry";
+import { QUALITIES } from "./types";
 import { DEFAULT_SETTINGS, getSettings, levelOf, parseSettings, resetSettingsForTests, setSettings, startGraphSession } from "./settings";
 
 const node = (id: string, created: string | undefined, extra: Partial<GraphNode> = {}): GraphNode =>
@@ -130,6 +132,35 @@ describe("settings", () => {
   });
 });
 
+describe("the feature table", () => {
+  it("has a column for every preset, never worth less than the one before", () => {
+    expect(Object.keys(FEATURES)).toEqual([...QUALITIES]);
+    for (let k = 1; k < QUALITIES.length; k++) {
+      const [less, more] = [FEATURES[QUALITIES[k - 1]], FEATURES[QUALITIES[k]]];
+      for (const key of Object.keys(less) as (keyof typeof less)[]) {
+        if (key === "steps" || key === "substeps") continue;
+        expect(Number(more[key]), `${key} at ${QUALITIES[k]}`).toBeGreaterThanOrEqual(Number(less[key]));
+      }
+    }
+    expect(FEATURES.extreme.steps.length).toBeGreaterThan(3); // it gives up sharpness before anything else
+  });
+
+  it("is the only thing a style on the new stage knows about presets", async () => {
+    const files = import.meta.glob("./styles/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const staged = Object.entries(files).filter(([, text]) => text.includes("StageStyle") || text.includes("FEATURES"));
+    expect(staged.length).toBeGreaterThan(0);
+    for (const [name, text] of staged) expect(text, name).not.toMatch(/"(low|medium|high|ultra|extreme)"/);
+  });
+
+  it("knows Extreme from the launch flag and from storage, but Auto never picks it", () => {
+    startGraphSession({ test_mode: true, quality: "extreme" });
+    expect(levelOf(getSettings())).toBe("extreme");
+    expect(parseSettings('{"quality":"extreme"}').quality).toBe("extreme");
+    expect(parseSettings('{"quality":"auto","autoLevel":"extreme"}').autoLevel).toBe("high");
+    expect(parseSettings('{"quality":"auto","autoLevel":"low"}').autoLevel).toBe("low");
+  });
+});
+
 describe("governor", () => {
   const run = (g: Governor, gap: number, seconds: number, limit = 24) => {
     let hit = false;
@@ -165,6 +196,24 @@ describe("governor", () => {
     g.setRefresh([33, 34, 33, 33]);
     expect(run(g, 33.4, 10)).toBe(false);
     expect(run(g, 60, 10)).toBe(true);
+  });
+
+  it("lets Extreme run at 30 frames a second", () => {
+    expect(run(new Governor(), 34, 20, FEATURES.extreme.limit)).toBe(false);
+    expect(run(new Governor(), 45, 4, FEATURES.extreme.limit)).toBe(true);
+  });
+
+  it("sees room again only after 20 s of short GPU times, never without a timer", () => {
+    const roomy = (gpu: number | null, seconds: number) => {
+      const g = new Governor();
+      let hit = false;
+      for (let t = 0; t < seconds * 1000; t += 20) hit = g.roomy(20, gpu, 40) || hit;
+      return hit;
+    };
+    expect(roomy(10, 19)).toBe(false);
+    expect(roomy(10, 21)).toBe(true);
+    expect(roomy(30, 60)).toBe(false);
+    expect(roomy(null, 60)).toBe(false);
   });
 });
 
@@ -335,6 +384,105 @@ describe("the view on the engine", () => {
     slow.mockReturnValueOnce(true);
     await screen.findByText(/quality went from Ultra to High/);
     expect(parseSettings(localStorage.getItem("lantern.graph")).quality).toBe("ultra");
+  });
+
+  it("gives up sharpness before the preset at Extreme, and Keep Extreme starts from the lowest", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const slow = vi.spyOn(Governor.prototype, "tooSlow").mockReturnValue(false);
+    act(() => setSettings({ quality: "extreme" }));
+    const setStep = vi.fn();
+    (FakeStyle.prototype as { setStep?: unknown }).setStep = setStep;
+    try {
+      show();
+      const f = await built();
+      const steps = FEATURES.extreme.steps;
+      setStep.mockClear();
+      for (let k = 1; k < steps.length; k++) {
+        slow.mockReturnValueOnce(true);
+        fireEvent.wheel(stage());
+        await waitFor(() => expect(setStep).toHaveBeenLastCalledWith(k));
+        expect(f.quality).toBe("extreme");
+      }
+      expect(stage().dataset.graphScale).toBe("0.6x0.7");
+      slow.mockReturnValueOnce(true);
+      fireEvent.wheel(stage());
+      await screen.findByText(/quality went from Extreme to Ultra/);
+      expect(getSettings().quality).toBe("ultra");
+      fireEvent.click(screen.getByRole("button", { name: "Keep Extreme" }));
+      await waitFor(() => expect(setStep).toHaveBeenLastCalledWith(steps.length - 1));
+      expect(getSettings()).toMatchObject({ quality: "extreme", pinned: true });
+    } finally {
+      delete (FakeStyle.prototype as { setStep?: unknown }).setStep;
+    }
+  });
+
+  it("holds a page that's dragged and throws it, opens one that's pressed, and Esc lets go without a throw", async () => {
+    const { onSelectPage } = show();
+    const f = await built();
+    stage().setPointerCapture = () => {}; // these pointers are invented, and the browser would say so
+    const did: unknown[][] = [];
+    Object.assign(f, {
+      grab: (...a: number[]) => did.push(["grab", ...a]), drag: (...a: number[]) => did.push(["drag", ...a]),
+      release: (...a: number[]) => did.push(["release", ...a]), dragBy: (...a: unknown[]) => did.push(["camera", ...a]),
+    });
+    const send = (type: string, x: number, t: number, more = {}) => {
+      const e = new MouseEvent(type, { bubbles: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: 10, ...more });
+      Object.defineProperty(e, "timeStamp", { value: t });
+      f.canvas().dispatchEvent(e);
+    };
+    send("pointerdown", 30, 0);
+    send("pointermove", 33, 10);
+    send("pointerup", 33, 20);
+    expect(did).toEqual([]);
+    expect(onSelectPage).toHaveBeenCalledTimes(1);
+
+    send("pointerdown", 30, 100);
+    for (let k = 1; k <= 5; k++) send("pointermove", 30 + 10 * k, 100 + 10 * k);
+    send("pointerup", 80, 155);
+    expect(did[0]).toEqual(["grab", 1, 30, 10]);
+    const [what, vx, vy] = did.at(-1)! as [string, number, number];
+    expect([what, Math.round(vx), vy]).toEqual(["release", 1000, 0]);
+    expect(onSelectPage).toHaveBeenCalledTimes(1); // a throw isn't a click
+
+    did.length = 0;
+    send("pointerdown", 30, 200);
+    send("pointermove", 60, 210);
+    send("pointermove", 90, 220);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(did.at(-1)).toEqual(["release", 0, 0]);
+
+    did.length = 0;
+    send("pointerdown", 900, 300); // nothing there
+    send("pointermove", 920, 310);
+    expect(did).toEqual([["camera", 20, 0, false]]);
+    send("pointerup", 920, 320);
+  });
+
+  it("pulses at most once in 400 ms, and pushes with Shift and an arrow", async () => {
+    show();
+    const f = await built();
+    const [pulse, push] = [vi.fn(), vi.fn()];
+    Object.assign(f, { pulse, push });
+    fireEvent.keyDown(stage(), { key: "n" });
+    fireEvent.keyDown(stage(), { key: "b" });
+    fireEvent.keyDown(stage(), { key: "b" });
+    expect(pulse).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(stage(), { key: "ArrowRight", shiftKey: true });
+    expect(push).toHaveBeenCalledWith(f.state.hover, 1, 0);
+  });
+
+  it("keeps the old style alive under a line that says what's coming", async () => {
+    show();
+    await built();
+    let release = () => {};
+    FakeStyle.hold = new Promise((r) => (release = r));
+    act(() => setSettings({ style: "galaxy" }));
+    await screen.findByText("Preparing Galaxy…");
+    expect(fakes[0].disposed).toBe(false);
+    release();
+    await waitFor(() => expect(stage().dataset.graphReady).toBe("galaxy"));
+    expect(fakes[0].disposed).toBe(true);
+    expect(screen.queryByText("Preparing Galaxy…")).toBeNull();
   });
 
   it("works by keyboard: N points, Enter opens, F is focus mode", async () => {
