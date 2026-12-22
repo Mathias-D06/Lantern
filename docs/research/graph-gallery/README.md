@@ -13,9 +13,10 @@ medium fixture (1,500 nodes), headless Edge, 1400 × 900, the same seed and star
 | Lantern festival | [dark](lantern-dark.jpg) | [light](lantern-light.jpg) | 18 | sway, embers |
 | Constellation | [dark](constellation-dark.jpg) | [light](constellation-light.jpg) | 5 | twinkle |
 | Topographic archipelago | [dark](topographic-dark.jpg) | [light](topographic-light.jpg) | 4 | static |
-| Baseline (today) | [dark](baseline-dark.jpg) | [light](baseline-light.jpg) | — | static |
+| Baseline (today) | [dark](baseline-dark.jpg) | [light](baseline-light.jpg) | 11 | static |
 
-Draw calls were read from the renderer after one frame, including bloom passes in dark mode.
+Draw calls were read from the renderer after one frame, including bloom passes in dark mode. Baseline's comes from
+the laptop bench (High, with a note highlighted).
 
 ## Checked (headless, `tests/smoke.mjs`, 2026-12-22)
 
@@ -35,13 +36,22 @@ P50 ≤ 33.3 ms or the style stops at medium; **laptop** medium P50 ≤ 33.3 ms 
 
 | Style | Desktop medium High P50 / P99 | Desktop large High P50 | Laptop medium Low P50 | Laptop medium High P50 | Verdict |
 |---|---|---|---|---|---|
-| Neural | pending | pending | pending | pending | — |
-| Galaxy | pending | pending | pending | pending | — |
-| Black hole | pending | pending | pending | pending | — |
-| Lantern festival | pending | pending | pending | pending | — |
-| Constellation | pending | pending | pending | pending | — |
-| Topographic | pending | pending | pending | pending | — |
-| Baseline | pending | pending | pending | pending | — |
+| Neural | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
+| Galaxy | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
+| Black hole | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
+| Lantern festival | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
+| Constellation | pending | pending | 11.1 ms* | 11.1 ms | laptop pass; desktop pending |
+| Topographic | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
+| Baseline | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
+
+**Laptop** (Radeon 880M, 90 Hz, 1464 × 835 at DPR 2, dark, 2026-12-22, `bench/laptop.json`): all 42 runs have a P50
+of 11.1 ms, which is the screen's refresh limit, at every size up to 10,000 notes and at Low and High. So every style
+passes with room to spare, but these numbers can't rank the styles: anything faster than the screen reads the same.
+P99 is 11.3–12.3 ms except for Baseline, which reaches about 22 ms (one missed refresh) on small High and on large.
+Settled layouts took 1.3 s (2D) and 2.4 s (3D) at 1,500 notes, 6.2 s and 13.8 s at 10,000.
+
+\* This run has 554 frames instead of about 900: drawing paused for about 4 s in total. P50 and P99 don't show it.
+No other run did this, including the same style at High and at 10,000 notes, so it reads as a one-off, cause unknown.
 
 Raw results go in `bench/` (`desktop.json`, `laptop.json`) and recordings in `clips/`.
 
