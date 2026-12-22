@@ -15,7 +15,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 - focus: `app/`
 - next: Phase 8: the user's bench runs (desktop, laptop) and desktop clips, then Gate 2 (style picks). Step 5 review done (N1-N6)
 - waiting: user bench JSON from both machines (docs/research/graph-gallery/bench/) and clips
-- updated: 2026-12-21
+- updated: 2026-12-22
 
 ## Map
 | Path | Form | Holds | Delegate |
@@ -26,7 +26,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 | `vault/wiki/` | - | The wiki pages made from `raw/`: personal content, kept out of every hand-off | no |
 | `vault/outputs/` | - | Saved query answers: personal content, kept out of every hand-off | no |
 | `vault/graph/` | - | The graph built from the wiki (Phase 4): personal content, kept out of every hand-off | no |
-| `app/` | - | The viewer (Phase 5). Leave it as it is until then | yes |
+| `app/` | - | The viewer (Phase 5 onward) | yes |
 | `prototypes/` | - | Phase 8 graph-style prototypes on the fixture graphs only; no personal content. Deleted in Phase 9 (F9) | yes |
 
 ## Rules

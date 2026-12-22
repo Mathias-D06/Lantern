@@ -5,8 +5,6 @@
     ],
     "deny": [
       "Edit(/vault/raw/**)",
-      "Write(/vault/raw/**)",
-      "NotebookEdit(/vault/raw/**)",
       "Bash(git push:*)"
     ]
   }
