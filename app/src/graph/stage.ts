@@ -1,9 +1,10 @@
 // One renderer for as long as styles draw in 3D, and what every style on it shares (docs/plans/phase-10.md): the
 // film chain, the camera, the pages' physics, picking, the pointer's effects. A style adds a scene and its feel.
 import * as THREE from "three/webgpu";
-import { convertToTexture, float, int, mrt, output, pass, rtt, uniform, vec2, vec4 } from "three/tsl";
+import { convertToTexture, float, int, mix, mrt, output, pass, rtt, smoothstep, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
+import { ao } from "three/addons/tsl/display/GTAONode.js";
 import { motionBlur } from "three/addons/tsl/display/MotionBlur.js";
 import { taau } from "three/addons/tsl/display/TAAUNode.js";
 import { FEATURES, type Features } from "./features";
@@ -103,6 +104,11 @@ export abstract class StageStyle implements StyleAdapter {
   /** Where a sun low in the sky stands, for the shafts of light that Extreme draws. */
   protected beam: THREE.Vector3 | null = null;
   private beamAt = { sun: uniform(new THREE.Vector2()), seen: uniform(0) };
+
+  /** Where surfaces meet it gets darker, up to this many units away; 0 for a scene where nothing touches. */
+  protected contact = 0;
+  /** What's sharp with nothing in focus: from and to this share of the camera's distance. */
+  protected sharp: readonly [number, number] = [0.72, 1.5];
 
   /** How far the camera may back off, in home distances. */
   protected reach = 1.6;
@@ -233,6 +239,16 @@ export abstract class StageStyle implements StyleAdapter {
     const sized = this.sized;
     p.setMRT(f.temporal ? mrt({ output, velocity: standsStill() }) : null);
     let c: N = p.getTextureNode("output");
+    if (f.occlusion && this.contact) {
+      const dark = ao(p.getTextureNode("depth"), null as N, camera) as N;
+      dark.radius.value = this.contact;
+      dark.samples.value = f.motionBlur ? 16 : 10;
+      dark.useTemporalFiltering = f.temporal;
+      this.scaled.push([{ setResolutionScale: (k: number) => (dark.resolutionScale = k) }, 0.5]);
+      this.trash.push(dark);
+      const lum = c.rgb.dot(vec3(0.3, 0.6, 0.1));
+      c = vec4(c.rgb.mul(mix(dark.getTextureNode().r, 1, smoothstep(0.7, 2, lum))), 1); // light of its own isn't shaded
+    }
     c = this.air(c, p.getViewZNode());
     if (f.rays && this.beam) {
       const light = sized(rtt(shafts(p.getTextureNode("output"), p.getTextureNode("depth"), this.beamAt.sun, this.beamAt.seen, this.u.frame), null, null, { depthBuffer: false }), 0.5);
@@ -323,7 +339,7 @@ export abstract class StageStyle implements StyleAdapter {
     }
     if (!this.f.dof) return;
     const focus = this.state.focus;
-    let [near, far] = [rig.dist * 0.72, rig.dist * 1.5];
+    let [near, far] = [rig.dist * this.sharp[0], rig.dist * this.sharp[1]];
     const back = this.v.set(0, 0, 0).setFromMatrixColumn(camera.matrixWorld, 2);
     for (const i of focus.size && focus.size < 60 ? focus : []) {
       const [x, y, z] = this.at(i);
@@ -377,6 +393,11 @@ export abstract class StageStyle implements StyleAdapter {
     }
     this.wasShown = n;
     pages.texture.needsUpdate = true;
+  }
+
+  /** Page i lights up and fades again. */
+  protected flare(i: number, power: number) {
+    this.waves.push({ i, at: this.time, power });
   }
 
   // --- State ---
@@ -473,7 +494,7 @@ export abstract class StageStyle implements StyleAdapter {
   }
 
   /** The closest view from this side that holds every page, using `share` of the picture. */
-  protected fit(theta: number, phi: number, share: number): View {
+  protected fit(theta: number, phi: number, share: number, room = 1.3): View {
     const p = this.world.home;
     const n = this.data.nodes.length;
     const [st, ct, sp, cp] = [Math.sin(theta), Math.cos(theta), Math.sin(phi), Math.cos(phi)];
@@ -486,7 +507,7 @@ export abstract class StageStyle implements StyleAdapter {
     const [hi, lo] = [[-Infinity, -Infinity], [-Infinity, -Infinity]];
     for (let i = 0; i < n; i++) {
       const at = (a: number[]) => a[0] * p[3 * i] + a[1] * p[3 * i + 1] + a[2] * p[3 * i + 2];
-      const [b, r] = [at(back), this.radius[i] * 1.3];
+      const [b, r] = [at(back), this.radius[i] * room];
       [right, up].forEach((axis, k) => {
         const [v, t] = [at(axis), k ? ty : tx];
         hi[k] = Math.max(hi[k], v + r + b * t);

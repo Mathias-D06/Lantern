@@ -1,7 +1,11 @@
-# Lantern festival, rebuilt (Phase 10, look check)
+# The rebuilt styles (Phase 10)
+
+[Lantern festival](#lantern-festival) · [Neural](#neural)
 
 Invented fixture pages only. Pictures come from `node tests/graph-look.mjs` in headless Edge, 1920 × 1080, Extreme
 unless it says otherwise, on a fixed seed and clock. The version before is in [`../app/`](../app/).
+
+# Lantern festival
 
 | | Dark | Light (golden hour) |
 |---|---|---|
@@ -52,3 +56,41 @@ Dark mode above. Extreme in light mode, with the shafts: 23.8 (15 pages) and 29.
 
 Targets on the laptop: 16.7 (Low to High), 33.3 (Ultra; Extreme up to 150 pages). All met. The desktop isn't measured yet.
 Low to High draw on a smaller canvas at this window size, as the presets say.
+
+# Neural
+
+| | Dark (fluorescence) | Light (Golgi stain) |
+|---|---|---|
+| 3 pages | [dark](neural-dark-3.jpg) | [light](neural-light-3.jpg) |
+| 15 pages | [dark](neural-dark-15.jpg) | [light](neural-light-15.jpg) |
+| 1,500 pages | [dark](neural-dark-1500.jpg) | [light](neural-light-1500.jpg) |
+| A page opened, of 15 | [dark](neural-dark-close.jpg) | [light](neural-light-close.jpg) |
+| A page opened, of 1,500 | [dark](neural-dark-1500-close.jpg) | [light](neural-light-1500-close.jpg) |
+
+- [Grab and throw](neural-throw.jpg): held at the left, then 0.15, 0.45, 1.05, 2.25 and 4.75 s after letting go. The branches trail in the fluid.
+- [Low to Extreme side by side](neural-presets.jpg): from the left; from the top: dark, dark close, light, light close.
+
+## Look round 1: what looked fake, and what changed
+- Cells were flat fills of colour → less light from the camera's side, and the glow of a firing cell now follows its depth.
+- Well-linked cells glowed all the time → an impulse gives less to a cell with many links (X21).
+- 1,500 pages were small clumps in an empty room → clusters stand closer, and the tissue behind them grows with the graph.
+- Bodies were framed but their branches were cut off → the view makes room for whole cells.
+
+## Look round 2
+- Axons came out of the front of a body as pale wedges → they start at the skin, in their cell's colour.
+- Spines came loose when a branch bent → each moves with the skin it stands on.
+- Fibres in the background had straight cut edges → they fade out.
+- By day, faint axons let unfogged colours through from behind, and blue and pink turned brown → fixed; hues are within 6° of the legend (dark and light).
+
+**Still not perfect:** Medium to Extreme differ mostly in the background and close up; fog hides far cells in light mode; the
+first axon of a cell near the camera is a plain dark cone.
+
+## Speed on the laptop
+GPU ms a frame at 2800 × 1800, in headless Edge (the packaged app is measured for all styles at the end).
+
+| Pages | Low | Medium | High | Ultra | Extreme |
+|---|---|---|---|---|---|
+| 15 | 1.4 | 6.7 | 8.1 | 12.4 | 20.6 |
+| 1,500 | 2.0 | 7.8 | 8.7 | 13.5 | 22.0 |
+
+1,500 pages in light mode: 12.5 at Ultra, 17.3 at Extreme.

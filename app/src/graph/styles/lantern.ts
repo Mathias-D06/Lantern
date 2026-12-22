@@ -5,7 +5,8 @@
 import * as THREE from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { AT, LEAN, leanBy, LOOK, motion, seedOf, TINT, TSL, WAS, type N } from "../nodes";
-import { CORD_POINTS, separate, type Feel } from "../physics";
+import { adrift, Cords, Crowd, ids, quads, swirl } from "../parts";
+import { separate, type Feel } from "../physics";
 import { rng } from "../points";
 import type { View } from "../rig";
 import { StageStyle } from "../stage";
@@ -13,9 +14,9 @@ import { noiseTexture, paperTexture } from "../textures";
 import { nodeColours } from "../tokens";
 
 const {
-  Fn, If, Loop, abs, attribute, cameraPosition, cos, cross, dot, exp, float, floor, fract, hash, instancedArray,
-  instanceIndex, interleavedGradientNoise, ivec2, length, max, min, mix, mrt, normalize, positionGeometry,
-  positionWorld, pow, rtt, screenCoordinate, select, sin, smoothstep, sqrt, step, texture, textureLoad, uniform,
+  Fn, Loop, abs, attribute, cameraPosition, cos, cross, dot, exp, float, floor, fract, hash,
+  interleavedGradientNoise, length, max, min, mix, mrt, normalize, positionGeometry,
+  positionWorld, pow, rtt, screenCoordinate, select, sin, smoothstep, sqrt, step, texture, uniform,
   uniformArray, uv, varying, vec2, vec3, vec4,
 } = TSL;
 type V3 = [number, number, number];
@@ -49,11 +50,8 @@ export class LanternStyle extends StageStyle {
   private hoops!: Crowd;
   private flames!: THREE.Mesh;
   private mirrored: THREE.Mesh[] = [];
+  private cords!: Cords;
   private cordMesh!: THREE.Mesh;
-  private cordSlot!: THREE.InstancedBufferAttribute;
-  private cordHot!: THREE.InstancedBufferAttribute;
-  private cordTexture: THREE.DataTexture | null = null;
-  private cordsAt = -1;
   private mirror = new THREE.PerspectiveCamera();
   private mirrorVP = uniform(new THREE.Matrix4());
   private mirrorTarget!: THREE.RenderTarget;
@@ -705,55 +703,23 @@ export class LanternStyle extends StageStyle {
 
   private makeCords() {
     const { data, f, world } = this;
-    const links = data.pairs.length / 2;
     const parts = [12, 18, f.cordPoints ? 46 : 24][f.links - 1];
-    const geo = new THREE.InstancedBufferGeometry();
-    const strip = new THREE.PlaneGeometry(1, 2, parts, 1);
-    geo.index = strip.index;
-    geo.setAttribute("position", strip.attributes.position);
-    geo.setAttribute("aPair", new THREE.InstancedBufferAttribute(Float32Array.from(data.pairs), 2));
-    geo.setAttribute("aSlot", (this.cordSlot = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, links)).fill(-1), 1)));
-    geo.setAttribute("aHot", (this.cordHot = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, links)), 1)));
-    geo.setAttribute("aLong", new THREE.InstancedBufferAttribute(Float32Array.from({ length: Math.max(1, links) }, (_, k) => {
-      if (k >= links) return 1;
-      const [a, b] = [this.at(data.pairs[2 * k]), this.at(data.pairs[2 * k + 1])];
-      return SLACK * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    }), 1));
-    const slots = world.cordPair.length;
-    if (slots) {
-      this.cordTexture = this.own(new THREE.DataTexture(new Float32Array(CORD_POINTS * slots * 2 * 4), CORD_POINTS, slots * 2, THREE.RGBAFormat, THREE.FloatType));
-      this.cordTexture.needsUpdate = true;
-    }
+    const cords = (this.cords = new Cords(world, data, parts, SLACK));
+    if (cords.texture) this.own(cords.texture);
     const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide }); // writes depth, or the lens blurs a near cord like the hills behind it
-    const pair = attribute("aPair", "vec2");
-    const [slot, hot, long] = ["aSlot", "aHot", "aLong"].map((a) => attribute(a, "float"));
+    const { pair, hot, long } = cords;
     const knot = (id: N, now: boolean) => {
       const [at, lean] = [this.pages.read(id, now ? AT : WAS), this.pages.read(id, LEAN)];
       return at.xyz.add(leanBy(vec3(0, this.pages.read(id, LOOK).z.mul(-1.02), 0), now ? lean.xy : lean.zw));
     };
-    const curve = (now: boolean) => {
-      const [a, b] = [knot(pair.x, now), knot(pair.y, now)];
-      const span = length(b.sub(a)).max(1e-3);
-      const sag = span.mul(sqrt(long.div(span).sub(1).max(0).mul(0.375)));
-      return (t: N) => {
-        // Tied to the hoop on the side it leaves from, not to the middle of the mouth.
-        const flat = b.sub(a).mul(vec3(1, 0, 1)).div(span);
-        const [ra, rb] = [this.pages.read(pair.x, LOOK).z, this.pages.read(pair.y, LOOK).z];
-        const rim = flat.mul(ra.mul(0.5).mul(exp(t.mul(long).div(ra).mul(-1.5))).sub(rb.mul(0.5).mul(exp(t.oneMinus().mul(long).div(rb).mul(-1.5)))));
-        const hung = mix(a, b, t).sub(vec3(0, sag.mul(4).mul(t).mul(t.oneMinus()), 0)).add(rim);
-        if (!this.cordTexture) return hung;
-        const k = t.mul(CORD_POINTS - 1);
-        const row = slot.max(0).add(now ? 0 : slots).toInt();
-        const at = (o: number) => textureLoad(this.cordTexture!, ivec2(floor(k).add(o).clamp(0, CORD_POINTS - 1).toInt(), row)).xyz;
-        const [p0, p1, p2, p3, u] = [at(-1), at(0), at(1), at(2), fract(k)];
-        // A smooth curve through the points, not a chain of straight pieces.
-        const soft = p1.add(p2.sub(p0).mul(0.5).mul(u)).add(p0.sub(p1.mul(2.5)).add(p2.mul(2)).sub(p3.mul(0.5)).mul(u.mul(u)))
-          .add(p1.sub(p2).mul(1.5).add(p3.sub(p0).mul(0.5)).mul(u.mul(u).mul(u)));
-        return slot.lessThan(0).select(hung, soft.add(rim));
-      };
+    // Tied to the hoop on the side it leaves from, not to the middle of the mouth.
+    const rim = (t: N, a: N, b: N, span: N) => {
+      const [ra, rb] = [this.pages.read(pair.x, LOOK).z, this.pages.read(pair.y, LOOK).z];
+      return b.sub(a).mul(vec3(1, 0, 1)).div(span)
+        .mul(ra.mul(0.5).mul(exp(t.mul(long).div(ra).mul(-1.5))).sub(rb.mul(0.5).mul(exp(t.oneMinus().mul(long).div(rb).mul(-1.5)))));
     };
     const t = positionGeometry.x.add(0.5);
-    const [now, then] = [curve(true), curve(false)];
+    const [now, then] = [cords.curve(true, knot, rim), cords.curve(false, knot, rim)];
     const [p, q] = [now(t), then(t)];
     const dir = normalize(now(t.add(0.02).min(1)).sub(now(t.sub(0.02).max(0))).add(vec3(1e-5, 0, 0)));
     const to = cameraPosition.sub(p);
@@ -780,40 +746,12 @@ export class LanternStyle extends StageStyle {
       const c = silk.mul(base.add(vec3(1, 0.66, 0.3).mul(vh.mul(this.night ? 0.62 : 0.35).add(run.mul(0.5))))).mul(round).mul(twist);
       return vec4(c, thin.mul(vh.mul(0.3).add(0.7)).mul(varying(min(la.x, lb.x)).mul(0.75).add(0.25).min(1)));
     })();
-    this.cordMesh = new THREE.Mesh(geo, mat);
+    this.cordMesh = new THREE.Mesh(cords.geometry, mat);
     this.cordMesh.frustumCulled = false;
     this.cordMesh.renderOrder = 2;
     this.scene.add(this.cordMesh);
   }
   private pixel = uniform(0.001);
-
-  private moveCords() {
-    const { world, cordTexture, data } = this;
-    if (!cordTexture) return;
-    let fresh: Int32Array | null = null; // which link each slot held before
-    // Every half second the simulated cords go to the links nearest to the camera.
-    if (this.time - this.cordsAt > 0.5 || this.time < this.cordsAt || this.cordsAt < 0) {
-      this.cordsAt = this.time;
-      const c = this.camera.position;
-      const p = world.pos;
-      fresh = Int32Array.from(world.cordPair);
-      world.chooseCords((k) => {
-        const [i, j] = [data.pairs[2 * k], data.pairs[2 * k + 1]];
-        return Math.min((p[3 * i] - c.x) ** 2 + (p[3 * i + 1] - c.y) ** 2 + (p[3 * i + 2] - c.z) ** 2, (p[3 * j] - c.x) ** 2 + (p[3 * j + 1] - c.y) ** 2 + (p[3 * j + 2] - c.z) ** 2);
-      }, this.state.shownLinks);
-      const slot = this.cordSlot.array as Float32Array;
-      slot.fill(-1);
-      world.cordPair.forEach((k, s) => k >= 0 && (slot[k] = s));
-      this.cordSlot.needsUpdate = true;
-    }
-    const d = cordTexture.image.data as unknown as Float32Array;
-    d.copyWithin(d.length / 2, 0, d.length / 2);
-    for (let k = 0; k < world.cords.length / 3; k++) for (let a = 0; a < 3; a++) d[4 * k + a] = world.cords[3 * k + a];
-    // A cord that has just been given to another link has no last frame of its own.
-    const row = 4 * CORD_POINTS;
-    if (fresh) for (let s = 0; s < fresh.length; s++) if (fresh[s] !== world.cordPair[s]) d.copyWithin(d.length / 2 + s * row, s * row, (s + 1) * row);
-    cordTexture.needsUpdate = true;
-  }
 
   // --- What floats in the air ---
 
@@ -821,67 +759,16 @@ export class LanternStyle extends StageStyle {
     const { night, f } = this;
     const count = Math.round((night ? 130 : 260) * f.decoration);
     const [wide, tall] = [this.extent * 2.6 + 40, this.top * 1.5 + 30];
-    const [pos, vel, was] = [instancedArray(count, "vec4"), instancedArray(count, "vec3"), instancedArray(count, "vec3")];
-    const spot = (k: N): N => vec3(hash(k).sub(0.5).mul(wide), hash(k.add(count)).mul(tall).add(0.5), hash(k.add(2 * count)).sub(0.5).mul(wide));
-    const start = Fn(() => {
-      pos.element(instanceIndex).assign(vec4(spot(instanceIndex), hash(instanceIndex.add(7 * count)).mul(9)));
-      vel.element(instanceIndex).assign(vec3(0));
-      was.element(instanceIndex).assign(spot(instanceIndex));
-    })().compute(count);
-    const step_ = Fn(() => {
-      const [p, v] = [pos.element(instanceIndex), vel.element(instanceIndex)];
-      was.element(instanceIndex).assign(p.xyz);
-      const [t, dt] = [this.u.time, this.u.dt];
-      const air = vec3(sin(t.mul(0.23)).mul(1.6).add(1.4), night ? 1.5 : -0.12, cos(t.mul(0.17)).mul(1.1)).toVar();
-      for (let o = 0; o < 2; o++) {
-        const [k, a] = [0.05 * 3 ** o, 2.2 / 2 ** o];
-        const q = p.xyz.mul(k).add(vec3(t.mul(0.2), o * 7, t.mul(-0.13)));
-        air.addAssign(vec3(sin(q.y).sub(cos(q.z)), sin(q.z).sub(cos(q.x)).mul(0.6), sin(q.x).sub(cos(q.y))).mul(a));
-      }
-      if (f.feels) {
-        const from = p.xyz.sub(this.u.breezeAt);
-        const off = from.sub(this.u.breezeTo.mul(dot(from, this.u.breezeTo)));
-        air.addAssign(this.u.breeze.mul(exp(dot(off, off).div(this.extent * this.extent * 0.03).negate())).mul(1.6));
-      }
-      if (f.feels > 1) {
-        // One page a frame, at random: over a second every spark has felt the lanterns round it.
-        const page = this.pages.read(hash(instanceIndex.add(this.u.frame.mul(131).toUint())).mul(this.shown).toInt(), AT).xyz;
-        const away = p.xyz.sub(page);
-        air.addAssign(away.div(max(dot(away, away), 4)).mul(22 * this.big));
-      }
-      v.addAssign(air.sub(v).mul(dt.mul(1.4).min(1)));
-      p.addAssign(vec4(v.mul(dt), dt));
-      const gone = p.w.greaterThan(9).or(p.y.lessThan(0.2)).or(p.y.greaterThan(tall * 1.2));
-      If(gone, () => {
-        const next = spot(instanceIndex.add(t.mul(60).toUint().mul(17)));
-        p.assign(vec4(next, 0));
-        was.element(instanceIndex).assign(next);
-        v.assign(vec3(0));
-      });
-    })().compute(count);
-    this.stage.renderer.compute(start);
-    const geo = quads(count);
-    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    const at = pos.toAttribute();
-    const to = cameraPosition.sub(at.xyz);
-    const [right, up] = [normalize(cross(vec3(0, 1, 0), to)), vec3(0, 1, 0)];
-    const own = hash(instanceIndex.add(5 * count));
-    const real = own.mul(own).mul(0.07).add(0.03).mul(this.big);
-    const size = max(real, length(to).mul(this.pixel).mul(1.1));
-    const off = right.mul(positionGeometry.x).add(up.mul(positionGeometry.y)).mul(size);
-    mat.positionNode = at.xyz.add(off);
-    if (f.temporal) mat.mrtNode = mrt({ velocity: motion(at.xyz.add(off), (was.toAttribute()).add(off)) });
-    const life = varying(smoothstep(0, 1.2, at.w).mul(smoothstep(9, 6, at.w)).mul(pow(real.div(size), 1.4)).mul(night ? sin(this.u.time.mul(own.mul(5).add(2)).add(own.mul(80))).mul(0.4).add(0.6) : 1));
-    mat.colorNode = Fn(() => {
-      const d = length(uv().sub(0.5)).mul(2);
-      d.greaterThan(1).discard();
-      return vec4((night ? vec3(5, 1.7, 0.4) : vec3(1.5, 1.05, 0.62)).mul(exp(d.mul(d).mul(-4))).mul(life), 1);
-    })();
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 6;
-    this.scene.add(mesh);
-    this.motes = { step: step_ as unknown as THREE.ComputeNode, mesh };
+    const t = this.u.time;
+    this.motes = adrift({
+      count, life: 9, lag: 1.4, reach: this.extent * 0.17, shove: 22 * this.big, least: 1.1,
+      spot: (k) => vec3(hash(k).sub(0.5).mul(wide), hash(k.add(count)).mul(tall).add(0.5), hash(k.add(2 * count)).sub(0.5).mul(wide)),
+      flow: (p) => vec3(sin(t.mul(0.23)).mul(1.6).add(1.4), night ? 1.5 : -0.12, cos(t.mul(0.17)).mul(1.1)).add(swirl(p, t, 20, 2.2)),
+      gone: (p) => p.y.lessThan(0.2).or(p.y.greaterThan(tall * 1.2)),
+      size: (own) => own.mul(own).mul(0.07).add(0.03).mul(this.big),
+      colour: (own) => (night ? vec3(5, 1.7, 0.4).mul(sin(t.mul(own.mul(5).add(2)).add(own.mul(80))).mul(0.4).add(0.6)) : vec3(1.5, 1.05, 0.62)),
+    }, this.stage.renderer, this.u, this.pixel, this.pages, this.shown, f.feels, f.temporal);
+    this.scene.add(this.motes.mesh);
   }
   private shown = uniform(1);
 
@@ -895,19 +782,15 @@ export class LanternStyle extends StageStyle {
       const peak = Math.max(c[3 * i], c[3 * i + 1], c[3 * i + 2], 1e-3); // the dye; how bright it is comes from the light
       pages.data.set([c[3 * i] / peak, c[3 * i + 1] / peak, c[3 * i + 2] / peak, 1], pages.slot(i, TINT));
     }
-    const main = state.hover ?? state.selected;
-    const hot = this.cordHot.array as Float32Array;
-    for (let k = 0; k < data.pairs.length / 2; k++) hot[k] = main !== null && (data.pairs[2 * k] === main || data.pairs[2 * k + 1] === main) ? 1 : 0;
-    this.cordHot.needsUpdate = true;
+    this.cords.mark(state.hover ?? state.selected);
     this.glowIn = 0;
   }
 
   protected cut(nodes: number, links: number) {
     for (const m of [this.flames, ...this.mirrored]) (m.geometry as THREE.InstancedBufferGeometry).instanceCount = nodes;
-    (this.cordMesh.geometry as THREE.InstancedBufferGeometry).instanceCount = links;
+    this.cords.cut(links);
     this.cordMesh.visible = links > 0;
     this.shown.value = nodes;
-    this.cordsAt = -1;
     this.glowIn = 0;
   }
 
@@ -915,7 +798,7 @@ export class LanternStyle extends StageStyle {
     const { camera } = this;
     this.shells.sort(this, this.height.value);
     this.hoops.sort(this, this.height.value);
-    this.moveCords();
+    this.cords.move(this.time, camera.position, this.state.shownLinks);
     if (this.glowIn-- <= 0) {
       this.shine();
       this.glowIn = 5;
@@ -970,17 +853,6 @@ export class LanternStyle extends StageStyle {
 
 // --- Geometry ---
 
-function quads(n: number) {
-  const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-  g.setIndex([0, 1, 2, 0, 2, 3]);
-  g.instanceCount = n;
-  return g;
-}
-
-const ids = (n: number) => new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1);
-
 /** (angle, height) pairs over a lantern's skin, closer together where it folds. */
 function shellGrid(round: number, up: number) {
   const p: number[] = [];
@@ -997,39 +869,4 @@ function shellGrid(round: number, up: number) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
   g.setIndex(index);
   return g;
-}
-
-/** One kind of thing per page, drawn with as much detail as its size on screen deserves, and not at all outside it. */
-class Crowd {
-  readonly meshes: THREE.Mesh[];
-  private from: number[];
-  private ids: THREE.InstancedBufferAttribute[];
-  constructor(levels: { geometry: THREE.BufferGeometry; from: number }[], material: THREE.Material, n: number) {
-    this.from = levels.map((l) => l.from);
-    this.ids = levels.map(() => new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute);
-    this.meshes = levels.map(({ geometry }, k) => {
-      const g = new THREE.InstancedBufferGeometry();
-      g.index = geometry.index;
-      for (const [name, a] of Object.entries(geometry.attributes)) g.setAttribute(name, a);
-      g.setAttribute("aId", this.ids[k]);
-      g.instanceCount = 0;
-      const m = new THREE.Mesh(g, material);
-      m.frustumCulled = false;
-      return m;
-    });
-  }
-  sort(s: LanternStyle, height: number) {
-    const count = this.from.map(() => 0);
-    const seen = s.inView();
-    for (const i of seen.ids) {
-      const px = seen.px[i] * height;
-      const k = this.from.findIndex((f) => px >= f);
-      if (k >= 0) (this.ids[k].array as Float32Array)[count[k]++] = i;
-    }
-    this.meshes.forEach((m, k) => {
-      (m.geometry as THREE.InstancedBufferGeometry).instanceCount = count[k];
-      m.visible = count[k] > 0;
-      this.ids[k].needsUpdate = true;
-    });
-  }
 }

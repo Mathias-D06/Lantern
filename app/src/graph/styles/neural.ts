@@ -1,313 +1,594 @@
-// Neural (shortlist #1): somas sized by links_in on the shared 3D layout; every link a curved dendrite (one
-// quadratic Bézier per link, all in one draw call); signal pulses that run along dendrites: ambient firing, a
-// steady stream round the note in focus, and a burst when a note is opened (second-brain-3d's path "photon" and
-// Astra-Graph's degree-scaled pulses as ideas; no code copied). Dark: bloom and additive light. Light: inked curves,
-// solid somas, dark pulses. Reduce motion stops the pulses.
-import * as THREE from "three";
+// Neural: every page is a nerve cell in living tissue. Body size = links, the stain = cluster or group, links are axons
+// with a synapse at the far end. Cells fire by themselves, when they're hovered over or opened, and pass it on
+// (firing.ts). Dark is a fluorescence film; light is a Golgi stain, dark cells on amber. Written from the pictures
+// listed in docs/research/graph-realism.md.
+import * as THREE from "three/webgpu";
+import { cells } from "../cells";
+import { Firing, SPEED } from "../firing";
+import { AT, LEAN, leanBy, LOOK, motion, seedOf, TINT, TSL, WAS, type N } from "../nodes";
+import { adrift, Cords, Crowd, quads, swirl } from "../parts";
+import { separate, type Feel } from "../physics";
 import { rng } from "../points";
-import { ThreeStyle, centreOf, focusLevels } from "../three-style";
-import { colour, nodeColours } from "../tokens";
+import type { View } from "../rig";
+import { StageStyle } from "../stage";
+import { noiseTexture } from "../textures";
+import { nodeColours } from "../tokens";
 
-const PULSE_VERT = /* glsl */ `
-  attribute vec3 aFrom;
-  attribute vec3 aCtrl;
-  attribute vec3 aTo;
-  attribute float aStart;
-  attribute float aSpeed;
-  uniform float uTime;
-  uniform float uPixel;
-  varying float vAlpha;
-  void main() {
-    float t = (uTime - aStart) * aSpeed;
-    vAlpha = step(0.0, t) * step(t, 1.0) * sin(clamp(t, 0.0, 1.0) * 3.14159);
-    float s = clamp(t, 0.0, 1.0);
-    vec3 p = mix(mix(aFrom, aCtrl, s), mix(aCtrl, aTo, s), s);
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = vAlpha > 0.0 ? clamp(9.0 * uPixel * 300.0 / -mv.z, 2.0, 22.0) : 0.0;
-  }
-`;
-const PULSE_FRAG = /* glsl */ `
-  uniform vec3 uColour;
-  uniform float uSoft;
-  varying float vAlpha;
-  void main() {
-    float r = length(gl_PointCoord - 0.5) * 2.0;
-    if (r > 1.0) discard;
-    float a = mix(1.0 - smoothstep(0.6, 1.0, r), pow(1.0 - r, 2.0), uSoft);
-    gl_FragColor = vec4(uColour, a * vAlpha);
-  }
-`;
+const {
+  Fn, abs, attribute, cameraPosition, cos, cross, dot, exp, float, fract, hash, instanceIndex, length, max, min,
+  mix, mrt, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, sqrt, texture, uniform, uniformArray,
+  uv, varying, vec2, vec3, vec4,
+} = TSL;
+type V3 = [number, number, number];
 
-export class NeuralStyle extends ThreeStyle {
-  readonly animated = true;
-  protected bloomStrength = 0.75;
-  private somas!: THREE.InstancedMesh;
-  private dendrites!: THREE.LineSegments;
-  private hot!: THREE.LineSegments;
-  private pulses!: THREE.Points;
-  private ctrl = new Float32Array(0); // one control point per link
-  private nodeLinks: number[][] = [];
-  private segs = 0;
-  private poolSize = 0;
-  private slot = 0;
-  private time = 0;
-  private nextAmbient = 0;
-  private nextFocus = 0;
-  private rand = rng(9);
-  private level = new Float32Array(0);
+const SHAPES = 18; // above 15 pages, cells share this many shapes, each turned its own way
+const BODY = 0.72; // the body's mean radius as a share of the page's
+const SLACK = 1.05;
+const BURSTS = 24;
+const SPECKS = 26;
 
-  protected nodeRadius(i: number) {
-    return 1.2 + 0.7 * Math.sqrt(this.ctx.data.nodes[i].links_in);
-  }
+/** A slow current with eddies: everything here hangs in fluid. */
+const current: Feel["field"] = (x, y, z, t, out) => {
+  out[0] = 1.5 * Math.sin(0.19 * t + 0.021 * y) + 0.9 * Math.sin(0.31 * t + 0.05 * z);
+  out[1] = 1.1 * Math.sin(0.23 * t + 0.027 * x + 1.7);
+  out[2] = 1.2 * Math.cos(0.17 * t + 0.024 * x - 0.01 * y);
+};
+
+const FEEL: Feel = {
+  homeHz: 0.24, homeDamping: 0.75, linkHz: 0.5, drag: 1.5, gap: 2.5, most: 260, field: current,
+  tilt: { hz: 0.3, damping: 0.45, lean: 0.016 },
+  cord: { slack: SLACK, gravity: 1.2, drag: 5 },
+};
+
+const turned = (v: N, q: N): N => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
+
+export class NeuralStyle extends StageStyle {
+  private extent = 60;
+  private noise!: THREE.Texture;
+  private kinds: { crowd: Crowd; own: (i: number) => boolean }[] = [];
+  private cords!: Cords;
+  private axons!: THREE.Mesh;
+  private sent!: THREE.InstancedBufferAttribute;
+  private firing!: Firing;
+  private long!: Float32Array;
+  private drift: ReturnType<typeof adrift> | null = null;
+  private bursts = Array.from({ length: BURSTS }, () => new THREE.Vector4(0, 0, 0, -1e6));
+  private burstOf = Array.from({ length: BURSTS }, () => new THREE.Vector4(1, 1, 1, 1));
+  private burst = 0;
+  private burstMesh: THREE.Mesh | null = null;
+  private pixel = uniform(0.001);
+  private shown = uniform(1);
+  private depth = uniform(100); // how far away the camera's subject is
+  private toWorld = uniform(new THREE.Matrix4());
+
+  // --- The scene ---
 
   protected async build() {
-    const { data } = this.ctx;
+    const { data, night } = this;
     const n = data.nodes.length;
-    this.pos = await this.ctx.layout(3);
-    const few = 1 - Math.min(1, n / 400); // a small graph is seen close up: rounder somas, gentler glow
-    this.bloomStrength = 0.75 - 0.45 * few;
-    const geo = new THREE.IcosahedronGeometry(1, few > 0.5 ? 5 : 1);
-    const soma = new THREE.MeshBasicMaterial({ toneMapped: false });
-    // Darker towards the edge, so a soma reads as a ball rather than a disc.
-    soma.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace("void main() {",
-        "varying float vFacing;\nvoid main() {\n  vFacing = normalize(normalMatrix * mat3(instanceMatrix) * normal).z;");
-      s.fragmentShader = s.fragmentShader.replace("void main() {", "varying float vFacing;\nvoid main() {")
-        .replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= 0.35 + 0.65 * smoothstep(0.0, 0.9, vFacing);");
-    };
-    this.somas = new THREE.InstancedMesh(geo, soma, n);
-    const m = new THREE.Matrix4();
-    data.nodes.forEach((_, i) => {
-      const s = this.nodeRadius(i);
-      m.makeScale(s, s, s).setPosition(this.pos[3 * i], this.pos[3 * i + 1], this.pos[3 * i + 2]);
-      this.somas.setMatrixAt(i, m);
-      this.somas.setColorAt(i, new THREE.Color(1, 1, 1));
+    const at = await this.ctx.layout(3);
+    const box = new THREE.Box3().setFromArray(at);
+    const mid = box.getCenter(new THREE.Vector3());
+    const radius = Float32Array.from(data.nodes, (p) => 2.6 + 0.95 * Math.sqrt(p.links_in));
+    const home = Float32Array.from(at, (v, k) => (v - mid.getComponent(k % 3)) * (n > 150 ? 1.25 : 1.8)); // room for the dendrites while there is any
+    gather(home, data.clusterOf, n > 150 ? 0.38 : 0.55, n > 150);
+    separate(home, radius, n > 150 ? 2.5 : 9, [1, 1, 1]);
+    this.extent = 20;
+    for (let i = 0; i < n; i++) this.extent = Math.max(this.extent, Math.hypot(home[3 * i], home[3 * i + 1], home[3 * i + 2]));
+    this.makeWorld({ home, radius, pairs: data.pairs, mass: Float32Array.from(radius, (r) => Math.sqrt(r / 2.6)) }, FEEL);
+    this.camera.near = 0.6;
+    this.camera.far = 6000;
+    this.contact = 2.4;
+    this.sharp = [0.86, 1.22];
+    this.bokeh = 70;
+    this.glow = night ? { strength: 0.3, radius: 0.55, threshold: 1.5 } : { strength: 0.08, radius: 0.5, threshold: 3 };
+    this.noise = this.own(noiseTexture());
+    this.long = Float32Array.from({ length: data.pairs.length / 2 }, (_, k) => {
+      const [a, b] = [3 * data.pairs[2 * k], 3 * data.pairs[2 * k + 1]];
+      return SLACK * Math.hypot(home[a] - home[b], home[a + 1] - home[b + 1], home[a + 2] - home[b + 2]);
     });
-    this.somas.computeBoundingSphere();
+    this.firing = new Firing(n, data.pairs, this.long);
+    this.makeTissue();
+    await this.makeCells(n);
+    this.makeAxons();
+    this.makeBursts();
+    this.makeDrift();
+  }
 
-    // A control point per link: the midpoint pushed sideways, so links bow like dendrites.
-    const L = data.pairs.length / 2;
-    this.ctrl = new Float32Array(L * 3);
-    this.nodeLinks = Array.from({ length: n }, () => []);
-    const a = new THREE.Vector3();
-    const b = new THREE.Vector3();
-    const side = new THREE.Vector3();
-    for (let k = 0; k < L; k++) {
-      const ia = data.pairs[2 * k];
-      const ib = data.pairs[2 * k + 1];
-      this.nodeLinks[ia].push(k);
-      this.nodeLinks[ib].push(k);
-      a.fromArray(this.pos, 3 * ia);
-      b.fromArray(this.pos, 3 * ib);
-      const mid = a.clone().add(b).multiplyScalar(0.5);
-      side.subVectors(b, a).cross(mid.lengthSq() > 1 ? mid : new THREE.Vector3(0, 1, 0)).normalize();
-      mid.addScaledVector(side, a.distanceTo(b) * 0.22 * (k % 2 ? 1 : -1));
-      this.ctrl.set([mid.x, mid.y, mid.z], 3 * k);
+  protected homeView(): View {
+    const v = this.fit(0.5, 1.36, 0.92, this.radius.length > 150 ? 1.6 : 4); // room for the branches, not only the bodies
+    return { ...v, dist: Math.max(v.dist, 34) };
+  }
+  protected viewOf(i: number): View {
+    const v = this.rig.view;
+    const dist = this.radius[i] * 7 + 8;
+    return { target: this.at(i), dist, theta: this.clearSide(i, v.theta, 1.4, dist), phi: 1.4 };
+  }
+  /** A new cell buds from its first neighbour, or drifts in from below. */
+  protected birthplace(i: number): V3 {
+    const from = this.data.neighbours[i].find((j) => j < i);
+    if (from !== undefined) return this.at(from);
+    const h = this.at(i);
+    return [h[0], h[1] - 0.6 * this.extent, h[2]];
+  }
+
+  // --- The tissue behind it ---
+
+  /** What's seen in a direction when nothing is there: light spreading through tissue. */
+  private medium(dir: N): N {
+    const { night } = this;
+    const up = dir.dot(vec3(-0.35, 0.75, 0.4)).mul(0.5).add(0.5);
+    const at = dir.xy.add(dir.z.mul(vec2(0.31, -0.23)));
+    const cloud = texture(this.noise, at.mul(0.21).add(this.u.time.mul(0.0011))).level(1).r.mul(0.6).add(texture(this.noise, at.mul(0.55).add(0.4)).level(1).g.mul(0.4));
+    if (night) return mix(vec3(0.0028, 0.0045, 0.012), vec3(0.016, 0.034, 0.06), pow(up, 2.2)).mul(cloud.mul(1.5).add(0.25)).add(vec3(0.012, 0.004, 0.016).mul(smoothstep(0.55, 0.8, cloud)));
+    return mix(vec3(0.5, 0.27, 0.085), vec3(0.98, 0.7, 0.34), pow(up, 0.8)).mul(cloud.mul(0.5).add(0.72));
+  }
+
+  private makeTissue() {
+    const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
+    mat.colorNode = Fn(() => this.medium(normalize(positionWorld.sub(cameraPosition))))();
+    mat.positionNode = positionGeometry.add(cameraPosition); // it goes with the camera, or a big graph would leave it behind
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 24, 16), mat);
+    dome.renderOrder = -10;
+    dome.frustumCulled = false;
+    this.scene.add(dome);
+    const e = this.f.environment;
+    if (e) this.makeCrowdBehind([0, 90, 200, 380, 620][e]);
+  }
+
+  /** The rest of the tissue, far out of focus: dim cells with a nucleus each, and fibres between them. */
+  private makeCrowdBehind(count: number) {
+    const { night, extent } = this;
+    const r = rng(61);
+    const [at, look] = [new Float32Array(4 * count), new Float32Array(4 * count)];
+    const reach = Math.max(extent, 46);
+    const big = Math.max(1, reach / 110);
+    for (let i = 0; i < count; i++) {
+      const [z, a] = [2 * r.u() - 1, 2 * Math.PI * r.u()];
+      const d = reach * (1.25 + 3.4 * r.u() ** 1.4);
+      const s = Math.sqrt(1 - z * z);
+      at.set([d * s * Math.cos(a), 0.75 * d * z, d * s * Math.sin(a), (3.5 + 6.5 * r.u()) * big * (1 + d / reach / 4)], 4 * i);
+      look.set([r.u(), r.u(), 2 * Math.PI * r.u(), i % 5 < 2 ? 1 : 0], 4 * i);
     }
-    this.dendrites = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ transparent: true, depthWrite: false }));
-    this.hot = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ transparent: true, depthWrite: false }));
-    this.hot.renderOrder = 1;
-    this.pulses = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
-      vertexShader: PULSE_VERT,
-      fragmentShader: PULSE_FRAG,
-      uniforms: { uTime: { value: 0 }, uPixel: { value: 1 }, uColour: { value: new THREE.Color() }, uSoft: { value: 1 } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }));
-    this.pulses.frustumCulled = false;
-    this.segs = 0;
-    this.poolSize = 0;
-    this.makeDendrites();
-    this.makePulsePool();
-    this.level = new Float32Array(n);
-    this.nodeSpace.add(this.dendrites, this.hot, this.somas, this.pulses);
-    this.focusDistance = 70;
-  }
-
-  private bezier(k: number, s: number, out: THREE.Vector3) {
-    const { pairs } = this.ctx.data;
-    const i = 3 * pairs[2 * k];
-    const j = 3 * pairs[2 * k + 1];
-    const c = 3 * k;
-    const u = 1 - s;
-    out.set(
-      u * u * this.pos[i] + 2 * u * s * this.ctrl[c] + s * s * this.pos[j],
-      u * u * this.pos[i + 1] + 2 * u * s * this.ctrl[c + 1] + s * s * this.pos[j + 1],
-      u * u * this.pos[i + 2] + 2 * u * s * this.ctrl[c + 2] + s * s * this.pos[j + 2],
-    );
-  }
-
-  /** All dendrites as one LineSegments; segments per curve follow the quality preset. */
-  private makeDendrites() {
-    const segs = this.quality === "low" ? 3 : this.quality === "medium" ? 5 : 8;
-    if (segs === this.segs) return;
-    this.segs = segs;
-    const L = this.ctx.data.pairs.length / 2;
-    const p = new Float32Array(L * this.segs * 6);
-    const v = new THREE.Vector3();
-    let o = 0;
-    for (let k = 0; k < L; k++) {
-      for (let s = 0; s < this.segs; s++) {
-        this.bezier(k, s / this.segs, v);
-        p[o] = v.x; p[o + 1] = v.y; p[o + 2] = v.z;
-        this.bezier(k, (s + 1) / this.segs, v);
-        p[o + 3] = v.x; p[o + 4] = v.y; p[o + 5] = v.z;
-        o += 6;
+    const geo = quads(count);
+    geo.setAttribute("aSpot", new THREE.InstancedBufferAttribute(at, 4));
+    geo.setAttribute("aLook", new THREE.InstancedBufferAttribute(look, 4));
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: night ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const [spot, own] = [attribute("aSpot", "vec4"), attribute("aLook", "vec4")];
+    const to = normalize(cameraPosition.sub(spot.xyz));
+    const x0 = normalize(cross(vec3(0, 1, 0), to));
+    const y0 = cross(to, x0);
+    const [c, s] = [cos(own.z), sin(own.z)];
+    const thin = mix(1, 0.32, own.w); // fibres are long and narrow
+    const q = positionGeometry.xy.mul(vec2(mix(1, 4.2, own.w), thin)).mul(spot.w).mul(1.7);
+    const moved = spot.xyz.add(vec3(sin(this.u.time.mul(0.11).add(own.x.mul(9))), cos(this.u.time.mul(0.09).add(own.y.mul(9))), 0).mul(1.4));
+    mat.positionNode = moved.add(x0.mul(q.x.mul(c).sub(q.y.mul(s)))).add(y0.mul(q.x.mul(s).add(q.y.mul(c))));
+    const [look_, dist] = [varying(own), varying(length(cameraPosition.sub(spot.xyz)))];
+    mat.colorNode = Fn(() => {
+      const p = uv().sub(0.5).mul(2).toVar();
+      const bend = sin(p.x.mul(2.4).add(look_.x.mul(6))).mul(0.3).mul(look_.w);
+      const wob = texture(this.noise, p.mul(0.16).add(look_.xy.mul(3))).level(1).xy.sub(0.5);
+      const d = length(vec2(p.x, p.y.add(bend)).add(wob.mul(0.7)));
+      const edge = smoothstep(1, 0.7, abs(p.x)).mul(smoothstep(1, 0.7, abs(p.y))); // or a bent fibre is cut off straight
+      const body = smoothstep(1, 0.25, d).mul(edge);
+      const nucleus = smoothstep(0.5, 0.2, length(p.add(wob.mul(0.4)).sub(look_.yx.sub(0.5).mul(0.35)))).mul(look_.w.oneMinus());
+      const near = smoothstep(this.depth.mul(0.35), this.depth.mul(0.9), dist); // never a blob in front of the lens
+      const a = body.mul(0.55).add(nucleus.mul(0.6)).mul(near);
+      if (night) {
+        const tone = mix(mix(vec3(0.03, 0.075, 0.13), vec3(0.075, 0.035, 0.11), smoothstep(0.55, 0.95, look_.x)), vec3(0.02, 0.09, 0.085), smoothstep(0.7, 1, look_.y));
+        return vec4(tone.mul(a).mul(0.62).mul(exp(dist.div(reach * -5))), 1);
       }
-    }
-    this.dendrites.geometry.dispose();
-    this.dendrites.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(p, 3));
+      const tone = mix(vec3(0.3, 0.125, 0.035), vec3(0.16, 0.075, 0.05), look_.x);
+      return vec4(tone, a.mul(0.42).mul(exp(dist.div(reach * -5))));
+    })();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -5;
+    this.scene.add(mesh);
   }
 
-  private makePulsePool() {
-    const size = Math.round(600 * this.amount()) + 64;
-    if (size === this.poolSize) return;
-    this.poolSize = size;
-    const g = new THREE.BufferGeometry();
-    for (const [name, w] of [["aFrom", 3], ["aCtrl", 3], ["aTo", 3], ["aStart", 1], ["aSpeed", 1]] as const) {
-      const attr = new THREE.BufferAttribute(new Float32Array(size * w), w);
-      attr.setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute(name, attr);
-    }
-    (g.getAttribute("aStart") as THREE.BufferAttribute).array.fill(-1e9);
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(size * 3), 3));
-    this.pulses.geometry.dispose();
-    this.pulses.geometry = g;
-    this.slot = 0;
+  /** The fluid isn't clear: what's further away than the subject sinks into it. */
+  protected air(colour: N, viewZ: N): N {
+    const { night } = this;
+    return Fn(() => {
+      const c = colour.toVar();
+      const d = viewZ.negate();
+      const far = this.toWorld.mul(vec4(uv().mul(vec2(2, -2)).add(vec2(-1, 1)), 0.5, 1));
+      const dir = normalize(far.xyz.div(far.w).sub(cameraPosition));
+      const murk = d.sub(this.depth.mul(1.05)).div(this.depth.max(40)).max(0);
+      const t = exp(murk.mul(night ? -0.85 : -0.42)).mul(d.lessThan(3000).select(1, 0)).oneMinus();
+      return vec4(mix(c.rgb, this.medium(dir).mul(night ? 1.15 : 1), t.mul(d.lessThan(3000).select(1, 0)).mul(0.92)), 1);
+    })();
   }
 
-  /** Fire a pulse along link k, from end `from` (0 = source, 1 = target). */
-  private fire(k: number, from: 0 | 1, speed: number) {
-    const g = this.pulses.geometry;
-    const size = (g.getAttribute("aStart") as THREE.BufferAttribute).count;
-    const s = this.slot++ % size;
-    const { pairs } = this.ctx.data;
-    const i = 3 * pairs[2 * k + from];
-    const j = 3 * pairs[2 * k + 1 - from];
-    const set = (name: string, vals: ArrayLike<number>) => {
-      const a = g.getAttribute(name) as THREE.BufferAttribute;
-      (a.array as Float32Array).set(vals, s * a.itemSize);
-      a.addUpdateRange(s * a.itemSize, a.itemSize);
-      a.needsUpdate = true;
+  // --- Cells ---
+
+  private quat(id: N): N {
+    const [a, b, c] = [seedOf(id, 11), seedOf(id, 12).mul(6.2832), seedOf(id, 13).mul(6.2832)];
+    const [p, q] = [sqrt(a.oneMinus()), sqrt(a)];
+    return vec4(sin(b).mul(p), cos(b).mul(p), sin(c).mul(q), cos(c).mul(q));
+  }
+
+  /** Puts something of cell `id`, given in its own space, into the world: turned, leaning, its branches trailing. */
+  private grown(id: N, local: N, along: N) {
+    const [at, was, lean, look] = [this.pages.read(id, AT), this.pages.read(id, WAS), this.pages.read(id, LEAN), this.pages.read(id, LOOK)];
+    const q = this.quat(id);
+    const size = look.z.mul(BODY).mul(smoothstep(0, 1, at.w));
+    const free = along.mul(along);
+    const sway = (t: N) => {
+      const p = local.mul(0.55);
+      return vec3(sin(t.mul(0.61).add(p.y).add(look.w.mul(40))), sin(t.mul(0.47).add(p.z).add(look.w.mul(71))), sin(t.mul(0.53).add(p.x).add(look.w.mul(23)))).mul(free.mul(0.34));
     };
-    set("aFrom", this.pos.subarray(i, i + 3));
-    set("aTo", this.pos.subarray(j, j + 3));
-    set("aCtrl", this.ctrl.subarray(3 * k, 3 * k + 3));
-    set("aStart", [this.time]);
-    set("aSpeed", [speed]);
+    const place = (home: N, l: N, t: N) => home.xyz.add(leanBy(turned(local.add(sway(t)), q).mul(size), l.mul(free.mul(1.6).add(0.6))));
+    const t = this.u.time;
+    return { now: place(at, lean.xy, t), then: place(was, lean.zw, t.sub(this.u.dt)), turn: (v: N) => leanBy(turned(v, q), lean.xy), q, size, at };
   }
 
-  private linksOf(i: number) {
-    return (this.nodeLinks[i] ?? []).filter((k) => k < this.state.shownLinks);
+  /** How brightly a cell is lit: the focus, and the flash as it fires. */
+  private lit(id: N): N {
+    const look = this.pages.read(id, LOOK);
+    return vec2(mix(0.22, 1, smoothstep(0.3, 1, look.x)).add(look.x.sub(1).max(0).mul(0.12)), look.y);
   }
 
-  private shownLinks = 0;
-  protected cut(nodes: number, links: number) {
-    this.somas.count = nodes;
-    if (links < this.shownLinks) { // the timeline went back: stop signals on links that are gone
-      const start = this.pulses.geometry.getAttribute("aStart") as THREE.BufferAttribute;
-      start.array.fill(-1e9);
-      start.clearUpdateRanges();
-      start.needsUpdate = true;
+  private tissue(): THREE.MeshBasicNodeMaterial {
+    const { night } = this;
+    const m = this.f.material;
+    const mat = new THREE.MeshBasicNodeMaterial();
+    const id = attribute("aId", "float");
+    const branch = attribute("aBranch", "vec3");
+    const normal = attribute("normal", "vec3");
+    const place = this.grown(id, positionGeometry, branch.x);
+    mat.positionNode = place.now;
+    if (this.f.temporal) mat.mrtNode = mrt({ velocity: motion(place.now, place.then) });
+    const inverse = vec4(place.q.xyz.negate(), place.q.w);
+    const [local, nLocal, nWorld, b] = [varying(positionGeometry), varying(normal), varying(place.turn(normal)), varying(branch)];
+    const eye = varying(turned(cameraPosition.sub(place.at.xyz), inverse).div(place.size.max(1e-3)));
+    const tint = varying(this.stain(id));
+    const [lit, seed] = [varying(this.lit(id)), varying(seedOf(id, 5))];
+    mat.colorNode = Fn(() => {
+      const look = normalize(cameraPosition.sub(positionWorld));
+      const nl = normalize(nLocal).toVar();
+      const bump = float(0).toVar();
+      if (m >= 1) {
+        // A membrane is never smooth: soft folds, and up close a fine grain.
+        const w = pow(abs(nl), vec3(4));
+        const tri = (k: number, ch: "r" | "g" | "b"): N => {
+          const q = local.mul(k).add(seed.mul(9));
+          return texture(this.noise, q.yz)[ch].mul(w.x).add(texture(this.noise, q.zx)[ch].mul(w.y)).add(texture(this.noise, q.xy)[ch].mul(w.z)).div(w.x.add(w.y).add(w.z)).sub(0.5);
+        };
+        bump.assign(tri(0.13, "r").mul(0.7).add(tri(0.47, "g").mul(0.5)));
+        if (m >= 3) bump.addAssign(tri(1.9, "b").mul(0.4));
+        const e = 0.05;
+        const slope = (o: V3): N => texture(this.noise, local.add(vec3(...o)).yz.mul(0.47)).g.add(texture(this.noise, local.add(vec3(...o)).xy.mul(0.47)).g);
+        const [gx, gy, gz] = [slope([e, 0, 0]), slope([0, e, 0]), slope([0, 0, e])];
+        const g0 = slope([0, 0, 0]);
+        nl.subAssign(vec3(gx.sub(g0), gy.sub(g0), gz.sub(g0)).mul(m >= 2 ? 1.5 : 1));
+      }
+      const nw = normalize(nWorld.add(nl.sub(normalize(nLocal)).mul(0.8)));
+      const facing = dot(nw, look).clamp(0, 1);
+      const rim = pow(facing.oneMinus(), 2.6);
+      const thin = exp(b.y.mul(-5)); // 1 at the finest tips
+      const along = b.x;
+
+      // Inside the body floats the nucleus, seen through the membrane.
+      const dir = normalize(local.sub(eye));
+      const mid = vec3(seed.sub(0.5).mul(0.3), 0.06, fract(seed.mul(7)).sub(0.5).mul(0.3));
+      const oc = local.sub(mid);
+      const half = dot(oc, dir);
+      const off2 = dot(oc, oc).sub(half.mul(half));
+      const chord = sqrt(float(0.23).sub(off2).max(0)).mul(2.08); // 0 at its edge, 1 through its middle
+      const inBody = smoothstep(0.12, 0, along).mul(m >= 2 ? 1 : 0.7);
+      const deep = local.add(dir.mul(half.negate()));
+      const grain = texture(this.noise, deep.xy.mul(0.6).add(deep.z)).b;
+      const kernel = smoothstep(0.02, 0.5, chord).mul(inBody);
+      const seedling = exp(dot(deep.sub(mid).sub(vec3(0.1, 0.07, 0)), deep.sub(mid).sub(vec3(0.1, 0.07, 0))).mul(-55)).mul(kernel); // the nucleolus
+
+      const flash = lit.y;
+      if (!night) {
+        // Silver stain: it lets the amber light through only where the branch is thin.
+        const dye = mix(tint, vec3(dot(tint, vec3(0.33))), 0.08);
+        const top = nw.y.mul(0.5).add(0.5);
+        const body = dye.mul(mix(0.045, 0.15, top)).mul(bump.mul(0.9).add(1)).mul(kernel.mul(-0.35).add(1));
+        const through = vec3(0.5, 0.42, 0.34).mul(dye.mul(0.92).add(0.08)) // truly amber light would turn blue stain brown, and it has to match the legend
+         .mul(thin.mul(0.26).add(rim.mul(0.22)));
+        const wet = pow(dot(reflectOf(look, nw), normalize(vec3(-0.35, 0.75, 0.4))).max(0), 24).mul(0.05);
+        const c = body.add(through).add(vec3(1, 0.74, 0.4).mul(wet)).add(dye.mul(flash).mul(0.3));
+        return mix(vec3(0.72, 0.46, 0.18), c, lit.x.clamp(0.5, 1));
+      }
+      // A soft lamp above and behind, a weaker one near the lens, and light that soaks through what's thin.
+      const lamp = normalize(vec3(-0.45, 0.62, -0.5));
+      const wrap = dot(nw, lamp).mul(0.6).add(0.4).max(0);
+      const near = dot(nw, normalize(look.add(vec3(0.25, 0.3, 0)))).max(0);
+      const soak = pow(dot(look.negate(), lamp).mul(0.5).add(0.5), 2).mul(thin.mul(0.9).add(0.25));
+      const flesh = tint.mul(pow(wrap, 1.6).mul(0.5).add(near.mul(0.13)).add(0.025)).mul(bump.mul(1.9).add(1));
+      const pale = mix(tint, vec3(0.75, 0.9, 1), 0.3);
+      const wet = pow(dot(reflectOf(look, nw), lamp).max(0), 30).mul(0.35).add(pow(dot(reflectOf(look, nw), normalize(vec3(0.5, 0.7, 0.55))).max(0), 60).mul(0.4));
+      const kernelLight = tint.mul(mix(0.16, 0.62, smoothstep(0.35, 0.75, grain))).mul(near.mul(0.7).add(0.45)).add(pale.mul(seedling).mul(0.8));
+      const skin = mix(flesh, kernelLight, kernel.mul(0.78));
+      const c = skin.add(tint.mul(soak).mul(0.7)).add(pale.mul(rim).mul(0.55)).add(pale.mul(wet));
+      const fire = mix(tint, vec3(1, 0.95, 0.85), 0.25).mul(flash).mul(pow(facing, 1.5).mul(0.8).add(0.12)).mul(bump.mul(1.6).add(1)).mul(mix(1.5, 0.4, smoothstep(0, 0.7, along)).add(kernel.mul(1.1))); // it's inside the cell, so deepest where there's most of it
+      return c.mul(0.85).mul(lit.x).add(fire);
+    })();
+    return mat;
+  }
+
+  /** The stain as light: green leans a little towards blue, or the warm lamps turn it yellow. */
+  private stain(id: N): N {
+    return this.pages.read(id, TINT).xyz;
+  }
+
+  private async makeCells(n: number) {
+    const { f } = this;
+    const own = n <= 15;
+    const kinds = own ? n : SHAPES;
+    // The best a cell can look at this preset, then plainer ones from these radii in px downwards.
+    const levels = f.material >= 2 ? [[2, 46], [1, 13], [0, 3.4]] : f.material ? [[1, 22], [0, 3.4]] : [[1, 40], [0, 4.5]];
+    const shapes = await cells(kinds, levels.map((l) => l[0]) as (0 | 1 | 2)[], f.material >= 3 ? (f.material >= 4 ? 1 : 0.5) : 0);
+    const mat = this.tissue();
+    const far = speckle();
+    for (let k = 0; k < kinds; k++) {
+      const crowd = new Crowd([...levels.map(([, from], j) => {
+        const c = shapes[k][j];
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(c.position, 3));
+        g.setAttribute("normal", new THREE.BufferAttribute(c.normal, 3));
+        g.setAttribute("aBranch", new THREE.BufferAttribute(c.branch, 3));
+        g.setIndex(new THREE.BufferAttribute(c.index, 1));
+        return { geometry: g, from };
+      }), { geometry: far, from: 0 }], mat, own ? 1 : Math.ceil(n / kinds));
+      this.kinds.push({ crowd, own: (i) => i % kinds === k });
+      this.scene.add(...crowd.meshes);
     }
-    this.shownLinks = links;
-    this.dendrites.geometry.setDrawRange(0, 2 * this.segs * links);
   }
 
-  setState(state: Parameters<ThreeStyle["setState"]>[0]) {
-    const opened = state.selected !== null && state.selected !== this.state?.selected;
-    super.setState(state);
-    if (opened && !state.reducedMotion) {
-      for (const k of this.linksOf(state.selected!)) this.fire(k, this.ctx.data.pairs[2 * k] === state.selected ? 0 : 1, 0.9);
-    }
+  // --- Axons ---
+
+  private makeAxons() {
+    const { data, f, night, world } = this;
+    const parts = [14, 22, f.cordPoints ? 64 : 34][f.links - 1];
+    const cords = (this.cords = new Cords(world, data, parts, SLACK));
+    if (cords.texture) this.own(cords.texture);
+    this.sent = new THREE.InstancedBufferAttribute(this.firing.sent, 2);
+    cords.geometry.setAttribute("aSent", this.sent);
+    const { pair, hot, long } = cords;
+    const [ra, rb] = [this.pages.read(pair.x, LOOK).z, this.pages.read(pair.y, LOOK).z];
+    const s = fract(pair.x.mul(0.371).add(pair.y.mul(0.717)));
+    // Axons wander: nothing in tissue runs straight.
+    const roam = min(long.mul(0.075), 5);
+    const wander = (t: N): N => {
+      const w = sin(t.mul(3.1416)).mul(roam);
+      const a = t.mul(min(long, 110)).mul(0.11); // long ones wander in longer curves, or their few parts would show
+      return vec3(sin(a.add(s.mul(40))).add(sin(a.mul(2.3).add(s.mul(17))).mul(0.4)), sin(a.mul(1.2).add(s.mul(71))).add(sin(a.mul(2.7).add(s.mul(31))).mul(0.35)), cos(a.mul(0.9).add(s.mul(53)))).mul(w);
+    };
+    const knot = (id: N, now: boolean) => this.pages.read(id, now ? AT : WAS).xyz;
+    // It ends in a bulb just short of the other cell's skin.
+    const end = float(1).sub(rb.mul(BODY * 1.12).add(0.25).div(long)).max(0.5);
+    const x = positionGeometry.x.add(0.5);
+    const t = x.mul(end);
+    const [now, then] = [cords.curve(true, knot, wander), cords.curve(false, knot, wander)];
+    const [p, q] = [now(t), then(t)];
+    const dir = normalize(now(t.add(0.012)).sub(now(t.sub(0.012).max(0))).add(vec3(1e-5, 0, 0)));
+    const to = cameraPosition.sub(p);
+    const side = normalize(cross(dir, to));
+    const gone = t.mul(long); // units from the first cell's middle
+    const left = end.sub(t).mul(long); // and from the synapse
+    const root = ra.mul(0.34).mul(exp(gone.sub(ra.mul(0.6)).max(0).div(ra.mul(0.55)).negate())).mul(length(cross(dir, normalize(to)))); // seen end-on it's hidden in the body
+    const bulb = exp(pow(left.sub(0.42).div(0.36), 2).negate()).mul(0.3);
+    const beads = pow(sin(gone.mul(0.9).add(s.mul(20))).mul(0.5).add(0.5), 6).mul(0.05);
+    const real = root.add(0.15).add(beads).add(bulb).mul(hot.mul(0.18).add(1)).mul(mix(0.45, 1, max(this.pages.read(pair.x, LOOK).x, this.pages.read(pair.y, LOOK).x).min(1))).mul(smoothstep(-0.02, 0.35, left).mul(0.9).add(0.1)).mul(smoothstep(ra.mul(0.42), ra.mul(0.78), gone)); // it starts at the skin
+    const wide = max(real, length(to).mul(this.pixel).mul(0.6));
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide });
+    mat.positionNode = p.add(side.mul(positionGeometry.y).mul(wide));
+    if (f.temporal) mat.mrtNode = mrt({ velocity: motion(p, q) });
+    const since = attribute("aSent", "vec2");
+    // Packed: WebGPU passes at most 16 values from vertex to fragment.
+    const v1 = varying(vec4(x, positionGeometry.y, real.div(wide), hot));
+    const v2 = varying(vec4(long, left, gone, s));
+    const [vt, vs, vw, vh, vLong, vLeft, vGone, vSeed] = [v1.x, v1.y, v1.z, v1.w, v2.x, v2.y, v2.z, v2.w];
+    const [vSide, vDir] = [varying(side), varying(dir)];
+    const v3 = varying(vec4(this.lit(pair.x), this.lit(pair.y)));
+    const [la, lb] = [v3.xy, v3.zw];
+    const [v4, v5] = [varying(vec4(this.stain(pair.x), since.x)), varying(vec4(this.stain(pair.y), since.y))];
+    const [ta, tb, sentA, sentB] = [v4.xyz, v5.xyz, v4.w, v5.w];
+    mat.colorNode = Fn(() => {
+      const look = normalize(cameraPosition.sub(positionWorld));
+      // Round, although it's a ribbon: the normal turns across it.
+      const h = sqrt(vs.mul(vs).oneMinus().max(0));
+      const grain = texture(this.noise, vec2(vGone.mul(0.19), vs.mul(0.12).add(vSeed))).r.sub(0.5);
+      const n = normalize(vSide.mul(vs).add(look.mul(h)).add(vDir.mul(grain.mul(0.5))));
+      const tint = mix(ta, tb, smoothstep(0.6, 1, vt)).toVar();
+      const rim = pow(h.oneMinus(), 1.6);
+      const dim = mix(min(la.x, lb.x), max(la.x, lb.x).max(1), vh);
+      const run = (t0: N, from: N): N => {
+        const at = this.u.time.sub(t0).mul(SPEED);
+        const d = from.sub(at);
+        const tail = exp(d.min(0).mul(0.28)).mul(exp(d.max(0).mul(-1.6)));
+        return tail.mul(smoothstep(vLong.add(14), vLong, at)).mul(smoothstep(0, 2, at)); // it dies away at the far end
+      };
+      // Faint ones take the fluid's colour rather than being see-through: the murk is laid on by depth.
+      const murk = this.medium(look.negate());
+      const pulse = run(sentA, vGone).add(run(sentB, vLong.sub(vGone))).mul(smoothstep(2, 6, vGone)); // inside the cell, the cell itself lights up
+      if (!night) {
+        const dye = mix(tint, vec3(dot(tint, vec3(0.33))), 0.2);
+        const c = dye.mul(0.1).add(vec3(0.3, 0.16, 0.05).mul(rim.mul(0.5).add(0.12))).mul(grain.mul(0.7).add(1)).add(dye.mul(pulse).mul(0.9));
+        return vec4(mix(murk, c, dim.clamp(0.5, 1)), vw);
+      }
+      const lamp = normalize(vec3(-0.45, 0.62, -0.5));
+      const flesh = mix(tint, vec3(0.5, 0.62, 0.72), smoothstep(4, 14, vGone).mul(smoothstep(1, 8, vLeft)).mul(0.42)); // its cell's colour at the root
+      const c = flesh.mul(dot(n, lamp).mul(0.5).add(0.5).mul(0.3).add(h.mul(0.1)).mul(exp(vGone.mul(-0.16)).mul(0.7).add(1))).mul(grain.mul(1.1).add(1)).add(flesh.mul(rim).mul(0.3))
+        .add(tint.mul(exp(vLeft.mul(-1.4))).mul(0.18)).add(vec3(0.9, 0.97, 1).mul(pow(dot(reflectOf(look, n), lamp).max(0), 28)).mul(0.18));
+      const fire = mix(tint, vec3(1, 0.93, 0.8), 0.4).mul(pulse).mul(h.mul(0.8).add(0.3)).mul(3.2);
+      return vec4(mix(murk, c, dim.clamp(0.2, 1)).add(fire), vw.max(pulse.clamp(0, 1).mul(0.8)));
+    })();
+    this.axons = new THREE.Mesh(cords.geometry, mat);
+    this.axons.frustumCulled = false;
+    this.axons.renderOrder = 2;
+    this.scene.add(this.axons);
   }
 
-  protected qualityChanged() {
-    if (!this.dendrites) return;
-    this.makeDendrites();
-    this.makePulsePool();
-    this.paint();
-    const px = this.renderer.getPixelRatio();
-    (this.pulses.material as THREE.ShaderMaterial).uniforms.uPixel.value = px;
+  // --- Synapses ---
+
+  /** What an impulse sets free at the synapse: a puff of specks that spreads and fades. */
+  private makeBursts() {
+    const each = Math.round(SPECKS * Math.min(1, 0.3 + this.f.decoration * 0.25));
+    const geo = quads(BURSTS * each);
+    const [spots, tints] = [uniformArray(this.bursts), uniformArray(this.burstOf)];
+    const k = instanceIndex.mod(BURSTS);
+    const [b, tint] = [spots.element(k), tints.element(k)];
+    const age = this.u.time.sub(b.w);
+    const own = vec3(hash(instanceIndex), hash(instanceIndex.add(5000)), hash(instanceIndex.add(9000)));
+    const dir = normalize(own.sub(0.5).add(1e-4));
+    const at = b.xyz.add(dir.mul(exp(age.mul(-2.4)).oneMinus()).mul(own.x.mul(2.6).add(0.5)));
+    const size = own.y.mul(0.09).add(0.05);
+    const to = cameraPosition.sub(at);
+    const x = normalize(cross(vec3(0, 1, 0), to));
+    const wide = max(size, length(to).mul(this.pixel).mul(0.9)).mul(age.lessThan(1.6).select(1, 0));
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: this.night ? THREE.AdditiveBlending : THREE.NormalBlending });
+    mat.positionNode = at.add(x.mul(positionGeometry.x).add(normalize(cross(to, x)).mul(positionGeometry.y)).mul(wide));
+    const fade = varying(smoothstep(0, 0.2, age).mul(smoothstep(1.6, 0.3, age)).mul(size.div(wide.max(1e-3)).min(1)));
+    const c = varying(tint.xyz);
+    mat.colorNode = Fn(() => {
+      const d = length(uv().sub(0.5)).mul(2);
+      const a = smoothstep(1, 0.3, d).mul(fade);
+      return this.night ? vec4(mix(c, vec3(1, 0.92, 0.8), 0.35).mul(a).mul(2.4), 1) : vec4(c.mul(0.3), a.mul(0.8));
+    })();
+    this.burstMesh = new THREE.Mesh(geo, mat);
+    this.burstMesh.frustumCulled = false;
+    this.burstMesh.renderOrder = 7;
+    this.scene.add(this.burstMesh);
   }
+
+  private puff(k: number, way: 0 | 1) {
+    const { pairs } = this.data;
+    const [i, j] = [pairs[2 * k + way], pairs[2 * k + 1 - way]];
+    const [a, b] = [this.at(i), this.at(j)];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) || 1;
+    const r = this.radius[j] * BODY * 1.1 + 0.3;
+    const s = this.burst++ % BURSTS;
+    this.bursts[s].set(b[0] + ((a[0] - b[0]) / d) * r, b[1] + ((a[1] - b[1]) / d) * r, b[2] + ((a[2] - b[2]) / d) * r, this.time);
+    const o = this.pages.slot(i, TINT);
+    this.burstOf[s].set(this.pages.data[o], this.pages.data[o + 1], this.pages.data[o + 2], 1);
+  }
+
+  private makeDrift() {
+    const { night, f } = this;
+    const wide = Math.max(this.extent * 2.6, 90);
+    const count = Math.round(520 * f.decoration);
+    const t = this.u.time;
+    this.drift = adrift({
+      count, life: 16, lag: 1.1, reach: this.extent * 0.2, shove: 14, least: 0.8, solid: !night,
+      spot: (k) => vec3(hash(k), hash(k.add(count)), hash(k.add(2 * count))).sub(0.5).mul(vec3(wide, wide * 0.8, wide)),
+      flow: (p) => vec3(0.5, -0.25, 0.2).add(swirl(p, t, 26, 1.3)),
+      size: (own) => pow(own, 5).mul(0.42).add(0.06),
+      colour: (own) => (night ? mix(vec3(0.1, 0.17, 0.24), vec3(0.24, 0.26, 0.22), own) : vec3(0.26, 0.12, 0.04)),
+      shape: (d) => smoothstep(1, 0.35, d).mul(0.6),
+    }, this.stage.renderer, this.u, this.pixel, this.pages, this.shown, f.feels, f.temporal);
+    this.scene.add(this.drift.mesh);
+  }
+
+  // --- Changes ---
 
   protected paint() {
-    if (!this.somas) return;
-    const t = this.ctx.tokens;
-    const { data } = this.ctx;
-    const nodes = data.nodes;
-    const n = nodes.length;
-    const dark = this.state.mode === "dark";
-    const cols = nodeColours(t, data, this.state.colourMode === "group");
-    focusLevels(n, this.state, this.level);
-    const bg = colour(t.bg);
-    const sel = colour(t.selected);
-    const c = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      c.setRGB(cols[3 * i], cols[3 * i + 1], cols[3 * i + 2]);
-      if (i === this.state.selected || i === this.state.hover) c.copy(sel);
-      else if (this.level[i] < 1) c.lerp(bg, 0.75);
-      else if (dark && this.level[i] > 1) c.multiplyScalar(1.4);
-      this.somas.setColorAt(i, c);
+    if (!this.axons) return;
+    const { ctx, state, data, pages } = this;
+    const c = nodeColours(ctx.tokens, data, state.colourMode === "group");
+    for (let i = 0; i < data.nodes.length; i++) {
+      const peak = Math.max(c[3 * i], c[3 * i + 1], c[3 * i + 2], 1e-3);
+      pages.data.set([c[3 * i] / peak, c[3 * i + 1] / peak, c[3 * i + 2] / peak, 1], pages.slot(i, TINT));
     }
-    this.somas.instanceColor!.needsUpdate = true;
+    this.cords.mark(state.hover ?? state.selected);
+  }
 
-    // Dendrite colour: uniform subtle link colour on the base mesh, and only focused links in the hot overlay
-    // (avoids rewriting hundreds of thousands of vertices on hover and keeps light-mode normal blending pale).
-    const link = colour(t.link);
-    const hot = colour(t.accent);
-    const any = this.state.focus.size > 0;
-    const centre = centreOf(this.state);
-    const dm = this.dendrites.material as THREE.LineBasicMaterial;
-    dm.color.copy(link);
-    dm.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-    dm.opacity = Math.min(1, t.linkAlpha * (dark ? 0.4 : 0.45) * (any ? 0.35 : 1));
+  protected cut(nodes: number, links: number) {
+    this.cords.cut(links);
+    this.axons.visible = links > 0;
+    this.shown.value = nodes;
+  }
 
-    const links = centre !== null ? this.linksOf(centre) : [];
-    const hp = new Float32Array(links.length * this.segs * 6);
-    const v = new THREE.Vector3();
-    let o = 0;
-    for (const k of links) {
-      for (let s = 0; s < this.segs; s++) {
-        this.bezier(k, s / this.segs, v);
-        hp[o] = v.x; hp[o + 1] = v.y; hp[o + 2] = v.z;
-        this.bezier(k, (s + 1) / this.segs, v);
-        hp[o + 3] = v.x; hp[o + 4] = v.y; hp[o + 5] = v.z;
-        o += 6;
-      }
-    }
-    this.hot.geometry.dispose();
-    this.hot.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(hp, 3));
-    const hm = this.hot.material as THREE.LineBasicMaterial;
-    hm.color.copy(hot);
-    hm.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-    hm.opacity = 0.9;
-
-    const pm = this.pulses.material as THREE.ShaderMaterial;
-    pm.uniforms.uColour.value.copy(dark ? colour(t.selected).lerp(hot, 0.3) : hot.clone().multiplyScalar(0.7));
-    pm.uniforms.uSoft.value = dark ? 1 : 0;
-    pm.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-    this.pulses.visible = !this.state.reducedMotion;
+  /** Opening a page makes its cell fire; the others follow when the impulses reach them. */
+  wave(from: number) {
+    this.firing.excite(from);
+  }
+  protected pulsed(at: V3) {
+    // What the pulse washes over fires, nearest first.
+    const near = [...this.data.nodes.keys()].filter((i) => i < this.state.shownNodes)
+      .map((i) => [Math.hypot(...this.at(i).map((v, a) => v - at[a])), i]).sort((a, b) => a[0] - b[0]);
+    for (const [d, i] of near.slice(0, 6)) if (d < 0.5 * this.rig.dist) this.firing.excite(i);
   }
 
   protected tick(dt: number) {
-    if (this.state.reducedMotion) return;
-    this.time += dt;
-    (this.pulses.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;
-    const { data } = this.ctx;
-    const L = this.state.shownLinks;
-    if (!L) return;
-    // Ambient firing, scaled by the quality preset: hubs fire more often (pick a node by degree, then a link).
-    if (this.time > this.nextAmbient) {
-      this.nextAmbient = this.time + (0.06 / this.amount()) * Math.max(1, 40 / L); // a few links fire now and then, not in a stream
-      this.fire(Math.floor(this.rand.u() * L), this.rand.u() < 0.5 ? 0 : 1, 0.5 + this.rand.u() * 0.5);
-    }
-    const centre = centreOf(this.state);
-    if (centre !== null && this.time > this.nextFocus) {
-      this.nextFocus = this.time + 0.35;
-      for (const k of this.linksOf(centre).slice(0, 24)) this.fire(k, data.pairs[2 * k] === centre ? 0 : 1, 1.1);
-    }
+    const { camera, state } = this;
+    this.pixel.value = this.rig.tall / Math.max(1, this.height.value);
+    this.depth.value = this.rig.dist;
+    this.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    for (const { crowd, own } of this.kinds) crowd.sort(this, this.height.value, own);
+    this.cords.move(this.time, camera.position, state.shownLinks);
+    if (dt <= 0) return;
+    this.firing.step(dt, state.shownNodes, state.shownLinks, state.hover, (i) => this.flare(i, 0.9), (k, way) => this.puff(k, way));
+    this.sent.needsUpdate = true;
   }
+
+  protected before(renderer: THREE.WebGPURenderer) {
+    if (this.drift && !this.state.reducedMotion) renderer.compute(this.drift.step);
+  }
+}
+
+/** Brings clusters together: tissue has no empty rooms in it. Stragglers come in further than the rest. */
+function gather(home: Float32Array, clusterOf: ArrayLike<number>, share: number, tail: boolean) {
+  const sums = new Map<number, number[]>();
+  const n = home.length / 3;
+  for (let i = 0; i < n; i++) {
+    const s = sums.get(clusterOf[i]) ?? [0, 0, 0, 0];
+    for (let a = 0; a < 3; a++) s[a] += home[3 * i + a];
+    s[3]++;
+    sums.set(clusterOf[i], s);
+  }
+  const far = Float32Array.from({ length: n }, (_, i) => Math.hypot(home[3 * i], home[3 * i + 1], home[3 * i + 2])).sort()[Math.floor(0.8 * n)];
+  for (let i = 0; i < n; i++) {
+    const s = sums.get(clusterOf[i])!;
+    for (let a = 0; a < 3; a++) home[3 * i + a] -= (share * s[a]) / s[3];
+    const d = Math.hypot(home[3 * i], home[3 * i + 1], home[3 * i + 2]);
+    const most = 0.62 * far;
+    if (tail && d > most) for (let a = 0; a < 3; a++) home[3 * i + a] *= (most + (d - most) * 0.35) / d;
+  }
+}
+
+const reflectOf = (look: N, n: N): N => n.mul(dot(n, look).mul(2)).sub(look);
+
+/** A cell too far away for its shape to be made out: a small body with five spikes, never a dot. */
+function speckle() {
+  const [p, n, b, index]: number[][] = [[], [], [], []];
+  const body = new THREE.IcosahedronGeometry(0.95, 1);
+  const at = body.attributes.position.array;
+  for (let k = 0; k < at.length; k += 3) {
+    p.push(at[k] * 0.9, at[k + 1] * 1.25, at[k + 2] * 0.9);
+    n.push(at[k] / 0.95, at[k + 1] / 0.95, at[k + 2] / 0.95);
+    b.push(0, 0.8, 0.5);
+    index.push(k / 3);
+  }
+  const ways = [[0.1, 1, 0.1], [-0.8, -0.5, 0.3], [0.7, -0.6, 0.4], [0.1, -0.5, -0.9], [0.6, 0.3, -0.6]];
+  ways.forEach((w, j) => {
+    const d = new THREE.Vector3(...(w as V3)).normalize();
+    const x = new THREE.Vector3(d.y, -d.x, 0.3).cross(d).normalize();
+    const y = d.clone().cross(x);
+    const [first, long] = [p.length / 3, j ? 4.2 : 6.2];
+    for (let k = 0; k < 3; k++) {
+      const s = x.clone().multiplyScalar(Math.cos(2.0944 * k)).addScaledVector(y, Math.sin(2.0944 * k));
+      const foot = d.clone().multiplyScalar(0.6).addScaledVector(s, 0.42);
+      p.push(...foot.toArray());
+      n.push(...s.toArray());
+      b.push(0.05, 0.4, j / 5);
+    }
+    p.push(...d.clone().multiplyScalar(long).toArray());
+    n.push(...d.toArray());
+    b.push(1, 0.03, j / 5);
+    for (let k = 0; k < 3; k++) index.push(first + k, first + ((k + 1) % 3), first + 3);
+  });
+  body.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3));
+  g.setAttribute("aBranch", new THREE.Float32BufferAttribute(b, 3));
+  g.setIndex(index);
+  return g;
 }

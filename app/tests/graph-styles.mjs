@@ -178,6 +178,7 @@ async function features() {
 
   // Quality, saved with the style across a restart.
   await page.locator("input[name=graph-quality][value=low]").check();
+  await page.waitForFunction(() => ((d) => d.quality === "low" && d.state === "ready")(document.querySelector(".graph-canvas").dataset), null, { timeout: 5000 }).catch(() => {});
   check("quality applies live", (await data()).quality === "low");
   await choose(page, "constellation");
   await page.reload();
@@ -209,7 +210,7 @@ async function fallback() {
 }
 
 /** The rebuilt styles at every preset, on both ways of drawing, and what happens when the device goes away. */
-const STAGED = ["lantern"];
+const STAGED = ["lantern", "neural"];
 async function presets(noWebgpu) {
   const on = noWebgpu ? "webgl2" : "webgpu";
   const page = await open(GRAPHS[15], { noWebgpu });
@@ -230,10 +231,16 @@ async function presets(noWebgpu) {
     }
     const lose = () => page.evaluate(() => (window.__devices.length ? window.__devices.at(-1).device.destroy() : window.__contexts.at(-1).getExtension("WEBGL_lose_context").loseContext()));
     if (noWebgpu) {
+      await page.evaluate(() => (window.__lanternGraph.lostAt = -Infinity)); // the last style's loss doesn't count
       await lose();
       await page.waitForTimeout(1500);
       await ready(page, id);
       check(`${id} on ${on}: a lost context is rebuilt`, (await lit(page)) > 200);
+      if (id === STAGED.at(-1)) {
+        await lose();
+        await ready(page, "flat");
+        check("lost twice in a minute: the flat map", (await stage(page).getAttribute("data-style")) === "flat");
+      }
     }
   }
   await page.context().close();
