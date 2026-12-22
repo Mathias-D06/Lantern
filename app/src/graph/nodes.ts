@@ -1,6 +1,7 @@
 // Shader pieces that styles share, in TSL, three.js's shader language: it runs on WebGPU and on its WebGL2 backend.
 // Page positions reach the shaders through one small data texture, because that works the same on both (X3).
 import * as THREE from "three/webgpu";
+import * as tsl from "three/tsl";
 import {
   Fn, Loop, cos, exp, float, fract, instanceIndex, int, interleavedGradientNoise, ivec2, max, mix, mrt, positionWorld,
   rtt, screenCoordinate, sin, smoothstep, sqrt, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
@@ -9,6 +10,7 @@ import {
 /** TSL's types can't follow nodes through our helpers, so nodes are plain here and checked by the shader compiler. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type N = any;
+export const TSL = tsl as unknown as Record<string, N>;
 
 // --- What every page's shader needs to know ---
 

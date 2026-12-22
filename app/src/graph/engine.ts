@@ -537,6 +537,7 @@ export class GraphEngine {
   private chooseLabels(a: StyleAdapter, data: Data) {
     const { hover, selected, shownNodes } = this.state;
     this.named = [];
+    let looks = 60; // a page behind another one isn't named; asking costs a little, so only this often
     {
       const main = [hover, selected].filter((i, k, all): i is number => i !== null && all.indexOf(i) === k);
       const centre = hover ?? selected;
@@ -552,6 +553,7 @@ export class GraphEngine {
         const half = Math.min(title.length * 3.6 + 8, 120);
         const isMain = main.includes(i);
         if (!isMain && taken.some(([x, y, r]) => Math.abs(x - p.x) < r + half && Math.abs(y - p.y) < 22)) continue;
+        if (!isMain && a.staged && looks-- > 0 && a.pick(p.x, p.y) !== i) continue;
         taken.push([p.x, p.y, half]);
         this.named.push({ i, main: isMain });
       }

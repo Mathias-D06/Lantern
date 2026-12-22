@@ -187,6 +187,22 @@ describe("cords", () => {
     }
   });
 
+  it("hang from the first moment, and never jump up", () => {
+    for (const span of [15, 40, 120]) {
+      const b: Bodies = {
+        home: Float32Array.of(0, 50, 0, span, 45, 5), radius: Float32Array.of(4, 4), mass: Float32Array.of(1, 1),
+        pairs: Uint32Array.of(0, 1), tie: Float32Array.of(4, 4),
+      };
+      const w = new World(b, { ...FEEL, homeHz: 0.16, cord: { slack: 1.1, gravity: 9, drag: 1.4 } }, FEATURES.extreme);
+      w.chooseCords(() => 0, 1);
+      const start = Float32Array.from(w.cords);
+      for (let k = 0; k < 180; k++) {
+        w.step(1 / 60);
+        for (let p = 0; p < CORD_POINTS; p++) expect(Math.abs(w.cords[3 * p + 1] - start[3 * p + 1]), `point ${p} at ${span}`).toBeLessThan(0.06 * span);
+      }
+    }
+  });
+
   it("go to the best links when there are too many, and keep the ones they had", () => {
     const b = bodies(400);
     const w = new World(b, FEEL, FEATURES.ultra);

@@ -1,48 +1,13 @@
 // Every graph style in a real browser (docs/plans/phase-9.md, "Tests"): the built app in headless Edge, with the
 // Tauri calls answered from fixtures and the packaged app's own CSP, so the layout worker is tested too.
 //   npm run build && node tests/graph-styles.mjs [--shots <dir>]
-import { createServer } from "node:http";
-import { mkdirSync, readFileSync } from "node:fs";
-import { extname, join, normalize } from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { choose, close, GRAPHS, open, ready, small, stage } from "./graph-page.mjs";
 
-const APP = join(fileURLToPath(import.meta.url), "..", "..");
 const at = process.argv.indexOf("--shots");
 const shots = at > 0 ? process.argv[at + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-
-const json = (path) => JSON.parse(readFileSync(join(APP, path), "utf-8"));
-const CSP = json("src-tauri/tauri.conf.json").app.security.csp;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
-const server = createServer((req, res) => {
-  const path = normalize(new URL(req.url, "http://x").pathname);
-  if (path.endsWith("favicon.ico")) return void res.writeHead(204).end(); // browsers ask; the app has none
-  try {
-    const body = readFileSync(join(APP, "dist", path === "\\" || path === "/" ? "index.html" : path));
-    res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "text/html", "content-security-policy": CSP });
-    res.end(body);
-  } catch {
-    res.writeHead(404).end();
-  }
-});
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const URL_ = `http://127.0.0.1:${server.address().port}/`;
-
-const day = (k) => new Date(Date.UTC(2026, 10, 1 + k)).toISOString().slice(0, 10);
-const node = (id, k, links_in, cluster = 0) =>
-  ({ id, title: `Page ${id}`, type: "topic", group: "g", cluster, links_in, links_out: 0, sources: [], created: day(k), updated: day(k) });
-const small = (nodes, links) => ({
-  version: 1, nodes, links: links.map(([source, target]) => ({ source, target, weight: 1 })),
-  clusters: [...new Set(nodes.map((n) => n.cluster))].map((id) => ({ id, name: `cluster ${id}`, size: nodes.filter((n) => n.cluster === id).length })),
-  groups: [{ name: "g", size: nodes.length }],
-});
-const GRAPHS = {
-  1: small([node("a", 0, 0)], []),
-  3: small([node("a", 0, 1), node("b", 3, 0), node("c", 9, 0, 1)], [["b", "a"]]),
-  15: json("fixtures/vault/graph/graph.json"),
-  1500: json("fixtures/graphs/graph-medium.json"),
-};
 
 let failures = 0;
 const check = (name, ok, detail = "") => {
@@ -51,59 +16,6 @@ const check = (name, ok, detail = "") => {
   return ok;
 };
 
-const browser = await chromium.launch({ channel: "msedge" });
-
-async function open(graph, { info = {}, appearance = {}, noWebgl = false } = {}, state = "ready") {
-  const context = await browser.newContext({ viewport: { width: 1400, height: 860 } });
-  const page = await context.newPage();
-  page.errors = [];
-  page.logged = [];
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && page.errors.push(m.text().slice(0, 300)));
-  page.on("pageerror", (e) => page.errors.push(String(e).slice(0, 300)));
-  await page.exposeFunction("__log", (text) => page.logged.push(text));
-  await page.addInitScript(({ graph, info, appearance, noWebgl }) => {
-    localStorage.getItem("lantern.test.appearance") ?? localStorage.setItem("lantern.test.appearance", JSON.stringify(appearance));
-    const answers = {
-      vault_path: () => ({ path: "C:/fixture", test_mode: true, ...info }),
-      read_vault: () => ({
-        graph: JSON.stringify(graph), raw_files: [],
-        pages: graph.nodes.map((n) => ({ slug: n.id, text: `---\ntype: topic\n---\n\n# ${n.title}\n\nText.` })),
-      }),
-      log_line: ({ text }) => window.__log(text),
-    };
-    window.__TAURI_INTERNALS__ = {
-      metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
-      transformCallback: () => 0,
-      invoke: async (cmd, args) => answers[cmd]?.(args) ?? null,
-    };
-    const real = HTMLCanvasElement.prototype.getContext;
-    window.__contexts = [];
-    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
-      if (noWebgl && /webgl/.test(kind)) return null;
-      const c = real.call(this, kind, ...rest);
-      if (c && /webgl/.test(kind) && !window.__contexts.includes(c)) window.__contexts.push(c);
-      return c;
-    };
-  }, { graph, info, appearance: { theme: "classic", mode: "dark", ...appearance }, noWebgl });
-  await page.goto(URL_);
-  await page.getByRole("button", { name: "Graph", exact: true }).click();
-  if (state === "ready") await ready(page);
-  else await page.locator(`.graph-canvas[data-state=${state}]`).waitFor();
-  return page;
-}
-
-const stage = (page) => page.locator(".graph-canvas");
-async function ready(page, style) {
-  await page.waitForFunction((style) => {
-    const d = document.querySelector(".graph-canvas")?.dataset;
-    return d?.state === "failed" || (d?.state === "ready" && (!style || d.style === style));
-  }, style, { timeout: 20000 });
-}
-async function choose(page, id) {
-  if (!(await page.locator(".graph-panel").count())) await page.getByRole("button", { name: "Graph style", exact: true }).click();
-  await page.locator(`input[name=graph-style][value=${id}]`).check();
-  await ready(page, id);
-}
 const lit = (page) => page.evaluate(async () => {
   // How many distinct colours the canvas holds, read in the frame that drew it.
   const src = document.querySelector(".graph-canvas canvas");
@@ -139,8 +51,7 @@ async function everyStyle(size) {
       check(`${name}: the whole graph fits beside the style panel`, outside.length === 0, outside.join());
     }
     check(`${name}: drew something`, (await lit(page)) > 3, `${await lit(page)} colours`);
-    const live = await page.evaluate(() => [document.querySelectorAll(".graph-canvas canvas").length,
-      window.__contexts.filter((c) => !c.isContextLost()).length]);
+    const live = await page.evaluate(() => [document.querySelectorAll(".graph-canvas canvas").length, window.__live()]);
     check(`${name}: one canvas, at most one live context`, live[0] === 1 && live[1] === (id === "flat" ? 0 : 1), live.join());
     if (shots) {
       await page.getByRole("button", { name: "Close graph style" }).click();
@@ -196,8 +107,7 @@ async function features() {
   const spot = await page.evaluate(() => window.__lanternGraph.where("garden-plan"));
   const box = await stage(page).boundingBox();
   await page.mouse.move(box.x + spot.x, box.y + spot.y);
-  await page.waitForTimeout(120);
-  check("the pointed-at note is named", (await page.locator(".graph-label-main:visible").allTextContents()).includes("Garden plan"));
+  check("the pointed-at note is named", await page.locator(".graph-label-main:visible", { hasText: "Garden plan" }).waitFor({ timeout: 2000 }).then(() => true, () => false));
   await page.mouse.down();
   await page.mouse.up();
   check("a click opens the note", await page.getByRole("complementary", { name: "Garden plan" }).waitFor({ timeout: 2000 }).then(() => true, () => false));
@@ -236,7 +146,7 @@ async function features() {
   // List view shows the same pages and frees the context.
   await page.getByRole("button", { name: "List", exact: true }).click();
   check("the list has every page on the map", (await page.locator(".graph-list tbody tr").count()) === all);
-  check("no context is left behind the list", (await page.evaluate(() => window.__contexts.filter((c) => !c.isContextLost()).length)) === 0);
+  check("no context is left behind the list", (await page.evaluate(() => window.__live())) === 0);
   await page.waitForTimeout(250); // the buttons fade between states
   if (shots) await page.screenshot({ path: join(shots, "ui-list.png") });
   await page.getByRole("button", { name: "Map", exact: true }).click();
@@ -292,6 +202,40 @@ async function fallback() {
   const page = await open(GRAPHS[15], { noWebgl: true });
   check("no WebGL: the flat map", (await stage(page).getAttribute("data-style")) === "flat");
   check("no WebGL: it's in the log", page.logged.some((l) => /neural failed/.test(l)), page.logged.join(" | "));
+  await page.context().close();
+  const staged = await open(GRAPHS[15], { noWebgl: true, info: { graph_style: "lantern" } });
+  check("no WebGPU and no WebGL2: the flat map, and it's in the log", (await stage(staged).getAttribute("data-style")) === "flat" && staged.logged.some((l) => /lantern failed/.test(l)), staged.logged.join(" | "));
+  await staged.context().close();
+}
+
+/** The rebuilt styles at every preset, on both ways of drawing, and what happens when the device goes away. */
+const STAGED = ["lantern"];
+async function presets(noWebgpu) {
+  const on = noWebgpu ? "webgl2" : "webgpu";
+  const page = await open(GRAPHS[15], { noWebgpu });
+  for (const id of STAGED) {
+    await choose(page, id);
+    for (const q of ["low", "medium", "high", "ultra", "extreme"]) {
+      await page.locator(`input[name=graph-quality][value=${q}]`).check();
+      await page.waitForFunction((q) => ((d) => d.quality === q && d.state === "ready")(document.querySelector(".graph-canvas").dataset), q, { timeout: 20000 });
+      await page.waitForTimeout(300);
+      const d = await stage(page).evaluate((e) => ({ ...e.dataset }));
+      const name = `${id} at ${q} on ${on}`;
+      check(`${name}: runs there`, d.graphBackend === on && d.style === id, JSON.stringify(d));
+      check(`${name}: drew something`, (await lit(page)) > 200);
+      check(`${name}: one live context`, (await page.evaluate(() => window.__live())) === 1);
+      const errors = page.errors.filter((e) => !/WebGPU is not available, running under WebGL2/.test(e)); // three.js saying what was asked for
+      check(`${name}: no errors`, errors.length === 0, errors.join(" | "));
+      page.errors.length = 0;
+    }
+    const lose = () => page.evaluate(() => (window.__devices.length ? window.__devices.at(-1).device.destroy() : window.__contexts.at(-1).getExtension("WEBGL_lose_context").loseContext()));
+    if (noWebgpu) {
+      await lose();
+      await page.waitForTimeout(1500);
+      await ready(page, id);
+      check(`${id} on ${on}: a lost context is rebuilt`, (await lit(page)) > 200);
+    }
+  }
   await page.context().close();
 }
 
@@ -359,7 +303,7 @@ async function themes() {
 }
 
 const t0 = Date.now();
-const jobs = { features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { gpu: () => presets(false), gl: () => presets(true), features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : Object.keys(jobs);
 const run = async (name) => {
   try {
@@ -373,7 +317,6 @@ const queue = [...only];
 await Promise.all([1, 2, 3].map(async () => {
   while (queue.length) await run(queue.shift());
 }));
-await browser.close();
-server.close();
+await close();
 console.log(failures ? `${failures} failed` : `all passed in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 process.exit(failures ? 1 : 0);

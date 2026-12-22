@@ -149,7 +149,7 @@ export class World {
   private x: Float64Array;
   private was: Float64Array;
   private v: Float64Array;
-  private home: Float64Array;
+  readonly home: Float64Array;
   private homeV: Float64Array;
   private wind: Float64Array;
   private lean: Float64Array;
@@ -550,11 +550,28 @@ export class World {
     this.knot(this.x, this.lean, this.b.pairs[2 * k], e.subarray(0, 3) as Float64Array);
     this.knot(this.x, this.lean, this.b.pairs[2 * k + 1], e.subarray(3, 6) as Float64Array);
     const d = Math.hypot(e[3] - e[0], e[4] - e[1], e[5] - e[2]);
-    const sag = sagOf(this.cordLength[s], d);
-    for (let p = 0; p < CORD_POINTS; p++) {
-      const u = p / (CORD_POINTS - 1);
-      const o = 3 * (s * CORD_POINTS + p);
-      for (let a = 0; a < 3; a++) this.cx[o + a] = e[a] + (e[3 + a] - e[a]) * u - (a === 1 ? 4 * sag * u * (1 - u) : 0);
+    // Points evenly along the curve, at the cord's own length: anything else is a kick in the first step.
+    const at = (sag: number, u: number, a: number) => e[a] + (e[3 + a] - e[a]) * u - (a === 1 ? 4 * sag * u * (1 - u) : 0);
+    const far = new Float64Array(97);
+    const measure = (sag: number) => {
+      for (let q = 1; q < far.length; q++) {
+        const [u, w] = [(q - 1) / 96, q / 96];
+        far[q] = far[q - 1] + Math.hypot(at(sag, w, 0) - at(sag, u, 0), at(sag, w, 1) - at(sag, u, 1), at(sag, w, 2) - at(sag, u, 2));
+      }
+      return far[96];
+    };
+    let [low, high] = [0, sagOf(this.cordLength[s], d) * 2 + d];
+    for (let k = 0; k < 18; k++) {
+      const mid = (low + high) / 2;
+      if (measure(mid) > this.cordLength[s]) high = mid;
+      else low = mid;
+    }
+    const all = measure(low);
+    for (let p = 0, q = 1; p < CORD_POINTS; p++) {
+      const want = (all * p) / (CORD_POINTS - 1);
+      while (q < 96 && far[q] < want) q++;
+      const u = Math.min(1, (q - 1 + (want - far[q - 1]) / Math.max(1e-9, far[q] - far[q - 1])) / 96);
+      for (let a = 0; a < 3; a++) this.cx[3 * (s * CORD_POINTS + p) + a] = at(low, u, a);
     }
     const [from, to] = [3 * s * CORD_POINTS, 3 * (s + 1) * CORD_POINTS];
     this.cv.fill(0, from, to);

@@ -1,7 +1,7 @@
 // One renderer for as long as styles draw in 3D, and what every style on it shares (docs/plans/phase-10.md): the
 // film chain, the camera, the pages' physics, picking, the pointer's effects. A style adds a scene and its feel.
 import * as THREE from "three/webgpu";
-import { convertToTexture, float, int, mrt, output, pass, rtt, uniform, vec4 } from "three/tsl";
+import { convertToTexture, float, int, mrt, output, pass, rtt, uniform, vec2, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { motionBlur } from "three/addons/tsl/display/MotionBlur.js";
@@ -29,7 +29,7 @@ export class Stage {
   private gone = false;
 
   static async start(): Promise<Stage> {
-    const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance" });
+    const renderer = new THREE.WebGPURenderer({ antialias: false });
     await renderer.init(); // rejects when there is neither WebGPU nor WebGL2
     return new Stage(renderer);
   }
@@ -100,10 +100,17 @@ export abstract class StageStyle implements StyleAdapter {
   /** Bloom, for what's brighter than white paper. */
   protected glow = { strength: 0.35, radius: 0.5, threshold: 1.6 };
 
+  /** How far the camera may back off, in home distances. */
+  protected reach = 1.6;
+
+  /** From this distance outwards the background gets sharper. */
+  protected bokeh = 30;
+
   private focus = { near: uniform(10), far: uniform(1000), most: uniform(0.011) };
   private nearTo = new Smooth(10);
   private farTo = new Smooth(1000);
-  private height = uniform(1080);
+  /** How many pixels high the scene is drawn. */
+  protected height = uniform(1080);
   private scenePass!: N;
   private pipeline!: THREE.RenderPipeline;
   private scaled: N[] = []; // passes drawn at a share of the canvas, with that share
@@ -209,14 +216,17 @@ export abstract class StageStyle implements StyleAdapter {
     return this.f.steps[Math.min(this.step_, this.f.steps.length - 1)][0];
   }
 
+  /** A pass drawn at this share of the scene's own size. */
+  protected sized = (n: N, share: number): N => {
+    this.scaled.push([n, share]);
+    return n;
+  };
+
   /** The film chain, in the plan's order; each preset has the links it's listed with. */
   private compose() {
     const { f, scene, camera } = this;
     const p = (this.scenePass = pass(scene, camera) as N);
-    const sized = (n: N, share: number) => {
-      this.scaled.push([n, share]);
-      return n;
-    };
+    const sized = this.sized;
     p.setMRT(f.temporal ? mrt({ output, velocity: standsStill() }) : null);
     let c: N = p.getTextureNode("output");
     c = this.air(c, p.getViewZNode());
@@ -234,7 +244,7 @@ export abstract class StageStyle implements StyleAdapter {
     }
     if (f.motionBlur) {
       const sharp = c;
-      c = rtt(motionBlur(sharp, p.getTextureNode("velocity").xy.mul([0.22, -0.22] as N), int(7)) as N) as N;
+      c = rtt(motionBlur(sharp, p.getTextureNode("velocity").xy.mul(vec2(0.22, -0.22)) as N, int(7)) as N) as N;
       this.trash.push(c);
     }
     if (f.bloom) {
@@ -270,6 +280,7 @@ export abstract class StageStyle implements StyleAdapter {
     this.u.frame.value = (this.u.frame.value + 1) % 64;
     this.wind.multiplyScalar(Math.exp(-3.5 * dt));
     this.u.breeze.value.copy(this.wind);
+    this.frames++;
     this.rig.step(still ? 10 : dt);
     this.aim(dt);
     this.fill(dt);
@@ -310,6 +321,7 @@ export abstract class StageStyle implements StyleAdapter {
       this.farTo.x = far;
       this.nearTo.v = this.farTo.v = 0;
     }
+    this.focus.most.value = 0.012 * Math.min(1, Math.max(0, 1.15 * (this.bokeh / rig.dist) - 0.15)); // a lens only melts the background up close
     this.focus.near.value = Math.max(0.1, this.nearTo.to(near, 5, dt));
     this.focus.far.value = Math.max(this.focus.near.value, this.farTo.to(far, 5, dt));
   }
@@ -397,6 +409,82 @@ export abstract class StageStyle implements StyleAdapter {
 
   // --- Where things are ---
 
+  /** The pages in view this frame, and how large each is: its radius as a share of the view's height. */
+  inView() {
+    const { seen, camera, radius } = this;
+    if (seen.frame === this.frames) return seen;
+    seen.frame = this.frames;
+    seen.ids.length = 0;
+    const m = camera.matrixWorldInverse.elements;
+    const p = this.world.pos;
+    const ty = this.rig.tall / 2;
+    const tx = ty * camera.aspect;
+    const [cx, cy] = [Math.hypot(1, tx), Math.hypot(1, ty)];
+    for (let i = 0; i < this.state.shownNodes; i++) {
+      const [x, y, z] = [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
+      const d = -(m[2] * x + m[6] * y + m[10] * z + m[14]);
+      const r = radius[i] * 1.6;
+      if (d < -r) continue;
+      if (Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) > d * tx + r * cx) continue;
+      if (Math.abs(m[1] * x + m[5] * y + m[9] * z + m[13]) > d * ty + r * cy) continue;
+      seen.px[i] = radius[i] / (Math.max(d, 0.5) * this.rig.tall);
+      seen.ids.push(i);
+    }
+    return seen;
+  }
+  private frames = 0;
+  private seen = { frame: -1, ids: [] as number[], px: [] as number[] };
+
+  /** The side nearest to `theta` from which page i isn't hidden behind another one. */
+  protected clearSide(i: number, theta: number, phi: number, dist: number): number {
+    const p = this.world.pos;
+    let [best, least] = [theta, Infinity];
+    for (const turn of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
+      const d = [Math.sin(phi) * Math.sin(theta + turn), Math.cos(phi), Math.sin(phi) * Math.cos(theta + turn)];
+      let hidden = 0.04 * Math.abs(turn); // turning costs a little too
+      for (let j = 0; j < this.state.shownNodes; j++) {
+        if (j === i) continue;
+        const v = [0, 1, 2].map((a) => p[3 * j + a] - p[3 * i + a]);
+        const along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+        if (along < 0 || along > dist + this.radius[j]) continue;
+        const off = Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - along * along));
+        const room = this.radius[j] * 1.3 + this.radius[i] * 1.1 * Math.max(0, 1 - along / dist); // the sight lines narrow towards the eye
+        hidden += Math.max(0, 1 - off / room);
+      }
+      if (hidden < least) [best, least] = [theta + turn, hidden];
+    }
+    return best;
+  }
+
+  /** The closest view from this side that holds every page, using `share` of the picture. */
+  protected fit(theta: number, phi: number, share: number): View {
+    const p = this.world.home;
+    const n = this.data.nodes.length;
+    const [st, ct, sp, cp] = [Math.sin(theta), Math.cos(theta), Math.sin(phi), Math.cos(phi)];
+    const back = [sp * st, cp, sp * ct];
+    const right = [ct, 0, -st];
+    const up = [-cp * st, sp, -cp * ct];
+    const ty = (this.rig.tall / 2) * share;
+    const tx = ty * this.camera.aspect;
+    // Along each axis: the two outermost sight lines meet where the camera has to be.
+    const [hi, lo] = [[-Infinity, -Infinity], [-Infinity, -Infinity]];
+    for (let i = 0; i < n; i++) {
+      const at = (a: number[]) => a[0] * p[3 * i] + a[1] * p[3 * i + 1] + a[2] * p[3 * i + 2];
+      const [b, r] = [at(back), this.radius[i] * 1.3];
+      [right, up].forEach((axis, k) => {
+        const [v, t] = [at(axis), k ? ty : tx];
+        hi[k] = Math.max(hi[k], v + r + b * t);
+        lo[k] = Math.max(lo[k], -v + r + b * t);
+      });
+    }
+    const [x, y] = [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2];
+    const eye = Math.max((hi[0] + lo[0]) / 2 / tx, (hi[1] + lo[1]) / 2 / ty); // how far back the camera stands
+    let mid = 0;
+    for (let i = 0; i < n; i++) mid += (back[0] * p[3 * i] + back[1] * p[3 * i + 1] + back[2] * p[3 * i + 2]) / n;
+    const target = [0, 1, 2].map((a) => right[a] * x + up[a] * y + back[a] * mid) as V3;
+    return { target, dist: Math.max(eye - mid, 4), theta, phi };
+  }
+
   protected at(i: number): V3 {
     const p = this.world.pos;
     return [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
@@ -451,7 +539,7 @@ export abstract class StageStyle implements StyleAdapter {
   goHome(ms: number) {
     const home = this.homeView();
     this.rig.near = 5;
-    this.rig.far = home.dist * 4;
+    this.rig.far = home.dist * this.reach;
     const key = this.constructor.name;
     if (ms <= 0 && this.f.establishing && !this.state.reducedMotion && this.state.selected === null && !StageStyle.opened.has(key)) {
       StageStyle.opened.add(key);
