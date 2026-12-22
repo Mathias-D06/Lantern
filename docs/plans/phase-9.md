@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 ---
 # Phase 9 — Graph styles in the app
 
@@ -122,6 +122,47 @@ in F11, all MIT. `3d-force-graph` is removed.
 All tests pass; every style renders in the packaged app at 3, 15 and 1,500 pages with no errors; median frame time in
 the packaged app on the laptop is at most 33.3 ms at 1,500 pages; nothing is left behind on a switch; the last style and
 quality survive a restart; Neon's review is answered; `prototypes/` is gone; the report is written.
+
+## Report (2026-12-22)
+
+Every decision below was made by Claude while the user was away (E0); each is in `docs/decisions.md` to overturn.
+
+**Built**
+- One data layer (`app/src/graph/data.ts`), one interaction layer (`engine.ts`) and seven style modules: Neural (the
+  default), Galaxy, Black hole, Lantern festival, Constellation, Topographic and a flat 2D map. A new style is one
+  module and one line in `registry.ts`.
+- The style panel: live switching, Low to Ultra, Auto that steps down when frames are slow and says so, reduce motion,
+  and a suggested theme per style. Style and quality are saved.
+- Clicks, search and links fly the camera to a page; names on the map; keyboard control; a list of the same pages; a
+  timeline from the first page to today; a focus mode; the 2D map when 3D can't start.
+- `created` on every page in `graph.json`; `--graph-style` and `--quality`; the app's log names each style it draws.
+- Removed: `3d-force-graph` and `prototypes/` (its last commit is `c036d54`).
+
+**Files:** `app/src/graph/` (all new), `GraphStylePanel.tsx`, `GraphTimeline.tsx`, `GraphList.tsx`, a rewritten
+`GraphView.tsx`, the tests `graph-styles.mjs`, `graph-cdp.mjs` and `launch-app.mjs`, and pictures in
+`docs/research/graph-gallery/app/`.
+
+**Checked**
+- Vitest 91, cargo test 9, Python tests 149.
+- `graph-styles.mjs` (headless Edge): every style at 1, 3, 15 and 1,500 pages, six theme and mode pairs, a 900 x 600 window.
+- `graph-cdp.mjs` and `themes-cdp.mjs` (the packaged app): every style, a restart, the launch flags, all themes.
+- Cua Driver on the packaged app: scenarios 18-25, with a screenshot of each step looked at. 26 and 27 by `graph-cdp.mjs`.
+- Frame times in the packaged app on the laptop, 1,500 pages (1,103 drawn), High, camera turning: median 12.8-12.9 ms
+  and P95 13.1-13.2 ms in every style (`bench/app-laptop.json`). All seven read the same, so this is most likely the
+  screen's pace and can't rank them. The limit was 33.3 ms.
+
+**Neon:** plan review E17-E22 (five accepted, one in part), style polish E29 (all seven fixes kept), code review
+E30-E37 (six accepted, two in part).
+
+**Not checked, for the user**
+1. How smooth each style feels: a measured frame time isn't the same as looking at it.
+2. The desktop: the app hasn't been run there, so F14 is confirmed on the laptop only.
+3. The real vault: every test used invented pages. The real one has 3 pages, a size that was tested.
+4. A real screen reader, and a real graphics driver reset (only a simulated one).
+5. The first read of 1,500 brand-new files took about 11 s once; repeat reads take under half a second. Cause unknown.
+
+**Phase 10:** not needed. Everything in the brief's Phase C is built; what's left is the list above, and the ideas in
+E15 (shortest path, minimap, cluster collapse, first-person camera, filters) are extras nobody has asked for.
 
 ## Roadmap entry
 

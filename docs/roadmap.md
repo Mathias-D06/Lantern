@@ -1,11 +1,6 @@
 <!-- waymark:generated -->
 # Index
 
-Next: [Phase 9 — Graph styles in the app](plans/phase-9.md) (first record in file order that isn't closed)
-
-## reviewing
-- [Phase 9 — Graph styles in the app](plans/phase-9.md)
-
 ## done
 - [Lantern — Phase 1 plan: the vault and its rules](plans/phase-1.md)
 - [Phase 2 — Claude export importer](plans/phase-2.md)
@@ -16,3 +11,4 @@ Next: [Phase 9 — Graph styles in the app](plans/phase-9.md) (first record in f
 - [Phase 6 — Extras](plans/phase-6.md)
 - [Phase 7 — UI redesign: theme system and five switchable styles](plans/phase-7.md)
 - [Phase 8 — Graph visual styles: research and prototypes](plans/phase-8.md)
+- [Phase 9 — Graph styles in the app](plans/phase-9.md)

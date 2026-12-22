@@ -1,0 +1,56 @@
+{
+ "date": "2026-12-22",
+ "quality": "high",
+ "pages": 1500,
+ "styles": {
+  "neural": {
+   "frames": 155,
+   "p50": 12.9,
+   "p95": 13.2,
+   "quality": "high",
+   "nodes": 1103
+  },
+  "galaxy": {
+   "frames": 157,
+   "p50": 12.8,
+   "p95": 13.1,
+   "quality": "high",
+   "nodes": 1103
+  },
+  "blackhole": {
+   "frames": 156,
+   "p50": 12.9,
+   "p95": 13.1,
+   "quality": "high",
+   "nodes": 1103
+  },
+  "lantern": {
+   "frames": 155,
+   "p50": 12.9,
+   "p95": 13.1,
+   "quality": "high",
+   "nodes": 1103
+  },
+  "constellation": {
+   "frames": 157,
+   "p50": 12.8,
+   "p95": 13.1,
+   "quality": "high",
+   "nodes": 1103
+  },
+  "topographic": {
+   "frames": 156,
+   "p50": 12.9,
+   "p95": 13.1,
+   "quality": "high",
+   "nodes": 1103
+  },
+  "flat": {
+   "frames": 156,
+   "p50": 12.9,
+   "p95": 13.1,
+   "quality": "high",
+   "nodes": 1103
+  }
+ }
+}

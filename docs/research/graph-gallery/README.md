@@ -64,7 +64,19 @@ Raw results go in `bench/` (`desktop.json`, `laptop.json`) and recordings in `cl
 Use a build from 2026-12-22 15:28 or later. Earlier builds started an extra frame loop on every hover change, so
 their times (P50 0.0 ms) are meaningless; the laptop's first two runs were discarded for this.
 
-**How to run it:** copy `prototypes/graph-styles/dist/lantern-graph-styles.html` (one 5 MB file; build it with
-`npm run build` in that folder) to the machine, open it in Edge, maximise the window, press **Bench…**, keep
+**How to run it:** the prototypes were removed when Phase 9 ended. `git checkout c036d54 -- prototypes` brings them
+back; run `npm install` and `npm run build` in `prototypes/graph-styles/`, copy `dist/lantern-graph-styles.html` (one 5 MB file) to the machine, open it in Edge, maximise the window, press **Bench…**, keep
 Low and High ticked, press **Start**, and don't touch the machine until the table is full (about 9 minutes plus
 layouts). Then **Download results**. For a clip: pick a style and size, press **Record 8 s**; it saves a `.webm`.
+
+## In the app (Phase 9)
+
+`app/` holds the styles as they are in Lantern, on the fake vault (11 pages shown) or the medium fixture (`-1500`), taken
+by `app/tests/graph-styles.mjs --shots`: [neural](app/neural.jpg), [galaxy](app/galaxy.jpg) and [at 1,500](app/galaxy-1500.jpg),
+[black hole](app/blackhole.jpg) and [at 1,500](app/blackhole-1500.jpg), [lantern festival](app/lantern.jpg),
+[constellation](app/constellation.jpg) and [in light Bauhaus](app/constellation-bauhaus-light.jpg),
+[topographic](app/topographic.jpg), [at 1,500](app/topographic-1500.jpg) and [in light Neumorphism](app/topographic-neumorphism-light.jpg),
+[flat map](app/flat.jpg), [the style panel](app/style-panel.jpg).
+
+`bench/app-laptop.json` holds the frame times in the packaged app on the laptop: a median of 12.8-12.9 ms in every
+style at High with 1,103 pages drawn (`app/tests/graph-cdp.mjs --part speed --times <file>`).

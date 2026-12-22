@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 9 (graph styles in the app): building (docs/plans/phase-9.md)
+- next: nothing planned. Phase 9 is done; its report lists what only the user can check (docs/plans/phase-9.md)
 - waiting: none
 - updated: 2026-12-22
 
@@ -27,7 +27,6 @@ Lantern is a personal second brain: the user's original material lives in `vault
 | `vault/outputs/` | - | Saved query answers: personal content, kept out of every hand-off | no |
 | `vault/graph/` | - | The graph built from the wiki (Phase 4): personal content, kept out of every hand-off | no |
 | `app/` | - | The viewer (Phase 5 onward) | yes |
-| `prototypes/` | - | Phase 8 graph-style prototypes on the fixture graphs only; no personal content. Deleted in Phase 9 (F9) | yes |
 
 ## Rules
 - Never push.

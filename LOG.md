@@ -159,3 +159,6 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-22 handoff | handoffs/2026-12-22-phase-9-style-polish/ (Neon) landed and reviewed by Claude: all seven fixes kept (E29); the style panel stands beside the map, the timeline under it, log_line allowed in the app's command list; Vitest 81, cargo test 9, Python tests 149, graph-styles.mjs all passed (with 900 x 600 added)
 ## 2026-12-22 handoff | phase-9-code-review to neon (isolated, review only)
 ## 2026-12-22 handoff | handoffs/2026-12-22-phase-9-code-review/ (Neon, review only) reviewed by Claude: eight points, six accepted and two in part (E30-E37), each fixed; Vitest 91, cargo test 9, graph-styles.mjs all passed
+## 2026-12-22 gate | docs/plans/phase-9 done approved by user
+- In advance, not in person: "do everything automatically ... and when you have finished phase 9 write a report" (E0). The user hasn't seen the result yet.
+## 2026-12-22 step | Phase 9 closed: report in docs/plans/phase-9.md; prototypes/ removed (F9, last at c036d54); app pictures and frame times in docs/research/graph-gallery/; Cua Driver scenarios 18-25 and graph-cdp.mjs pass on the final build; no Phase 10 (E38)

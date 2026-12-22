@@ -584,3 +584,9 @@ Each accepted bug got a test that failed before its fix, except where noted.
 
 Claude's own review found two more: a page opened from search left the highlight on the page the keyboard was on, and
 Galaxy and Black hole pushed pages off the map beside the style panel.
+
+### Closing Phase 9 (Claude)
+
+| # | Decision |
+|---|---|
+| E38 | No Phase 10. The brief's Phase C is built, and what's left needs the user's eyes or the desktop, not more building. The ideas in E15 stay unplanned until the user asks for one. |

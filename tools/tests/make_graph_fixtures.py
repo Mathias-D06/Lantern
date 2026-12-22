@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write fake graph.json files for the Phase 8 graph-style prototypes (docs/plans/phase-8.md, step 1).
+"""Write fake graph.json files for the graph-style tests (made for docs/plans/phase-8.md, step 1).
 
 Everything is synthetic: titles from word lists, made-up groups, sources and dates. The schema is
 build_graph.py's plus `created` (docs/decisions.md F3), and the bytes are the same on every run.
