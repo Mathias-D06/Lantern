@@ -150,3 +150,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-22 gate | docs/plans/phase-8 done approved by user
 ## 2026-12-22 step | Phase 8 Gate 2: user picked all six styles for Phase 9 (F12); closed without clips (F13); app speed to be confirmed in Phase 9 (F14)
 ## 2026-12-22 step | Phase 9 planned (docs/plans/phase-9.md); decisions E0-E16 made by Claude, the user away and having handed over approvals
+## 2026-12-22 handoff | phase-9-plan-review to neon (isolated, review only)
