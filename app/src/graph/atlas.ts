@@ -166,9 +166,10 @@ export function paper(p: N, px: N, detail: boolean): { colour: N; height: N } {
   colour = colour.mul(mix(vec3(1, 1, 1), vec3(0.79, 0.72, 0.61), edgeDark));
 
   // Sparse brown foxing spots (~20-35 across the 420x300 sheet, slightly likelier near aged margins).
-  const spotN = noise2(pos.mul(0.062).add(vec2(-23.4, 41.7)));
+  // Turned and pulled out of shape, else they'd show the noise's square cells.
+  const spotN = noise2(rot2(pos, 0.61).mul(0.062).add(vec2(mottleM.sub(0.5), mottleS.sub(0.5)).mul(1.5)).add(vec2(-23.4, 41.7)));
   const spotThreshold = mix(float(0.91), float(0.85), edgeDark);
-  let spots: N = smoothstep(spotThreshold, spotThreshold.add(0.085), spotN);
+  let spots: N = smoothstep(spotThreshold, spotThreshold.add(0.12), spotN);
   if (detail) {
     const speckN = noise2(pos.mul(0.36).add(vec2(17.9, -31.2)));
     const speckFade = smoothDown(float(0.18), float(1.1), pix);

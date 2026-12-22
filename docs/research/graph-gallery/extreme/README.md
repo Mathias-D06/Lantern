@@ -202,3 +202,44 @@ Steady GPU ms a frame, measured like Black hole; the slower of dark and light.
 | 1,500 | 3.3 | 10.2 | 10.4 | 15.3 | 23.7 |
 
 From click to first picture at Extreme: 2.4 s with 1,500 pages, 5.7 s with 10,000 (in the test browser).
+
+# Constellation
+
+Dark is the sky from a dark place: the Milky Way with its dust, airglow, a town's glow behind the hills, a lake, an
+observatory, and a meteor every 20 to 50 seconds. Light is an engraved atlas page on a desk, coloured by hand. A cluster's
+figure is the shortest set of lines that joins its pages, drawn from the oldest page to the newest.
+
+| | 3 pages | 15 pages | 1,500 pages | A page opened, of 15 | of 1,500 |
+|---|---|---|---|---|---|
+| Dark | [picture](constellation-dark-3.jpg) | [picture](constellation-dark-15.jpg) | [picture](constellation-dark-1500.jpg) | [picture](constellation-dark-close.jpg) | [picture](constellation-dark-1500-close.jpg) |
+| Light | [picture](constellation-light-3.jpg) | [picture](constellation-light-15.jpg) | [picture](constellation-light-1500.jpg) | [picture](constellation-light-close.jpg) | [picture](constellation-light-1500-close.jpg) |
+
+- [Grab and throw](constellation-throw.jpg): the star is pulled out of its figure, the lines stretch with it, and it swings past its place and back.
+- [Low to Extreme side by side](constellation-presets.jpg): from the left; below each, a page opened.
+
+## Look round 1: what looked fake, and what changed
+- The sky was pure black → brighter airglow and Milky Way; the film curve swallows very dark values.
+- A bare horizon → three ridges, pines, a lake that mirrors the sky, mist, thin cloud.
+- Square colour patches and fat lines on small stars → every wash, ray and line is sized by its own star.
+- Age spots on the paper showed square blocks → they are turned and warped.
+- The figures took 22 seconds to draw with 1,500 pages → about 4 seconds, whatever the number.
+
+## Look round 2
+- The meteor never showed: the anti-aliasing wiped it → it's its own object with its own motion.
+- Pages shook for ever in the 1,500-page chart → their homes are now far enough apart, so they settle at once.
+- Washes were up to 35 degrees off the legend on cream paper → the pigment is mixed for the paper it sits on.
+- 10,000 stars added up to black ink → stars drawn larger than life print paler.
+- Ultra and Extreme looked alike in light mode → a cockled sheet, raised ink and dividers at Ultra; a magnifying glass at Extreme.
+
+**Still not perfect:** close up, the presets differ little, mostly in the dust round a star and the ink's edge. The Milky Way's
+dots on the atlas turn into large grey spots when a page is opened. The green clusters lean towards turquoise on paper.
+
+## Speed on the laptop
+Steady GPU ms a frame, measured like Black hole; the slower of dark and light.
+
+| Pages | Low | Medium | High | Ultra | Extreme |
+|---|---|---|---|---|---|
+| 15 | 1.5 | 5.0 | 5.6 | 6.2 | 7.8 |
+| 1,500 | 1.5 | 5.4 | 5.9 | 6.5 | 8.2 |
+
+From click to first picture at Extreme: 2.1 s with 1,500 pages, 5.6 s with 10,000 (in the test browser).

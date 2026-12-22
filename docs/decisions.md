@@ -653,3 +653,7 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X29 | Routes run on a coarse map (96 by 96) and only for the page in focus. The sea is cheap, climbing is dear, so boats go round islands. A route can be longer than the straight line; its ends still show what is linked. |
 | X30 | The anti-aliasing's depth threshold follows the size of a page in every style. It's a share of the camera's range, so in a wide scene it was thicker than a tower, and thrown pages left specks behind. |
 | X31 | Picking and the clear-view search know how slim a page is (`slim`). A lighthouse is 0.4 as wide as it is tall; with a full ball, the tower in front took the click. |
+| X32 | A light that moves across a still surface is its own object, with its own depth and motion. Painted into the sky, the meteor was wiped by the anti-aliasing, which takes it for noise. |
+| X33 | Constellation turns only a little (about 14 degrees). It is a sky seen from one place, or a sheet on a desk; `rig.round` is the limit, and the other styles have none. |
+| X34 | On the atlas the pigment is worked out from the paper's colour, so that the legend's colour is what the eye sees. What two thin coats can't reach is mixed paler, which keeps its hue. Within 8 degrees on paper, 12 at night. |
+| X35 | The test for a lost graphics device tells three.js about the loss itself. three.js ignores a device that was destroyed on purpose, so the old test could only pass on WebGL. |

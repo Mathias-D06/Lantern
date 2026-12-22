@@ -31,7 +31,7 @@ export const STYLES: readonly StyleInfo[] = [
   { id: "lantern", name: "Lantern festival", darkOnly: false, theme: "glass", make: () => new LanternStyle(),
     description: "Pages as paper lanterns that rise as they age." },
   { id: "constellation", name: "Constellation", darkOnly: false, theme: "bauhaus", make: () => new ConstellationStyle(),
-    description: "A flat star chart, each cluster drawn as a figure." },
+    description: "A night sky, or an old star atlas, with each cluster a figure." },
   { id: "topographic", name: "Topographic", darkOnly: false, theme: "neumorph", make: () => new TopographicStyle(),
     description: "Well-linked pages raise islands on a contour map." },
   { id: "flat", name: "Flat map", darkOnly: false, theme: "classic", make: () => new FlatStyle(),

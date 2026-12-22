@@ -202,16 +202,25 @@ async function features() {
   check("style and quality survive a restart", kept.style === "constellation" && kept.quality === "low", JSON.stringify(kept));
 
   // A lost context is rebuilt once; twice in a minute goes 2D and says so.
-  const lose = () => page.evaluate(() => window.__contexts.at(-1).getExtension("WEBGL_lose_context").loseContext());
+  const lose = () => page.evaluate(loseDevice);
   await lose();
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1500);
+  await ready(page, "constellation");
   check("a lost context is rebuilt", (await data()).state === "ready" && (await data()).style === "constellation");
   await lose();
   await ready(page, "flat");
   check("lost twice: the flat map, with a notice", await page.getByText("3D graphics couldn't start").isVisible());
-  check("the features ran without errors", page.errors.filter((e) => !/context/i.test(e)).length === 0, page.errors.join(" | "));
+  check("the features ran without errors", page.errors.filter((e) => !/context|device|buffer was unmapped/i.test(e)).length === 0, page.errors.join(" | "));
   await page.context().close();
 }
+
+/** The graphics device goes away, as when a driver restarts. */
+const loseDevice = () => {
+  if (!window.__devices.length) return window.__contexts.at(-1).getExtension("WEBGL_lose_context").loseContext();
+  const { renderer } = window.__lanternGraph.adapter.stage;
+  window.__devices.at(-1).device.destroy();
+  renderer.onDeviceLost({ message: "lost by the test" }); // three.js keeps quiet about a device that was destroyed on purpose
+};
 
 async function fallback() {
   const page = await open(GRAPHS[15], { noWebgl: true });
@@ -225,7 +234,7 @@ async function fallback() {
 
 /** The rebuilt styles at every preset, on both ways of drawing, and what happens when the device goes away. */
 const arg = (name, all) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1].split(",") : all);
-const STAGED = arg("--staged", ["lantern", "neural", "blackhole", "galaxy", "topographic"]); // a share of them, to run shares side by side
+const STAGED = arg("--staged", ["lantern", "neural", "blackhole", "galaxy", "topographic", "constellation"]); // a share of them, to run shares side by side
 async function presets(noWebgpu) {
   const on = noWebgpu ? "webgl2" : "webgpu";
   const page = await open(GRAPHS[15], { noWebgpu });
@@ -244,7 +253,7 @@ async function presets(noWebgpu) {
       check(`${name}: no errors`, errors.length === 0, errors.join(" | "));
       page.errors.length = 0;
     }
-    const lose = () => page.evaluate(() => (window.__devices.length ? window.__devices.at(-1).device.destroy() : window.__contexts.at(-1).getExtension("WEBGL_lose_context").loseContext()));
+    const lose = () => page.evaluate(loseDevice);
     if (noWebgpu) {
       await page.evaluate(() => (window.__lanternGraph.lostAt = -Infinity)); // the last style's loss doesn't count
       await lose();

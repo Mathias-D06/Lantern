@@ -34,6 +34,8 @@ export class Rig {
   near = 4;
   far = 1e5;
   phi: [number, number] = [0.05, Math.PI - 0.05];
+  /** It never goes further round than this, either way. */
+  round = Infinity;
   /** The camera never goes below this height. */
   floor = -Infinity;
   /** Nor below this land: its height at (x, z). */
@@ -74,6 +76,7 @@ export class Rig {
 
   private limit(g: number[]) {
     g[3] = Math.min(Math.max(g[3], Math.log(this.near)), Math.log(this.far));
+    g[4] = Math.min(Math.max(g[4], -this.round), this.round);
     g[5] = Math.min(Math.max(g[5], this.phi[0]), this.phi[1]);
     const d = Math.exp(g[3]);
     if (Number.isFinite(this.floor)) {
