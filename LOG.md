@@ -173,3 +173,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-22 gate | Phase 10 look check: "Approve look check", in the chat. Lantern festival sets the bar for the other styles; the desktop is still unmeasured
 ## 2026-12-22 step | Phase 10 step 4: the speed page, `lantern.exe --test-mode --graph-bench` (about 4 minutes, invented pages, never a vault); checked in the packaged app with Lantern festival at all five presets
 ## 2026-12-22 handoff | Phase 10 step 5: four bounded pieces to Neon, isolated: erosion, light bending, neuron shape, engraved atlas
+## 2026-12-22 handoff | Phase 10 step 5: Neon's four pieces landed and accepted (X17-X20): neuron shapes, light-bending table, erosion, engraved atlas; `handoff verify` clean, all their tests pass here
+## 2026-12-22 step | Phase 10 step 5: Neural rebuilt after two look rounds: grown cells with spines and nuclei, axons with synapses, firing cells (firing.ts), Golgi stain in light mode; hue within 6 degrees of the legend; shared parts moved to parts.ts; ambient occlusion built; Vitest 166, browser run green

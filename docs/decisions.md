@@ -618,3 +618,20 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X14 | Moving homes trail, orbits shear clusters, the lens doubles images, flights miss moving pages | Accepted, all four. |
 | X15 | One permanent renderer clashes with the Flat map and List; `animated` can't be fixed | Accepted: the renderer lives across style and preset switches, and goes when the map does. |
 | X16 | Going back up in resolution would swing; "Keep Extreme" undefined; missing panel note, timer fallback, still births; 1,500 different neurons | Accepted, except the neurons in part: 24 shared shapes, and up to 15 pages each get their own, because small graphs are seen from close by. |
+
+### Neon's four pieces (handoffs/2026-12-22-phase-10-erosion/, -light-bending/, -neuron-shape/, -engraved-atlas/)
+
+| # | Piece | Verdict |
+|---|---|---|
+| X17 | Neuron shapes (`neuron.ts`) | Accepted as built. Looked at in the running app at 3, 15 and 1,500 pages. The brief left out what a spine needs to bend with its branch, so our worker finds the nearest point of the skin for each. |
+| X18 | Light-bending table (`bend.ts`) | Accepted. Its tests compare it with their own step-by-step path of light: worst error 0.34 %. The shader must fold the angle at the closest point, as `along` does. |
+| X19 | Erosion (`erosion.ts`) | Accepted on numbers: 0.72 s at 512, pages within 0.002 of their height. Known limit: tight clusters stay smoother than lone islands. How it looks is judged with Topographic. |
+| X20 | Engraved atlas (`atlas.ts`) | Accepted on reading and on its compile tests. Very thin strokes must be widened to a pixel and paled by the caller. How it looks is judged with Constellation. |
+
+### While building Neural
+
+| # | Decision |
+|---|---|
+| X21 | An impulse gives a cell a share that shrinks with its number of links. With a fixed share, well-linked cells fired without pause and never went dark. |
+| X22 | In light mode the light inside a branch is nearly neutral, not amber. Amber turned blue stain brown, and colours have to match the legend. |
+| X23 | Ambient occlusion is built now (High and up), for styles whose surfaces touch. Lantern festival doesn't use it. |
