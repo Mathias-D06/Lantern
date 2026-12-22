@@ -514,3 +514,27 @@ Run through the usage-limit hand-off (`gemini-handoff`, `.handoff/CLAUDE-HANDOFF
 | F12 | All six styles go into Phase 9: neural, galaxy, black hole, lantern festival, constellation, topographic archipelago. Claude suggested four (without lantern festival and topographic); the user chose all six. |
 | F13 | Phase 8 closes without the F6 recordings: every style can be watched live in the bench page. |
 | F14 | The desktop bench ran in Firefox 162, not Edge. It is accepted for F8 (P50 6.2 ms against 16.7 ms); Phase 9 confirms frame times in the app itself (WebView2). |
+
+## 2026-12-22 — Phase 9 decisions (made by Claude, the user away)
+
+The user ran `/lantern-next` with "im going to be gone so do everything automatically with help from gemini 4 neon". So there was no grill: Claude answered its own questions, and both gates are pre-approved (E0). Any row can be overturned.
+
+| # | Decision |
+|---|---|
+| E0 | The user's message is the approval for Phase 9's Gate 1 and Gate 2, given in advance. It doesn't cover pushing, `vault/raw/`, or deleting anything git can't restore. |
+| E1 | Default style: Neural. It's the first image in the brief ("notes as neurons firing in a brain"), works in light and dark, and shows clusters and links. |
+| E2 | Every style must look right at 1, 3 and 15 pages: the real graph has 3 today. |
+| E3 | `3d-force-graph` goes; today's look isn't kept as a seventh style. It was the least smooth in both benches, and Neural and the flat map cover its uses. |
+| E4 | The 2D fallback is its own style on Canvas 2D, so it also works where WebGL doesn't. |
+| E5 | Dark-only styles (Galaxy, Black hole) keep a dark canvas in light mode with a note, as Aurora does. |
+| E6 | Quality: Auto starts at High (both machines hold it), steps down over a 22 ms median, and remembers. A chosen preset steps down only over 33 ms and only for the run. "Keep" pins it. |
+| E7 | Data is sorted by `created`, so the timeline is a draw range in every style. |
+| E8 | A missing `created` falls back to `updated`; `graph.json` stays version 1. |
+| E9 | The layout is cached in `localStorage` (page ids hashed, positions as 16-bit integers), one entry per dimension. |
+| E10 | The loop drops to 30 fps after 20 s without input. Always-moving styles would otherwise keep the GPU busy all day. |
+| E11 | Glassmorphism gets an opaque `--graph-bg`: bloom needs one. |
+| E12 | The list view is a table in place of the canvas; the Pages list beside the graph stays and collapses. |
+| E13 | Focus mode is in the window, not OS fullscreen. |
+| E14 | Suggested themes: Neural–Material 3, Galaxy–Aurora, Black hole–Classic, Lantern festival–Glassmorphism, Constellation–Bauhaus, Topographic–Neumorphism, Flat map–Classic. Suggestions only. |
+| E15 | Left out: shortest path, minimap, cluster collapse, first-person camera, filters. None is in the brief's Phase C list. |
+| E16 | Neon fixes the three weak-spot styles and reviews the plan and the code. |

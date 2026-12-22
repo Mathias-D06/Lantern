@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 9 (graph styles in the app, all six picked) when the user runs `/lantern-next`; it starts with its own grill
+- next: Phase 9 (graph styles in the app): plan review by Neon, then build (docs/plans/phase-9.md)
 - waiting: nothing
 - updated: 2026-12-22
 
