@@ -79,7 +79,7 @@ class BuildGraphTest(unittest.TestCase):
         self.assertEqual(node["a1"]["title"], "Page A1")
         self.assertEqual((node["a1"]["type"], node["src-a"]["type"]), ("topic", "source-summary"))
         self.assertEqual(node["a1"]["sources"], ["raw/notes/a.md"])
-        self.assertEqual(node["a1"]["updated"], "2026-11-27")
+        self.assertEqual((node["a1"]["created"], node["a1"]["updated"]), ("2026-11-27", "2026-11-27"))
         links = {(l["source"], l["target"]): l["weight"] for l in g["links"]}
         self.assertEqual(links[("a1", "a2")], 2)
         self.assertNotIn(("a1", "a1"), links)

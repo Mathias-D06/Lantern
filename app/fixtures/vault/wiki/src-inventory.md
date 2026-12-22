@@ -1,6 +1,6 @@
 ---
 type: source-summary
-created: 2026-12-19
+created: 2026-12-10
 updated: 2026-12-19
 sources: ["raw/docs/inventory.pdf"]
 group: workshop

@@ -27,6 +27,7 @@
   "nodes": [
     {
       "cluster": 0,
+      "created": "2026-12-19",
       "group": "hostile",
       "id": "hostile-title",
       "links_in": 1,
@@ -40,6 +41,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-12-19",
       "group": "hostile",
       "id": "plain-page",
       "links_in": 1,

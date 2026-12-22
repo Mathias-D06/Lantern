@@ -1,6 +1,6 @@
 ---
 type: topic
-created: 2026-12-19
+created: 2026-11-22
 updated: 2026-12-19
 sources: ["raw/notes/garden.md"]
 group: garden

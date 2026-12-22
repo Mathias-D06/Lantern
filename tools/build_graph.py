@@ -24,7 +24,7 @@ VERSION = 1
 
 
 def read_nodes(vault):
-    """{slug: {title, type, group, sources, updated, targets}} for every typed page; targets are resolved links."""
+    """{slug: {title, type, group, sources, created, updated, targets}} for every typed page; targets are resolved links."""
     wiki = vault / "wiki"
     files = sorted(p for p in wiki.glob("*.md") if p.is_file())
     slugs = {p.stem for p in files}
@@ -38,7 +38,8 @@ def read_nodes(vault):
         targets = [found[0] for found in (lw.resolve(t, slugs) for t in lw.WIKILINK.findall(lw.strip_code(body)))
                    if found]
         nodes[path.stem] = {"title": lw.page_title(body, path.stem), "type": fm["type"], "group": fm["group"],
-                            "sources": fm["sources"], "updated": fm["updated"].isoformat(), "targets": targets}
+                            "sources": fm["sources"], "created": fm["created"].isoformat(),
+                            "updated": fm["updated"].isoformat(), "targets": targets}
     return nodes
 
 
@@ -106,7 +107,7 @@ def build(vault):
         "version": VERSION,
         "nodes": [{"id": slug, "title": n["title"], "type": n["type"], "group": n["group"],
                    "cluster": cluster_id[slug], "links_in": links_in[slug], "links_out": links_out[slug],
-                   "sources": n["sources"], "updated": n["updated"]} for slug, n in sorted(nodes.items())],
+                   "sources": n["sources"], "created": n["created"], "updated": n["updated"]} for slug, n in sorted(nodes.items())],
         "links": [{"source": s, "target": t, "weight": w} for (s, t), w in sorted(weights.items())],
         "clusters": [{"id": i, "name": name, "size": size} for i, (size, name, _) in enumerate(named)],
         "groups": [{"name": g, "size": c} for g, c in sorted(Counter(n["group"] for n in nodes.values()).items())],

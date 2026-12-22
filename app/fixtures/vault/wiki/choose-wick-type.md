@@ -1,6 +1,6 @@
 ---
 type: decision
-created: 2026-12-19
+created: 2026-11-13
 updated: 2026-12-19
 sources: ["raw/notes/workshop.md"]
 group: workshop

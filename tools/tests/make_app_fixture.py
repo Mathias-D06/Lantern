@@ -11,6 +11,7 @@ import hashlib
 import json
 import shutil
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -197,6 +198,9 @@ def fake_vault():
         files[f"wiki/{slug}.md"] = page("source-summary", group, [raw],
                                         f"# {Path(raw).name}\n\n{text}[^1]\n\n## Fed into\n\n{fed}\n{foot(1, raw)}")
     typed = list(CONTENT) + list(SUMMARIES)
+    for k, slug in enumerate(typed):  # one page every three days, so the graph's timeline has something to play
+        day = date(2026, 11, 1) + timedelta(days=3 * k)
+        files[f"wiki/{slug}.md"] = files[f"wiki/{slug}.md"].replace(f"created: {DATE}", f"created: {day}", 1)
     files["wiki/index.md"] = "# Index\n\nGroups: garden, workshop\n\n" + "".join(f"- [[{s}]] — x\n" for s in typed)
     files["wiki/log.md"] = "# Log\n\n## [2026-12-19] edit | fake vault created\n- Created the fixture pages.\n"
     files["wiki/overview.md"] = "# Overview\n\nA fake vault for the app's tests: a lantern workshop and a garden.\n"

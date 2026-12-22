@@ -1,6 +1,6 @@
 ---
 type: project
-created: 2026-12-19
+created: 2026-11-16
 updated: 2026-12-19
 sources: ["raw/notes/garden.md", "raw/audio/memo.m4a"]
 group: garden

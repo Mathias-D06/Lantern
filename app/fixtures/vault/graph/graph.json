@@ -326,6 +326,7 @@
   "nodes": [
     {
       "cluster": 0,
+      "created": "2026-11-01",
       "group": "workshop",
       "id": "brass-lantern",
       "links_in": 7,
@@ -340,6 +341,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-11-07",
       "group": "workshop",
       "id": "chimney-glass",
       "links_in": 6,
@@ -353,6 +355,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-11-13",
       "group": "workshop",
       "id": "choose-wick-type",
       "links_in": 6,
@@ -366,6 +369,7 @@
     },
     {
       "cluster": 1,
+      "created": "2026-11-22",
       "group": "garden",
       "id": "compost",
       "links_in": 5,
@@ -379,6 +383,7 @@
     },
     {
       "cluster": 1,
+      "created": "2026-11-16",
       "group": "garden",
       "id": "garden-plan",
       "links_in": 7,
@@ -393,6 +398,7 @@
     },
     {
       "cluster": 1,
+      "created": "2026-11-28",
       "group": "garden",
       "id": "jane-doe",
       "links_in": 5,
@@ -406,6 +412,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-11-10",
       "group": "workshop",
       "id": "paraffin",
       "links_in": 6,
@@ -419,6 +426,7 @@
     },
     {
       "cluster": 1,
+      "created": "2026-11-19",
       "group": "garden",
       "id": "pumpkins",
       "links_in": 5,
@@ -432,6 +440,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-12-01",
       "group": "workshop",
       "id": "restoration-log",
       "links_in": 2,
@@ -446,6 +455,7 @@
     },
     {
       "cluster": 1,
+      "created": "2026-11-25",
       "group": "garden",
       "id": "seed-swap",
       "links_in": 5,
@@ -459,6 +469,7 @@
     },
     {
       "cluster": 1,
+      "created": "2026-12-07",
       "group": "garden",
       "id": "src-garden",
       "links_in": 0,
@@ -472,6 +483,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-12-10",
       "group": "workshop",
       "id": "src-inventory",
       "links_in": 0,
@@ -485,6 +497,7 @@
     },
     {
       "cluster": 1,
+      "created": "2026-12-13",
       "group": "garden",
       "id": "src-memo",
       "links_in": 0,
@@ -498,6 +511,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-12-04",
       "group": "workshop",
       "id": "src-workshop",
       "links_in": 0,
@@ -511,6 +525,7 @@
     },
     {
       "cluster": 0,
+      "created": "2026-11-04",
       "group": "workshop",
       "id": "wicks",
       "links_in": 6,

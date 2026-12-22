@@ -1,6 +1,6 @@
 ---
 type: topic
-created: 2026-12-19
+created: 2026-12-01
 updated: 2026-12-19
 sources: ["raw/notes/workshop.md", "raw/docs/inventory.pdf"]
 group: workshop
