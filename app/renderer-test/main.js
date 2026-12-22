@@ -14,6 +14,8 @@ const PATHS = {
 };
 PATHS["webgpu 0.6"] = async (c) => (await import("./tsl.js")).make({ ...c, scale: 0.6 });
 PATHS["webgpu no dof"] = async (c) => (await import("./tsl.js")).make({ ...c, post: false });
+for (const [n, gl] of [["webgpu", false], ["three webgl2", true]]) for (const scale of [1, 0.6])
+  PATHS[`${n} film ${scale}`] = async (c) => (await import("./tsl.js")).make({ ...c, forceWebGL: gl, scale, film: true });
 window.__paths = PATHS;
 /** Two frames always queued, so the GPU never idles and keeps its clock up. */
 window.__steady = async (name, count, w, h, ms = 3000) => {
@@ -31,7 +33,7 @@ window.__steady = async (name, count, w, h, ms = 3000) => {
   const v = got.slice(10);
   return { name, count, w, h, gpu: med(v), p10: med(v, 0.1), p95: med(v, 0.95), n: v.length, perFrame: +(ms / got.length).toFixed(2) };
 };
-const SIZES = [[131072, 1920, 1080], [1048576, 1920, 1080], [262144, 2944, 1840], [262144, 3840, 2160]];
+const SIZES = [[131072, 1920, 1080], [262144, 3840, 2160]];
 
 async function run(name, [count, w, h]) {
   const out = { path: name, count, w, h };
@@ -83,6 +85,15 @@ async function all() {
     try { r = await run(name, size); } catch (e) { r = { path: name, count: size[0], w: size[1], h: size[2], error: String(e).slice(0, 200) }; }
     results.runs.push(r);
     row([r.path, r.count.toLocaleString("en"), `${r.w} × ${r.h}`, r.error ?? r.gpu, r.gpu95, r.sim, r.gap, r.ready, r.freeze]);
+    await invoke(JSON.stringify(r));
+  }
+  // Steady load at 4K: the three paths, then the whole film chain.
+  for (const name of [...Object.keys(PATHS).slice(0, 3), ...Object.keys(PATHS).filter((n) => n.includes("film"))]) {
+    say(`Measuring ${name} under steady load at 3840 × 2160…`);
+    const r = await window.__steady(name, 262144, 3840, 2160).catch((e) => ({ name, w: 3840, h: 2160, count: 262144, error: String(e).slice(0, 200) }));
+    r.steady = true;
+    results.runs.push(r);
+    row([`${name}, steady`, "262,144", "3840 × 2160", r.error ?? r.gpu, r.p95, null, r.perFrame]);
     await invoke(JSON.stringify(r));
   }
   results.done = true;

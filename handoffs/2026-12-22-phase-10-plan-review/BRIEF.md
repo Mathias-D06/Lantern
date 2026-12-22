@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: f7eadde
 may_read: ["AGENTS.md", "docs/plans/phase-10.md", "docs/research/phase-10-brief.md", "docs/research/graph-realism.md", "docs/research/graph-gallery/bench/renderer-laptop.json", "docs/decisions.md", "app/src/graph/", "app/src/GraphView.tsx", "app/renderer-test/", "app/tests/graph-styles.mjs", "app/src-tauri/tauri.conf.json"]

@@ -25,7 +25,7 @@ try {
     await page.goto(`${new URL(page.url()).origin}/#manual`); await page.reload();
     await page.waitForFunction(() => window.__paths);
     if (mode === "steady") {
-      for (const [w, h] of [[1920, 1080], [2944, 1840]]) for (const name of ["own webgl2", "three webgl2", "webgpu", "webgpu no dof", "webgpu 0.6"])
+      for (const [w, h] of [[1920, 1080], [2944, 1840]]) for (const name of out === "film" ? ["webgpu film 1", "webgpu film 0.6", "three webgl2 film 1", "three webgl2 film 0.6"] : ["own webgl2", "three webgl2", "webgpu", "webgpu no dof", "webgpu 0.6"])
         console.log(JSON.stringify(await page.evaluate(([n, w, h]) => window.__steady(n, 262144, w, h), [name, w, h]).catch((e) => `${name}: ${String(e).slice(0, 300)}`)));
       await b.close();
     } else {

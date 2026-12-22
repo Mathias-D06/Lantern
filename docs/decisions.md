@@ -603,6 +603,18 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X4 | *Claude:* pages and cords share one solver on the CPU, with small sub-steps. Decoration is on the GPU. |
 | X5 | *Claude:* Galaxy's pages turn together with the arms; only the decoration stars orbit faster inside. Otherwise clusters would shear apart and the map would stop being learnable. |
 | X6 | *Claude:* Black hole bends light through a precomputed table instead of a ray-march, so High and up get the real picture. |
-| X7 | *Claude:* the renderer lives as long as the app and styles are scenes on it. The old style stays on screen until the new one is ready. |
+| X7 | *Claude:* the renderer lives across style switches and styles are scenes on it (see X15). The old style stays on screen until the new one is ready. |
 | X8 | No new dependency, asset file or CSP change is needed. |
 | X9 | The user's approval is needed at Gate 1, at the look check on Lantern festival, and at Gate 2. Unlike Phase 9 (E0), none is given in advance. |
+
+### Neon's plan review (handoffs/2026-12-22-phase-10-plan-review/)
+
+| # | Point | Verdict |
+|---|---|---|
+| X10 | The CPU solver is too heavy; cap cords at 2,000 points, far cords on the GPU, catch up 2 steps | Partly: 2 steps and GPU far cords accepted, and the 1,500-page budget is now tested. The cap is 12,000, not 2,000: measured at 5.7 ms a frame on the laptop with cords at half rate. |
+| X11 | Drawing paper, flames and cords after the upscaling breaks depth; wrong order of passes | Accepted: everything with a velocity is in the main pass, and depth of field runs before upscaling. Motion blur stays after it. |
+| X12 | The test left out the other effects, page-reading particles, 4K and the fallback | Accepted: tested the same day. The whole chain draws the same on both backends; steady 4K is measured on the laptop; the desktop runs it at Gate 1. Three browsers at a time, each checking its backend. |
+| X13 | Correcting colours backwards through the tone curve holds at one brightness only | Accepted: each style names a neutrally lit part at middle brightness, and the test samples there. |
+| X14 | Moving homes trail, orbits shear clusters, the lens doubles images, flights miss moving pages | Accepted, all four. |
+| X15 | One permanent renderer clashes with the Flat map and List; `animated` can't be fixed | Accepted: the renderer lives across style and preset switches, and goes when the map does. |
+| X16 | Going back up in resolution would swing; "Keep Extreme" undefined; missing panel note, timer fallback, still births; 1,500 different neurons | Accepted, except the neurons in part: 24 shared shapes, and up to 15 pages each get their own, because small graphs are seen from close by. |

@@ -23,13 +23,15 @@ there is no adapter, on the same renderer's WebGL2 backend.
   (20–42 ms).
 - **On the WebGL2 fallback:** the same styles, presets and actions. Starting a style can freeze the window for up to
   half a second, and a notice says "Running without WebGPU". To keep this one path, styles may use compute only to
-  update plain buffers: no storage textures, atomics or indirect draws, which that backend lacks. Images that feed back
-  into themselves (ripples) use ordinary render targets.
+  update plain buffers: no storage textures, atomics or indirect draws, which that backend lacks. Particles that react to
+  pages read them from a small data texture. Images that feed back into themselves (ripples) use ordinary render targets.
+  Checked: occlusion, depth of field, upscaling, motion blur, light shafts and bloom together, with particles reading
+  pages that way, draw the same picture on both backends.
 - **Device loss:** the engine rebuilds the renderer and the style (measured: 1.1 s) and keeps the camera, page and
   timeline. A second loss within a minute goes to the Flat map with the existing "Try again" notice, because the
   browser blocks 3D after about three. Each loss is a line in `lantern.log`.
-- **If the desktop disagrees:** the same test runs there before the first style is built on it (see Speed). If WebGPU
-  is missing or more than 1.5 times slower than own WebGL2 there, I stop and bring you the numbers.
+- **If the desktop disagrees:** you run the same test there at Gate 1 (see Speed). If WebGPU is missing, or its whole film chain takes over
+  10 ms at 4K, I bring you the numbers before building on it.
 
 **Needs no yes from you:** no new dependency, no asset file, no CSP change. Everything is procedural. The graph's
 code grows by about 100 kB compressed and stays in its own chunk.
@@ -40,7 +42,7 @@ code grows by about 100 kB compressed and stays in its own chunk.
 |---|---|
 | `features.ts` (new) | The typed table below, `FEATURES: Record<Quality, Features>`. Styles read fields and never a preset's name; a test searches the styles for preset names. |
 | `physics.ts` (new) | The solver for pages and cords. No three.js, no DOM, so Vitest covers it. |
-| `stage.ts` (new, replaces `three-style.ts`) | One renderer for the app's life; styles are scenes on it. Owns the image chain, dynamic resolution, GPU timer, loading, device loss. |
+| `stage.ts` (new, replaces `three-style.ts`) | One renderer for as long as the map is open; styles are scenes on it. Owns the image chain, dynamic resolution, GPU timer, loading, device loss. |
 | `rig.ts` (new) | The camera: mass, curved flights, focus distance, establishing shot, film camera. |
 | `nodes.ts` (new) | Shared TSL: noise, instanced pages with a velocity output, tubes, flame, sky, water, our depth of field, colour carriers. |
 | `engine.ts`, `types.ts`, `settings.ts`, `governor.ts`, `registry.ts` | Extended. The engine still never names a style. |
@@ -50,12 +52,13 @@ code grows by about 100 kB compressed and stays in its own chunk.
 ### The feature table
 | Field | Low | Medium | High | Ultra | Extreme |
 |---|---|---|---|---|---|
-| Most pixels drawn (millions), rebuilt to full size | 2 | 3 | 3.7 | 5.4 | window's own, down to 50 % per side |
+| Most canvas pixels (millions) | 2 | 3 | 3.7 | 5.4 | the window's own |
+| Drawn at, then rebuilt to the canvas | 100 % | 100 % | 80 % | 80 % | 100 %, lower when slow |
 | Anti-aliasing | FXAA | temporal | temporal + upscaling | same | same |
-| Sub-steps per 1/60 s | 2 | 4 | 4 | 8 | 12 |
+| Sub-steps per 1/60 s (pages; cords take half) | 2 | 4 | 4 | 8 | 12 up to 150 pages, 8 above |
 | Collisions / force field | – / – | yes / – | yes / yes | yes / yes | yes / yes |
 | Links | curve strips | thick curves | tubes | tubes, cords simulated near the camera | all simulated, by distance |
-| Cord points simulated | 0 | 0 | 0 | 6,000 | 24,000 |
+| Cord points simulated | 0 | 0 | 0 | 6,000 | 12,000 |
 | Decoration | 0.1 in shader | 0.3 in shader | 1, GPU | 2, feels the pointer | 4, feels pointer and pages |
 | Material level | shape and shading | + texture | + light through it | + close-up detail | film detail |
 | Environment level | backdrop | backdrop with depth | reflections or fog | volumetrics, half size | full volumetrics, water, weather |
@@ -64,23 +67,25 @@ code grows by about 100 kB compressed and stays in its own chunk.
 | Slow-frame limit | 33 ms | 33 ms | 33 ms | 33 ms | 40 ms |
 
 ### Physics
-- **Fixed step** of 1/60 s split into sub-steps with one solve each. At most 4 steps are caught up per frame; anything
+- **Fixed step** of 1/60 s split into sub-steps with one solve each. At most 2 steps are caught up per frame; anything
   longer is dropped, so a hidden window or a long frame can't blow it up. A non-finite or far-flung page is put back home.
-- **Each page** has a home, a mass from its links, a radius and a drag. Forces: a damped spring to its home, springs
+- **Each page** has a home, a mass from its links, a radius and a drag. Forces: a spring to its home, damped against the home's own speed so an orbiting page doesn't trail behind, springs
   along links at their home length, collisions through a spatial grid, the style's `field(x, y, z, t)`.
 - **Home may move** (`home(i, t)`): Black hole orbits, Galaxy turns. The home formula depends only on the seed and the
   style's clock, and that clock starts at the same value every time, so the map looks the same tomorrow.
 - **The style gives the numbers**: stiffness, damping, buoyancy, pendulum tilt. The solver has no style in it.
 - **Cords** are chains in the same solver, attached to their two pages. Beyond the budget a cord is the curve it would
-  hang in. Near ones get up to 24 points.
+  hang in, worked out on the GPU. Tubes are also shaped on the GPU, from the cord points, so the CPU sends only those. Near ones get up to 24 points.
+- **Budget:** at most 5 ms a frame on the laptop at 1,500 pages. Tried in plain JavaScript there: 24,000 points at 12 sub-steps took 10.8 ms,
+  12,000 with cords at half rate 5.7 ms, High 1.4 ms, 15 pages at Extreme 0.1 ms. Hence the numbers in the table; pairs that may touch are looked up once per frame.
 - **Sleep:** below a speed for half a second, a page rests; when all rest, `settled()` lets the loop sleep in styles
   with no motion of their own. Lantern festival at Low also rests: its bobbing is part of the force field.
 - **Above 3,000 pages** sub-steps fall to 2, and collisions and cords run near the camera only.
-- **Reduce motion:** physics isn't stepped at all; every page stands at its home, cords in their hanging curve.
+- **Reduce motion:** physics isn't stepped at all; every page stands at its home, cords in their hanging curve, and new pages on the timeline appear at once.
 
 ### Interaction
 `StyleAdapter` gains `grab(i, x, y)`, `drag(x, y)`, `release()`, `pointer(x, y, dt)`, `pulse(at)`, `wave(i)`, `settled()`,
-`ready()`. Defaults live in the shared base, so a style only says what it looks like.
+`ready()`, and `animated` is read each frame, because a style can come to rest. Defaults live in the shared base, so a style only says what it looks like.
 
 | Action | What happens | Keyboard |
 |---|---|---|
@@ -96,22 +101,26 @@ Pulses: at most one per 400 ms, and brightness changes ease over at least 200 ms
 flashes a second. A test measures it.
 
 ### Camera and image
-- **Chain:** scene in HDR → ambient occlusion → temporal anti-aliasing and upscaling → depth of field → motion blur →
-  bloom (threshold above paper-white, so only flames, stars and hot gas) → tone mapping → vignette and grain.
+- **Chain:** scene in HDR, with paper, flames and cords all in this pass and each giving its velocity (zero on the frame it's born) → ambient occlusion → additive dust → depth of field, at the drawn size → temporal
+  anti-aliasing and upscaling, which trusts history less on flames → motion blur → bloom (threshold above paper-white, so only flames, stars and hot gas) → tone mapping → vignette and grain.
 - **Pages in focus stay sharp:** the focus range always covers the open page and the pages it links to, and fog
   thins along the line to them. With nothing open, focus is on what the camera orbits.
 - **Labels** stay HTML above the canvas. While pages move, label positions update every frame and the choice of labels four times a second.
 - **Theme colours:** the carrier (paper, gas, beacon) gets a colour corrected backwards through the tone curve so it lands on
-  the token. Test: on-screen hue within 12 degrees of the legend's, for every cluster colour in every theme.
-- **Flights** follow a curve that rises or swings out, with speed that eases by mass; 0.9–2.2 s by distance. Any input takes over from the current speed, with no jump.
+  the token. The correction only holds at a middle brightness, so each style names a part of the carrier that's lit neutrally at that brightness, and the test samples there:
+  hue within 12 degrees of the legend's, for every cluster colour in every theme.
+- **Flights** follow a curve that rises or swings out, with speed that eases by mass; 0.9–2.2 s by distance. Any input takes over from the current speed, with no jump. A flight follows its page if the page moves.
 - **Establishing shot** (Ultra, Extreme): 3.5 s, once per style per run. **Film camera** (Extreme, focus mode): after 6 s without input, moves of 8–14 s between
   clusters with an ease between. Any key, wheel, press or pointer move ends either at once. Film camera counts as motion, so the 30 fps idle rule applies.
 
 ### Switching, loading, slow frames
 - The new style is built and compiled (`compileAsync`) while the old one stays on screen under a small "Preparing Lantern
   festival…" line, then they swap. That time isn't judged. `data-graph-ready` is set after its first full frame.
-- **Extreme when slow:** median over 40 ms for 2.5 s lowers the resolution one step (100, 85, 70, 60, 50 %). At 50 % and still
-  slow: Ultra, with the usual notice and "Keep Extreme". Resolution goes back up a step after 20 s under 60 % of the limit.
+- **Extreme when slow:** median over 40 ms for 2.5 s lowers it one step: drawn at 80, 67, 60 %, then the canvas at 85 and 70 %. Still
+  slow: Ultra, with the usual notice and "Keep Extreme", which stays at the lowest step for this run and isn't judged again.
+  It goes back up a step when the **GPU time** has been under 60 % of the limit for 20 s, at most twice per run, so it can't swing. Without a GPU timer it never goes back up.
+- **The panel** says under Extreme: "Film-level detail. Needs a strong graphics card."
+- **Leaving the map** (List, dashboard, another view) disposes the renderer, as now; it lives across style and preset switches only. The Flat map has its own canvas and releases the 3D one.
 - **Auto** starts at High and never picks Extreme or Ultra. Older saved settings load unchanged.
 
 ## Styles
@@ -122,11 +131,11 @@ Each lists what carries the cluster colour, what carries meaning (as today), and
    Pages float on a buoyancy spring, hang as pendulums, and lean together in a gusting wind. Links are silk cords tied at the hoop. The lake is a mirrored half-size render bent by
    simulated ripples, streaked as in the photographs, with a flat mist band, three ranges of hills and stars. Dark = night; light = golden hour, with paper lit by the sun and flames barely visible.
    Opening flares the flame. New pages are lit at the water and rise. **Far away (over 150 pages near the camera budget):** simpler shells, then a lit tube on a card, never a dot.
-2. **Neural.** Cell body, thick dendrites and a tapering, forking tree generated per page as one smooth surface, with spines near the camera. Translucent membrane, nucleus inside. **Colour:** the stain. **Meaning:** body size = links.
+2. **Neural.** Cell body, thick dendrites and a tapering, forking tree as one smooth surface, with spines near the camera. Up to 15 pages, each has its own shape; above that, 24 shapes are shared and bent per page. Translucent membrane, nucleus inside. **Colour:** the stain. **Meaning:** body size = links.
    Axons are tubes that thicken at the synapse. Firing: integrate-and-fire on the CPU with a rest period of at least 0.4 s; the impulse travels at a fixed speed; a burst at the synapse; the next cell gets charge. Hover adds charge.
    Backdrop: out-of-focus nuclei and fibres, floating particles, slow current. Light mode: Golgi stain, near-black cells on amber.
 3. **Black hole.** Our own bending table (as Bruneton describes; no code copied): constant cost per pixel, so High and up get the real picture, and Low and Medium keep today's cheap lens. Disc with thickness, fine shearing streaks, brighter approaching side, redshift.
-   Pages orbit at today's radii under a central pull; a thrown page takes a new orbit that decays to its own; a floor radius stops any page falling in. **Colour:** each page's own gas envelope. The same table, read on the CPU, places clicks and names (E23). Dark only.
+   Pages orbit at today's radii under a central pull, each cluster at one speed so it stays together (the gas shears freely); a thrown page takes a new orbit that decays to its own; a floor radius stops any page falling in. **Colour:** each page's own gas envelope. The same table, read on the CPU, places clicks, names and grabs on a page's main image, never its faint second one (E23). Dark only.
 4. **Galaxy.** Half-size volumetric gas with dark lanes on the inner edge of the arms, pink-to-cluster-colour knots, cream core. **Decoration** stars orbit faster inside; pages and clusters turn together with the arms, as real arms do, so clusters hold. Up close a page is a star with cells, dark rim and corona.
    Pointer = gravity well for dust. Births: gas collapses, then ignites. **Colour:** star-forming gas round each cluster. Dark only.
 5. **Topographic.** Islands from today's height rule, then ridges and gullies by droplet erosion in a worker. Peaks are pinned: after erosion each page's height is put back and a test checks the order is unchanged.
@@ -141,8 +150,8 @@ Each lists what carries the cluster colour, what carries meaning (as today), and
 ## Tests
 Written alongside the code, before each fix.
 - **Vitest:** the table is complete and nothing in `styles/` names a preset; old settings and `--quality extreme`; the slow-frame rules for Extreme (resolution first, then Ultra, 30 fps never trips, loading isn't judged); physics: same seed gives the same positions,
-  home again within 6 s of any throw, no NaN after a 10 s frame, no overlap at rest, sleep, 10,000 pages within 4 ms a step on the laptop; cords keep their length within 2 %; peaks keep their order; black-hole table round trip within 2 px; firing never above 2 a second per cell; a test clock.
-- **`graph-styles.mjs`:** all seven styles × five presets × 1, 3, 15 and 1,500 pages as in the brief (140 cases), split over 4 browsers at a time; one repeat on the WebGL2 backend per style; 10,000 pages opens; 20 switches with one renderer and steady memory;
+  home again within 6 s of any throw, no NaN after a 10 s frame, no overlap at rest, sleep, the solver within its budget (5 ms a frame at 1,500 pages, Extreme) and 10,000 pages within 5 ms; cords keep their length within 2 %; peaks keep their order; black-hole table round trip within 2 px; firing never above 2 a second per cell; a test clock.
+- **`graph-styles.mjs`:** all seven styles × five presets × 1, 3, 15 and 1,500 pages as in the brief (140 cases), 3 browsers at a time, each checking which backend it really got; one repeat on the WebGL2 backend per style; 10,000 pages opens; 20 switches with one renderer and steady memory;
   a click while things move lands on the page drawn; reduce motion gives two identical frames 1 s apart; hue against the legend.
 - **`graph-cdp.mjs`:** the same essentials in the packaged app, grab and throw with real pointer events, preset kept after a restart, simulated device loss, frame and GPU times.
 - Existing Python, cargo and theme tests keep passing.
@@ -157,8 +166,9 @@ Written alongside the code, before each fix.
 ## Speed
 Targets are the brief's, as GPU time per frame from the renderer's own timers, beside frame gaps, 1,500 pages, packaged app.
 - **One command on either machine:** `lantern.exe --test-mode --graph-bench`. It runs invented pages through every style and preset (about 4 minutes), shows the table, and has a "Copy results" button. It never opens a vault.
-- **Before that exists**, the desktop can run the renderer test: copy `lantern-renderer-test.exe`, open it, wait for "finished", press "Copy results". About 1 minute.
-- **First warning:** at the laptop's full 2944×1840, the test scene alone took 23 ms at full size and 16.8 ms at 60 %. Extreme's 33.3 ms on the laptop will therefore rely on a lower internal resolution, and High's 16.7 ms on the pixel limit in the table. If a target can't be met without cutting the picture, I show the measurement and propose a new one.
+- **At Gate 1**, the desktop runs the renderer test: copy `app/src-tauri/target/renderer-test/release/lantern-renderer-test.exe` over, open it, wait for "Finished", press "Copy results". About 1 minute.
+- **First warning:** three.js's whole film chain on the small test scene took 33 ms at the laptop's full 2944×1840 even when drawn at 60 %, and 14.8 ms at 1920×1080. So on the laptop Extreme will often run on a smaller canvas, and our own depth of field and
+  half-size passes have to earn back time. High leaves the costly passes out. If a target can't be met without cutting the picture, I show the measurement and propose a new one.
 
 ## Judging the look
 As the brief says: stills at 3, 15 and 1,500 pages, a close-up, a grab-and-throw strip, five presets side by side, fixed seed and clock, two rounds or more per style against `graph-realism.md`, with a list of what still looks fake after each. Gallery: `docs/research/graph-gallery/extreme/`, before pictures from Phase 9.

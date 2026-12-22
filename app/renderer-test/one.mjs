@@ -10,4 +10,6 @@ console.log(name, pace, JSON.stringify(await page.evaluate(async ([name, w, h, f
   for (let i = 0; i < +frames; i++) { s.set(i / 60, 1 / 60); if (pace === "raf") await new Promise((r) => requestAnimationFrame(r)); if (pace === "task") await new Promise((r) => setTimeout(r)); g.push(await s.timed(() => s.frame())); if (i % 50 === 0) heap.push(Math.round(performance.memory.usedJSHeapSize / 1e6)); }
   g.sort((a, b) => a - b); return { p50: g[g.length >> 1], n: g.length, heap };
 }, [name, w, h, frames, pace]).catch((e) => String(e).slice(0, 200))));
+const shot = await page.evaluate(async (name) => { const s = await window.__paths[name]({ count: 131072, w: 1280, h: 720 }); for (let i = 0; i < 40; i++) { s.set(i / 60, 1 / 60); s.frame(); await new Promise((r) => requestAnimationFrame(r)); } s.frame(); return s.canvas.toDataURL("image/jpeg", 0.85); }, name).catch((e) => String(e));
+if (shot.startsWith("data:")) (await import("node:fs")).writeFileSync(join(process.env.TEMP, `rt-${name.replaceAll(" ", "-")}.jpg`), Buffer.from(shot.split(",")[1], "base64")); else console.log(shot.slice(0, 300));
 await b.close(); srv.close();

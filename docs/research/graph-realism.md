@@ -23,15 +23,26 @@ flags**, on the laptop (Radeon 880M, WebView2 159). Figures: `graph-gallery/benc
 - **Our own WebGL2 is faster here**, but not because of WebGL: three.js's depth-of-field pass costs 9 ms of the 23
   (80 samples a pixel). A cheaper pass of our own closes most of that. How long moving the particles takes is much the
   same on all three (1.4 to 2.4 ms for a million).
+- **The whole film chain** (occlusion, depth of field, upscaling, motion blur, light shafts, bloom; particles reading page
+  positions) draws the same picture on both backends. Median ms, WebGPU / WebGL2 backend:
+
+| Canvas | Drawn at 100 % | Drawn at 60 % |
+|---|---|---|
+| 1920×1080 | 17.8 / 18.3 | 14.8 / 15.6 |
+| 2944×1840 | 39.8 / 45.7 | 33.0 / 31.9 |
+| 3840×2160 | 66.3 / 55.5 | 48.4 / 44.8 |
+
+  At 4K the laptop's figures wander by a third between runs. They show the cost of the canvas size, not of the backend.
 - 20 starts and stops in a row: steady memory on all three.
 - **Limits of this test:** one scene, one GPU. The desktop hasn't been measured. A third GPU crash within one run made
   the browser block WebGL for that page.
 
-Three things learned that the build must follow:
+Four things learned that the build must follow:
 1. With `frameAutoUpdate` on, a second draw between two screen refreshes silently skips every effect pass and gives
    false times. Lantern's loop must call `renderer.updateFrame()` once per frame itself.
 2. GPU timers are only collected in `updateFrame()`. Timers that are never collected pile up and crash the page.
 3. Particles moved on the GPU need their own velocity output, or temporal anti-aliasing smears them.
+4. Particles drawn before the occlusion pass leave dark blotches in it, so they're drawn after.
 
 ## What makes each scene look real
 
