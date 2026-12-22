@@ -36,13 +36,19 @@ P50 ≤ 33.3 ms or the style stops at medium; **laptop** medium P50 ≤ 33.3 ms 
 
 | Style | Desktop medium High P50 / P99 | Desktop large High P50 | Laptop medium Low P50 | Laptop medium High P50 | Verdict |
 |---|---|---|---|---|---|
-| Neural | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
-| Galaxy | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
-| Black hole | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
-| Lantern festival | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
-| Constellation | pending | pending | 11.1 ms* | 11.1 ms | laptop pass; desktop pending |
-| Topographic | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
-| Baseline | pending | pending | 11.1 ms | 11.1 ms | laptop pass; desktop pending |
+| Neural | 6.2 / 6.3 ms | 6.2 ms | 11.1 ms | 11.1 ms | pass (both) |
+| Galaxy | 6.2 / 6.3 ms | 6.2 ms | 11.1 ms | 11.1 ms | pass (both) |
+| Black hole | 6.2 / 6.3 ms | 6.2 ms | 11.1 ms | 11.1 ms | pass (both) |
+| Lantern festival | 6.2 / 6.3 ms | 6.2 ms | 11.1 ms | 11.1 ms | pass (both) |
+| Constellation | 6.2 / 6.3 ms | 6.2 ms | 11.1 ms* | 11.1 ms | pass (both) |
+| Topographic | 6.2 / 6.3 ms | 6.2 ms | 11.1 ms | 11.1 ms | pass (both) |
+| Baseline | 6.2 / 12.5 ms | 6.2 ms | 11.1 ms | 11.1 ms | pass (both) |
+
+**Desktop** (160 Hz, 2176 × 1224 at DPR 1.76, dark, 2026-12-22, `bench/desktop.json`): all 42 runs have a P50 of
+6.2 ms, again the refresh limit, so every style passes and the numbers can't rank them. P99 is 6.3 ms for the six
+styles; Baseline's is 12.5 ms at small and medium and 18.7 ms at large. **This run was in Firefox 162, not Edge.** The
+app runs on Edge's engine (WebView2), so Phase 9 should confirm the speed in the app itself. Firefox also hides the
+exact graphics card (it reports "Radeon R9 200 Series … or similar") and rounds CPU times to 1 ms.
 
 **Laptop** (Radeon 880M, 90 Hz, 1464 × 835 at DPR 2, dark, 2026-12-22, `bench/laptop.json`): all 42 runs have a P50
 of 11.1 ms, which is the screen's refresh limit, at every size up to 10,000 notes and at Low and High. So every style
