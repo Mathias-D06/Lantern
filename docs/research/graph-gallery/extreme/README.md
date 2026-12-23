@@ -11,7 +11,7 @@ Every pair: Phase 9 above, Extreme below, the same 11 pages.
 ## Speed of the packaged app on the laptop
 `lantern.exe --test-mode --graph-bench` on the Radeon 880M: median GPU ms a frame with 1,500 pages drawn, 2944 × 1840 at
 Extreme (lower presets cap the canvas), the slower of dark and light. Data: [dark](../bench/phase10-laptop-dark.json),
-[light](../bench/phase10-laptop-light.json). The desktop hasn't been measured.
+[light](../bench/phase10-laptop-light.json). The desktop is [below](#speed-of-the-packaged-app-on-the-desktop).
 
 | Style | Low | Medium | High | Ultra | Extreme |
 |---|---|---|---|---|---|
@@ -25,6 +25,21 @@ Extreme (lower presets cap the canvas), the slower of dark and light. Data: [dar
 
 With 150 pages Extreme takes 16.0 (Neural) to 30.3 ms (Topographic), measured in headless Edge. The tables further down were
 measured there too, style by style.
+
+## Speed of the packaged app on the desktop
+The same command on the Radeon RX 9070 XT, run by the user on 2026-12-23 with the Phase 11 app, so Neural is the brain and
+Constellation has the real figures. 3841 × 2121 at Extreme. Every run, Flat map too, kept up with the 160 Hz screen (6.2 to 6.3 ms a
+frame). It was one run, in whichever of dark and light Windows was set to. Data: [desktop](../bench/phase11-desktop.json).
+
+| Style | Low | Medium | High | Ultra | Extreme |
+|---|---|---|---|---|---|
+| Lantern festival | 0.9 | 2.1 | 2.2 | 3.5 | 4.5 |
+| Neural | 1.4 | 2.8 | 3.2 | 4.6 | 5.4 |
+| Black hole | 0.4 | 1.4 | 1.9 | 3.6 | 5.2 |
+| Galaxy | 0.6 | 2 | 3.5 | 3.9 | 7.7 |
+| Topographic | 1 | 2.7 | 2.9 | 3.8 | 7.5 |
+| Constellation | 0.5 | 1.6 | 1.6 | 2.4 | 3.8 |
+| **Target** | 6 | 6 | 6 | 11 | 16.7 |
 
 # Lantern festival
 
@@ -75,7 +90,7 @@ Data: [`../bench/lantern-laptop.json`](../bench/lantern-laptop.json). The canvas
 
 Dark mode above. Extreme in light mode, with the shafts: 23.8 (15 pages) and 29.7 (1,500) at 2944 × 1840; 7.9 and 11.5 at 1920 × 1080.
 
-Targets on the laptop: 16.7 (Low to High), 33.3 (Ultra; Extreme up to 150 pages). All met. The desktop isn't measured yet.
+Targets on the laptop: 16.7 (Low to High), 33.3 (Ultra; Extreme up to 150 pages). All met.
 Low to High draw on a smaller canvas at this window size, as the presets say.
 
 # Neural

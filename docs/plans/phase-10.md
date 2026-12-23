@@ -231,7 +231,7 @@ looked too good. They were replaced, and Galaxy was made cheaper to meet its tar
 **Neon:** plan review X10-X16, four pieces X17-X20 (all accepted), code review X37-X45 (eight accepted, one in part).
 
 **Not checked, for the user**
-1. The desktop's speed. All its targets are unmeasured.
+1. ~~The desktop's speed.~~ Measured on 2026-12-23 with the Phase 11 app: every target met (`docs/research/graph-gallery/extreme/README.md`).
 2. How grabbing, throwing and the motion feel, and real fullscreen.
 3. The real vault: every test used invented pages.
 4. A real graphics driver reset (only a simulated one).

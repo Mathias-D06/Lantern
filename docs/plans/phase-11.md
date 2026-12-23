@@ -203,7 +203,7 @@ Nothing was cut to reach the old one.
 **Not checked, for you**
 1. Whether both are recognisable at a glance, and how the opening shot feels.
 2. Grabbing and throwing cells on the brain.
-3. The desktop's speed, for Phase 10 and now this.
+3. ~~The desktop's speed, for Phase 10 and now this.~~ Measured on 2026-12-23: every target met; the brain takes 5.4 ms at Extreme, the sky 3.8 (`docs/research/graph-gallery/extreme/README.md`).
 4. Fullscreen.
 
 ## Roadmap entry

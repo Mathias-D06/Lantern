@@ -14,7 +14,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 ## Now
 - focus: `app/`
 - next: nothing planned; Phase 11 is done and merged into `main`
-- waiting: the desktop's speed run for Phases 10 and 11 (`lantern.exe --test-mode --graph-bench`)
+- waiting: nothing
 - updated: 2026-12-23
 
 ## Map
