@@ -157,6 +157,12 @@ export abstract class StageStyle implements StyleAdapter {
     const h = this.homeView();
     return { ...h, dist: h.dist * 1.9, theta: h.theta - 0.5 };
   }
+  /** Which opening shot this is, when a style has more than one: each is shown once per run. */
+  protected openingOf(): string {
+    return "";
+  }
+  /** It begins. It's over, or skipped, when the camera no longer flies. */
+  protected opening() {}
   /** Where the camera goes to look at a page. */
   protected viewOf(i: number): View {
     const v = this.rig.view;
@@ -610,9 +616,10 @@ export abstract class StageStyle implements StyleAdapter {
     const home = this.homeView();
     this.rig.near = 5;
     this.rig.far = home.dist * this.reach;
-    const key = this.constructor.name;
+    const key = this.constructor.name + this.openingOf();
     if (ms <= 0 && this.f.establishing && !this.state.reducedMotion && this.state.selected === null && !StageStyle.opened.has(key)) {
       StageStyle.opened.add(key);
+      this.opening();
       this.rig.jump(this.openingView());
       this.rig.fly(home, { ms: 3500, kind: "opening", curve: 0.4 });
     } else this.rig.fly(home, ms > 0 ? {} : { ms: 0 });

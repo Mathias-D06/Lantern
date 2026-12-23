@@ -472,13 +472,14 @@ export class World {
   }
 
   private solveTouching() {
-    const { x, held, touching } = this;
+    const { x, home, held, touching } = this;
     const { radius, mass } = this.b;
     for (let k = 0; k < touching.length; k += 2) {
       const [i, j] = [touching[k], touching[k + 1]];
       const [a, b] = [3 * i, 3 * j];
       const [dx, dy, dz] = [x[b] - x[a], x[b + 1] - x[a + 1], x[b + 2] - x[a + 2]];
-      const need = radius[i] + radius[j] + this.feel.gap;
+      // Homes closer than that stay as close: otherwise two such pages would push each other away for good.
+      const need = Math.min(radius[i] + radius[j] + this.feel.gap, Math.hypot(home[3 * i] - home[3 * j], home[3 * i + 1] - home[3 * j + 1], home[3 * i + 2] - home[3 * j + 2]));
       const d2 = dx * dx + dy * dy + dz * dz;
       if (d2 >= need * need || d2 < 1e-9) continue;
       const d = Math.sqrt(d2);

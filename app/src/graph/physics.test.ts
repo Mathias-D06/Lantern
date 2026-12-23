@@ -62,6 +62,12 @@ describe("pages", () => {
     });
   }
 
+  it("don't push each other away when their homes overlap", () => {
+    const b: Bodies = { home: Float32Array.of(0, 0, 0, 1, 0, 0, 2, 0.5, 0), radius: Float32Array.of(2, 2, 2), mass: Float32Array.of(1, 1, 1), pairs: Uint32Array.of(0, 1) };
+    const w = new World(b, FEEL, FEATURES.high);
+    run(w, 1);
+    for (let i = 0; i < 3; i++) expect(off(w, b, i)).toBeLessThan(0.01);
+  });
   it("take their neighbours along", () => {
     const b: Bodies = { home: Float32Array.of(0, 0, 0, 20, 0, 0, 0, 0, 40), radius: Float32Array.of(2, 2, 2), mass: Float32Array.of(1, 1, 1), pairs: Uint32Array.of(0, 1) };
     const w = new World(b, FEEL, FEATURES.high);

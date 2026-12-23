@@ -7,6 +7,7 @@ import { wholeOf } from "./data";
 import { makeSky } from "./figure-layout";
 import { demoSize, demoVault, inventGraph } from "./invent";
 import { Regions } from "./regions";
+import { bezier, tracts } from "./tracts";
 import type { Whole } from "./types";
 
 const whole = (pages: number, clusters: number | number[]) => wholeOf(inventGraph(pages, clusters));
@@ -122,6 +123,48 @@ describe("regions on the brain", () => {
       expect(Math.hypot(...b.out.subarray(3 * i, 3 * i + 3))).toBeCloseTo(1, 3);
     }
     expect(near / 250).toBeGreaterThan(0.95);
+  });
+});
+
+describe("links through the brain", () => {
+  const w = whole(1500, 19);
+  const b = makeBrain(w);
+  const slot = Int32Array.from({ length: 1500 }, (_, i) => i);
+  const t = tracts(b, { pairs: w.pairs, slot, whole: w });
+  const mm = (i: number) => [...b.home.subarray(3 * i, 3 * i + 3)].map((v) => v / b.scale);
+  const links = Array.from({ length: w.pairs.length / 2 }, (_, k) => {
+    const [i, j] = [w.pairs[2 * k], w.pairs[2 * k + 1]];
+    const curve = [mm(i), [...t.out.subarray(4 * k, 4 * k + 3)].map((v) => v / b.scale), [...t.back.subarray(3 * k, 3 * k + 3)].map((v) => v / b.scale), mm(j)];
+    return { i, j, curve, at: (s: number) => bezier(curve[0], curve[1], curve[2], curve[3], s), deep: t.out[4 * k + 3], over: curve[0][0] * curve[3][0] < 0 };
+  });
+
+  it("stay inside it, but for the gaps between its parts", () => {
+    for (const l of links) for (const s of [0.25, 0.5, 0.75]) expect(brain(...(l.at(s) as [number, number, number]), false)).toBeLessThan(9);
+  });
+  it("cross from half to half in one place", () => {
+    const over = links.filter((l) => l.over);
+    expect(over.length).toBeGreaterThan(50);
+    for (const l of over) l.at(0.5).forEach((v, a) => expect(v).toBeCloseTo([0, 9, -4][a], 2));
+  });
+  it("share a path between the same two regions when they're long", () => {
+    const paths = new Map<string, Set<string>>();
+    for (const l of links) {
+      if (l.over || l.deep < 1) continue;
+      const side = l.curve[0][0] > 0;
+      const ends = [[w.clusterOf[l.i], l.curve[1]], [w.clusterOf[l.j], l.curve[2]]] as [number, number[]][];
+      for (const [c, p] of ends) {
+        const key = `${c} ${side}`;
+        paths.set(key, (paths.get(key) ?? new Set()).add(p.map((v) => v.toFixed(2)).join()));
+      }
+    }
+    expect(paths.size).toBeGreaterThan(5);
+    for (const p of paths.values()) expect(p.size).toBe(1);
+  });
+  it("keep to the surface when they're short", () => {
+    const short = links.filter((l) => !l.over && l.deep === 0);
+    expect(short.length).toBeGreaterThan(100);
+    const under = short.map((l) => -brain(...(l.at(0.5) as [number, number, number]), false)).sort((x, y) => x - y);
+    expect(under[Math.floor(under.length * 0.9)]).toBeLessThan(8);
   });
 });
 
