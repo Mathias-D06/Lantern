@@ -4,7 +4,7 @@ import { dayIn, groupNames, prepare, shownAt, wholeOf } from "./graph/data";
 import { FEATURES } from "./graph/features";
 import { FALLBACK_STYLE, styleInfo } from "./graph/registry";
 import { getSettings, levelOf, setSettings, subscribeSettings } from "./graph/settings";
-import type { Quality } from "./graph/types";
+import type { Note, Quality } from "./graph/types";
 import { GraphList } from "./GraphList";
 import { GraphStylePanel, qualityName } from "./GraphStylePanel";
 import { GraphTimeline } from "./GraphTimeline";
@@ -29,6 +29,13 @@ export interface GraphViewProps {
 }
 
 type Notice = { kind: "flat" } | { kind: "plain" } | { kind: "slower"; from: Quality; to: Quality };
+
+/** "Orion · salt-ferry", or "salt-ferry · invented": the cluster's own name stands out. */
+function LegendText({ name, note }: { name: string; note?: Note }) {
+  if (!note) return <span>{name}</span>;
+  if (note.invented) return <span><b>{name}</b> · invented</span>;
+  return <span><span className="legend-note">{note.name}</span> · <b>{name}</b></span>;
+}
 
 export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMode = false, onFocusMode }: GraphViewProps) {
   const [showSummaries, setShowSummaries] = useState(false);
@@ -157,8 +164,9 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
 
   const legend = useMemo(() => {
     if (colourByGroup) return groups.map((name, i) => ({ name, cls: `group-${paletteIndex(i)}` }));
-    return graph.clusters.map((c) => ({ name: c.name, cls: `palette-${paletteIndex(c.id)}` }));
-  }, [colourByGroup, groups, graph.clusters]);
+    const notes = styleInfo(settings.style).notes?.(data.whole);
+    return graph.clusters.map((c) => ({ name: c.name, cls: `palette-${paletteIndex(c.id)}`, note: notes?.get(c.id) }));
+  }, [colourByGroup, groups, graph.clusters, settings.style, data.whole]);
 
   const canPlay = data.days.length > 1;
   const pointedNode = data.nodes[data.index.get(pointed) ?? -1];
@@ -318,7 +326,7 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
                   {legend.map((item) => (
                     <li key={item.name}>
                       <span className={`colour-dot ${item.cls}`} aria-hidden="true" />
-                      {item.name}
+                      <LegendText {...item} />
                     </li>
                   ))}
                   {selectedSlug && (

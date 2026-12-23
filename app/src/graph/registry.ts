@@ -1,7 +1,8 @@
 // The style registry: adding a style = one module plus one entry here. The picker, the launch flag, the tests and the
 // engine all read this list; nothing else names a style.
 import type { ThemeId } from "../theme";
-import type { StyleAdapter } from "./types";
+import { skyOf } from "./figure-layout";
+import type { Note, StyleAdapter, Whole } from "./types";
 import { BlackHoleStyle } from "./styles/blackhole";
 import { ConstellationStyle } from "./styles/constellation";
 import { FlatStyle } from "./styles/flat";
@@ -19,6 +20,8 @@ export interface StyleInfo {
   /** The app theme it was composed with: a suggestion, never applied by itself (E14). */
   theme: ThemeId;
   make: () => StyleAdapter;
+  /** What it calls each cluster, by the cluster's id, for the legend. */
+  notes?(whole: Whole): Map<number, Note>;
 }
 
 export const STYLES: readonly StyleInfo[] = [
@@ -31,7 +34,8 @@ export const STYLES: readonly StyleInfo[] = [
   { id: "lantern", name: "Lantern festival", darkOnly: false, theme: "glass", make: () => new LanternStyle(),
     description: "Pages as paper lanterns that rise as they age." },
   { id: "constellation", name: "Constellation", darkOnly: false, theme: "bauhaus", make: () => new ConstellationStyle(),
-    description: "A night sky, or an old star atlas, with each cluster a figure." },
+    description: "Each cluster is a constellation. Its lines join pages of one cluster; open a page to see its real links.",
+    notes: (whole) => new Map(skyOf(whole).figures.flatMap((f, c) => (f ? [[whole.clusters[c].id, { name: f.name, invented: f.kind === "invented" }] as const] : []))) },
   { id: "topographic", name: "Topographic", darkOnly: false, theme: "neumorph", make: () => new TopographicStyle(),
     description: "Well-linked pages raise islands on a contour map." },
   { id: "flat", name: "Flat map", darkOnly: false, theme: "classic", make: () => new FlatStyle(),

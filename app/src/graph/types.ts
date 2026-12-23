@@ -36,6 +36,19 @@ export interface Data {
   slot: Int32Array;
 }
 
+/** What a style calls a cluster. An invented name is always marked, so that nobody takes it for a real one. */
+export interface Note {
+  name: string;
+  invented: boolean;
+}
+
+/** A name on the picture that isn't a page's: its middle and two heights it can stand at, in canvas px. */
+export interface Place {
+  text: string;
+  x: number;
+  y: [number, number];
+}
+
 export type Quality = "low" | "medium" | "high" | "ultra" | "extreme";
 export const QUALITIES: readonly Quality[] = ["low", "medium", "high", "ultra", "extreme"];
 
@@ -110,6 +123,8 @@ export interface StyleAdapter {
   pick(x: number, y: number): number | null;
   /** A node's canvas position, or null when behind the camera. */
   project(i: number): { x: number; y: number; r?: number } | null;
+  /** Names for parts of the picture that are large enough to have one now, the most important first. */
+  captions?(): Place[];
   flyTo(i: number, ms: number): void;
   goHome(ms: number): void;
   /** Closer (factor < 1) or further (> 1). */

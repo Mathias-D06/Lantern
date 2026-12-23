@@ -40,7 +40,8 @@ export class FakeStyle implements StyleAdapter {
   resize() {}
   /** Node i is clicked at x = 30 i; the stage is 0 px wide in jsdom, so every label sits at the origin. */
   pick(x: number) { return Math.round(x / 30) < this.state.shownNodes ? Math.round(x / 30) : null; }
-  project(i: number) { return i >= 0 && i < this.state.shownNodes ? { x: 0, y: 0 } : null; }
+  captions?: StyleAdapter["captions"];
+  project(i: number): ReturnType<StyleAdapter["project"]> { return i >= 0 && i < this.state.shownNodes ? { x: 0, y: 0 } : null; }
   click(i: number) {
     for (const type of ["pointerdown", "pointerup"]) {
       this.el.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX: 30 * i, clientY: 10 }));

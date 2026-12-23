@@ -569,8 +569,23 @@ export class GraphEngine {
         taken.push([p.x, p.y, half]);
         this.named.push({ i, main: isMain });
       }
+      // Names of places go where the pages' names leave room.
+      const rows = this.named.map(({ i }, k): [number, number, number] => [taken[k][0], this.under(a.project(i)!), taken[k][2]]);
+      this.placed.clear();
+      a.captions?.().forEach((p) => {
+        const half = p.text.length * 3.9 + 8;
+        const side = p.y.findIndex((y) => p.x > half && p.x < w - half && y > 0 && y < h - 24 && !rows.some(([rx, ry, r]) => Math.abs(rx - p.x) < r + half && Math.abs(ry - y) < 20));
+        if (side < 0) return;
+        rows.push([p.x, p.y[side], half]);
+        this.placed.set(p.text, side);
+      });
     }
   }
+  /** Where a page's name stands. */
+  private under(p: { y: number; r?: number }) {
+    return p.y + Math.max(10, (p.r ?? 0) + 4);
+  }
+  private placed = new Map<string, number>(); // the places named now, and at which of their two heights
 
   private drawLabels() {
     const a = this.adapter;
@@ -583,16 +598,22 @@ export class GraphEngine {
       for (const { i, main: isMain } of this.named) {
         const p = a.project(i);
         if (!p) continue;
-        const title = this.data.nodes[i].title;
-        const el = this.pool[used] ?? this.newLabel();
-        used++;
-        if (el.textContent !== title) el.textContent = title; // text, never HTML: titles come from the vault
-        el.className = isMain ? "graph-label graph-label-main" : "graph-label";
-        el.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y + Math.max(10, (p.r ?? 0) + 4)).toFixed(1)}px) translateX(-50%)`;
-        el.hidden = false;
+        this.write(used++, this.data.nodes[i].title, isMain ? "graph-label graph-label-main" : "graph-label", p.x, this.under(p));
+      }
+      if (this.placed.size) for (const p of a.captions?.() ?? []) {
+        const side = this.placed.get(p.text);
+        if (side !== undefined) this.write(used++, p.text, "graph-label graph-label-place", p.x, p.y[side]);
       }
     }
     for (let k = used; k < this.pool.length; k++) if (!this.pool[k].hidden) this.pool[k].hidden = true;
+  }
+
+  private write(k: number, text: string, cls: string, x: number, y: number) {
+    const el = this.pool[k] ?? this.newLabel();
+    if (el.textContent !== text) el.textContent = text; // text, never HTML: titles come from the vault
+    el.className = cls;
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
+    el.hidden = false;
   }
 
   private newLabel() {

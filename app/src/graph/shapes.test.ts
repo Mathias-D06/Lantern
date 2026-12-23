@@ -6,7 +6,9 @@ import { makeBrain } from "./brain.worker";
 import { wholeOf } from "./data";
 import { makeSky } from "./figure-layout";
 import { demoSize, demoVault, inventGraph } from "./invent";
+import { spotFor } from "./lettering";
 import { Regions } from "./regions";
+import { styleInfo } from "./registry";
 import { bezier, tracts } from "./tracts";
 import type { Whole } from "./types";
 
@@ -222,6 +224,35 @@ describe("which cluster is which constellation", () => {
       expect(Math.max(...f.at.map((p) => Math.hypot(...p)))).toBeCloseTo(1, 1);
       for (const [a, b] of f.lines) expect(a !== b && a < f.at.length && b < f.at.length).toBe(true);
     }
+  });
+});
+
+describe("the constellations' names", () => {
+  it("reach the legend: a name for every cluster of two pages or more, each once, and the invented ones marked", () => {
+    const w = whole(12_000, 400);
+    const notes = styleInfo("constellation").notes!(w);
+    expect(notes.size).toBe(w.clusters.filter((c) => c.size > 1).length);
+    const real = [...notes.values()].filter((n) => !n.invented).map((n) => n.name);
+    expect(new Set(real).size).toBe(real.length);
+    expect(real.every(Boolean)).toBe(true);
+    expect([...notes.values()].some((n) => n.invented)).toBe(true);
+  });
+  it("stand inside their figure's area on the sheet, and seldom on a star", () => {
+    const w = whole(1500, 19);
+    const sky = makeSky(w);
+    let covered = 0;
+    w.clusters.forEach((_, c) => {
+      const ids = [...w.clusterOf.keys()].filter((i) => w.clusterOf[i] === c);
+      const [cx, cy, R] = sky.circles.subarray(3 * c, 3 * c + 3);
+      const half: [number, number] = [0.5 * R, 0.115 * R];
+      const [x, y, a] = spotFor(half, sky, c, ids, sky.lines.filter(([i]) => w.clusterOf[i] === c));
+      expect(Math.hypot(x, y)).toBeLessThan(R);
+      if (ids.some((i) => {
+        const [dx, dy] = [sky.at[2 * i] - cx - x, sky.at[2 * i + 1] - cy - y];
+        return sky.star[i] && Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < half[0] && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < half[1];
+      })) covered++;
+    });
+    expect(covered).toBeLessThan(6);
   });
 });
 

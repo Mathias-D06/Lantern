@@ -245,6 +245,28 @@ describe("the view on the engine", () => {
     expect(fakes[0].disposed).toBe(true);
   });
 
+  it("names the constellations in the legend, and only for the style that has them", async () => {
+    const two = { ...five, nodes: five.nodes.map((n, i) => ({ ...n, cluster: i === 4 ? 1 : 0 })), clusters: [{ id: 0, name: "salt-ferry", size: 4 }, { id: 1, name: "lone", size: 1 }] } as Graph;
+    setSettings({ style: "constellation" });
+    show(two);
+    await built();
+    const rows = () => [...screen.getByRole("list", { name: "Cluster colours" }).children].map((l) => l.textContent);
+    expect(rows()).toEqual([expect.stringMatching(/^[A-Z][a-z ]+ · salt-ferry$/), "lone"]);
+    act(() => setSettings({ style: "galaxy" }));
+    expect(rows()).toEqual(["salt-ferry", "lone"]);
+  });
+
+  it("names places in the picture where the pages' names leave room", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    show();
+    const f = await built();
+    f.project = (i) => (i ? null : { x: 400, y: 300 });
+    f.captions = () => [{ text: "Orion", x: 400, y: [312, 200] }, { text: "Lyra", x: 410, y: [205, 315] }, { text: "Leo", x: 2, y: [50, 60] }];
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" })); // wakes it
+    await waitFor(() => expect([...document.querySelectorAll<HTMLElement>(".graph-label-place")].filter((l) => !l.hidden).map((l) => [l.textContent, /, 200(\.0)?px/.test(l.style.transform)])).toEqual([["Orion", true]]));
+  });
+
   it("switches style live, leaving one canvas, and saves it", async () => {
     show();
     await built();
