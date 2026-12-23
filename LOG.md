@@ -190,3 +190,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-23 gate | docs/plans/phase-11 approved approved by user
 - "Approve with Chinese", in the chat: the plan, and the Chinese figures under CC BY-SA (Y7).
 ## 2026-12-23 handoff | phase-11-figures to neon (isolated): the star data converter
+## 2026-12-23 handoff | handoffs/2026-12-23-phase-11-figures/ (Neon) reviewed by Claude: the star data converter, accepted unchanged; on the real files 89 constellations and 182 Chinese figures
