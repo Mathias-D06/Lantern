@@ -3,7 +3,7 @@ from: lead
 to: neon
 status: reviewed
 isolate: true
-base: e4b8118
+base: 64f1d63
 may_read: ["AGENTS.md", "docs/plans/phase-9.md", "docs/decisions.md", "app/src/GraphView.tsx", "app/src/App.tsx", "app/src/theme.ts", "app/src/themes/tokens.css", "app/src-tauri/tauri.conf.json", "prototypes/graph-styles/src/", "tools/build_graph.py"]
 may_write: ["handoffs/2026-12-22-phase-9-plan-review/RESULT.md"]
 tools_assumed: ["PowerShell 5.1"]

@@ -136,7 +136,7 @@ Every decision below was made by Claude while the user was away (E0); each is in
 - Clicks, search and links fly the camera to a page; names on the map; keyboard control; a list of the same pages; a
   timeline from the first page to today; a focus mode; the 2D map when 3D can't start.
 - `created` on every page in `graph.json`; `--graph-style` and `--quality`; the app's log names each style it draws.
-- Removed: `3d-force-graph` and `prototypes/` (its last commit is `c036d54`).
+- Removed: `3d-force-graph` and `prototypes/` (its last commit is `4958e04`).
 
 **Files:** `app/src/graph/` (all new), `GraphStylePanel.tsx`, `GraphTimeline.tsx`, `GraphList.tsx`, a rewritten
 `GraphView.tsx`, the tests `graph-styles.mjs`, `graph-cdp.mjs` and `launch-app.mjs`, and pictures in

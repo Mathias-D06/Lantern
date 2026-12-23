@@ -3,7 +3,7 @@ from: lead
 to: neon
 status: reviewed
 isolate: true
-base: a1bf723
+base: 42e4942
 may_read: ["AGENTS.md", "docs/plans/phase-9.md", "app/src/graph/", "app/src/theme.ts", "app/src/vault.ts", "app/src/themes/tokens.css", "app/fixtures/", "app/tests/graph-styles.mjs", "app/package.json", "app/tsconfig.json", "app/vite.config.ts", "handoffs/2026-12-22-phase-9-style-polish/before.png"]
 may_write: ["app/src/graph/styles/lantern.ts", "app/src/graph/styles/topographic.ts", "app/src/graph/styles/galaxy.ts", "app/src/graph/styles/blackhole.ts", "app/src/graph/styles/constellation.ts", "handoffs/2026-12-22-phase-9-style-polish/RESULT.md"]
 tools_assumed: ["PowerShell 5.1", "node and the copied app/node_modules"]

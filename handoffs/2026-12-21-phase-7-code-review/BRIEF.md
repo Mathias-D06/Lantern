@@ -3,7 +3,7 @@ from: lead
 to: neon
 status: reviewed
 isolate: true
-base: f369a67
+base: 7fae3f8
 may_read: ["AGENTS.md", "docs/plans/phase-7.md", "docs/decisions.md", "handoffs/2026-12-21-phase-7-code-review/base.diff", "app/", "docs/ui-redesign/README.md", "tools/tests/make_app_fixture.py"]
 may_write: ["handoffs/2026-12-21-phase-7-code-review/RESULT.md"]
 tools_assumed: ["PowerShell 5.1", "node and the installed app/node_modules"]

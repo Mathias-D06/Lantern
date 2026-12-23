@@ -3,7 +3,7 @@ from: lead
 to: neon
 status: open
 isolate: true
-base: 9423ac4
+base: 586adba
 may_read: ["AGENTS.md", "docs/research/graph-realism.md", "app/src/graph/physics.ts", "app/src/graph/physics.test.ts", "app/src/graph/nodes.ts", "app/package.json", "app/tsconfig.json", "app/vite.config.ts"]
 may_write: ["app/src/graph/atlas.ts", "app/src/graph/atlas.test.ts", "handoffs/2026-12-22-phase-10-engraved-atlas/RESULT.md"]
 tools_assumed: ["PowerShell 5.1", "node and the copied app/node_modules"]

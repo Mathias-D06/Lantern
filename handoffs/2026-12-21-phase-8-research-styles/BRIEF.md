@@ -3,7 +3,7 @@ from: lead
 to: neon
 status: reviewed
 isolate: true
-base: 3a316ac
+base: a695890
 may_read: ["AGENTS.md", "docs/plans/phase-8.md", "docs/decisions.md", "app/src/GraphView.tsx", "app/src/themes/tokens.css", "app/fixtures/graphs/graph-small.json"]
 may_write: ["handoffs/2026-12-21-phase-8-research-styles/RESULT.md", "handoffs/2026-12-21-phase-8-research-styles/cache/"]
 tools_assumed: ["PowerShell 5.1", "curl.exe", "read_url_content", "search_web"]

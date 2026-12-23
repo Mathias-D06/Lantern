@@ -64,7 +64,7 @@ Raw results go in `bench/` (`desktop.json`, `laptop.json`) and recordings in `cl
 Use a build from 2026-12-22 15:28 or later. Earlier builds started an extra frame loop on every hover change, so
 their times (P50 0.0 ms) are meaningless; the laptop's first two runs were discarded for this.
 
-**How to run it:** the prototypes were removed when Phase 9 ended. `git checkout c036d54 -- prototypes` brings them
+**How to run it:** the prototypes were removed when Phase 9 ended. `git checkout 4958e04 -- prototypes` brings them
 back; run `npm install` and `npm run build` in `prototypes/graph-styles/`, copy `dist/lantern-graph-styles.html` (one 5 MB file) to the machine, open it in Edge, maximise the window, press **Bench…**, keep
 Low and High ticked, press **Start**, and don't touch the machine until the table is full (about 9 minutes plus
 layouts). Then **Download results**. For a clip: pick a style and size, press **Record 8 s**; it saves a `.webm`.
