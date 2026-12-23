@@ -189,3 +189,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-23 handoff | handoffs/2026-12-23-phase-11-plan-review/ (Neon, review only) reviewed by Claude: Y8-Y13 in docs/decisions.md, four accepted and two in part; plan updated; stopped at Gate 1
 ## 2026-12-23 gate | docs/plans/phase-11 approved approved by user
 - "Approve with Chinese", in the chat: the plan, and the Chinese figures under CC BY-SA (Y7).
+## 2026-12-23 handoff | phase-11-figures to neon (isolated): the star data converter
