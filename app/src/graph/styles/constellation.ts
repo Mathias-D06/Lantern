@@ -67,7 +67,7 @@ export class ConstellationStyle extends StageStyle {
   private ghosts: Ghost[] = [];
   /** Each figure's name, the middle, top and bottom of its stars, and how many visible pages it takes to be there. */
   private names: { text: string; own: boolean; c: number; x: number; top: number; bottom: number; wide: number; from: number }[] = [];
-  private shown = uniform(0);
+  private shown = uniform(-1);
   private spots!: Float32Array; // x y z of the pages and then the ghosts
   readonly steady = true;
   private each: THREE.Mesh[] = [];
@@ -186,7 +186,7 @@ export class ConstellationStyle extends StageStyle {
     for (const n of this.names) {
       if (n.wide * px < 44 || n.from > this.state.shownNodes) continue;
       const [x, low] = on(n.x, n.bottom);
-      out.push({ text: n.own ? `${n.text} (invented)` : n.text, x, y: [low + 9, on(n.x, n.top)[1] - 27] });
+      out.push({ id: n.c, text: n.own ? `${n.text} (invented)` : n.text, x, y: [low + 9, on(n.x, n.top)[1] - 27] });
     }
     return out;
   }
@@ -983,6 +983,7 @@ export class ConstellationStyle extends StageStyle {
   }
 
   protected cut(nodes: number) {
+    if (this.shown.value === nodes) return; // every hover comes by here
     this.shown.value = nodes;
     const [pages, ghosts] = this.each.map((m) => m.geometry as THREE.InstancedBufferGeometry);
     pages.instanceCount = nodes;

@@ -35,8 +35,8 @@ const LOG = join(process.env.LOCALAPPDATA, "local.lantern.viewer", "logs", "lant
 const logSize = existsSync(LOG) ? statSync(LOG).size : 0;
 const newLog = () => (existsSync(LOG) ? readFileSync(LOG).subarray(logSize).toString("utf-8") : "");
 
-async function start(vaultDir, extraArgs = [], profile = "webview") {
-  const app = await launchApp({ vaultDir, userDataDir: join(work, profile), extraArgs });
+async function start(vaultDir, extraArgs = [], profile = "webview", testMode = true) {
+  const app = await launchApp({ vaultDir, userDataDir: join(work, profile), extraArgs, testMode });
   app.errors = [];
   app.page.on("console", (m) => ["error", "warning"].includes(m.type()) && app.errors.push(m.text().slice(0, 300)));
   app.page.on("pageerror", (e) => app.errors.push(String(e).slice(0, 300)));
@@ -83,6 +83,7 @@ async function styles(page) {
 
 /** A page is taken with the pointer, thrown, and comes home. */
 async function throws(page) {
+  await page.waitForFunction(() => document.querySelector(".graph-canvas").dataset.graphQuality === "extreme" && !window.__lanternGraph.adapter.rig.flying, null, { timeout: 15000 }); // its opening shot is over
   await page.waitForTimeout(1500);
   const box = await page.locator(".graph-canvas").boundingBox();
   const at = () => page.evaluate(() => { const p = window.__lanternGraph.adapter.project(0); return [p.x, p.y]; });
@@ -166,12 +167,12 @@ async function behaviour() {
   await app.close();
   app = null;
 
-  // 3. `--demo`: an invented vault in both shapes, no folder opened, and nothing saved is touched.
+  // 3. `--demo`, without --test-mode and with a folder it has to ignore: an invented vault in both shapes, no folder opened, and nothing saved is touched.
   const SETTINGS = join(process.env.APPDATA, "local.lantern.viewer", "settings.json");
   const settings = () => (existsSync(SETTINGS) ? `${statSync(SETTINGS).mtimeMs} ${readFileSync(SETTINGS, "utf-8")}` : null);
   const kept = settings();
   const logged = newLog().length;
-  app = await start(null, ["--demo", "1500", "--graph-style", "neural", "--quality", "high"]);
+  app = await start(medium, ["--demo", "1500", "--graph-style", "neural", "--quality", "high"], "webview", false);
   d = await stage(app.page);
   check("--demo 1500 is a brain", d.graphShape === "brain" && Number(d.nodes) > 1000, JSON.stringify(d));
   check("and opens no folder", (await app.page.evaluate(() => window.__TAURI_INTERNALS__.invoke("vault_path"))).path === null);

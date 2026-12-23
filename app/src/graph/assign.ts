@@ -80,10 +80,11 @@ export function assign(whole: Pick<Whole, "clusterOf" | "clusters" | "ids">, upT
     if (b < 0) continue;
     const now = worn[c];
     const standIn = now?.kind !== "real";
-    if (settled[c] === b && !standIn) continue;
+    const small = !standIn && band(now!.at.length) < b; // it was all there was: it still wants one of its own size
+    if (settled[c] === b && !standIn && !small) continue;
     // It aims for the most famous one there is, and takes it once it has a page for every star. Nothing is kept for it.
     const aim = best(b, Infinity);
-    if (settled[c] !== b && aim && aim.at.length <= s && (standIn ? aim.kind === "real" || now?.kind !== "chinese" || better(aim, now) : aim.kind === "real" && better(aim, now))) {
+    if ((settled[c] !== b || (small && aim && band(aim.at.length) > band(now!.at.length))) && aim && aim.at.length <= s && (standIn ? aim.kind === "real" || now?.kind !== "chinese" || better(aim, now) : aim.kind === "real" && better(aim, now))) {
       wear(c, aim);
       settled[c] = b;
     } else if (standIn) {

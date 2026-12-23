@@ -21,6 +21,9 @@ export class FakeStyle implements StyleAdapter {
   /** Set to give it a camera, and pages that stay in place whatever is hidden. */
   static camera: View | null = null;
   readonly steady = FakeStyle.camera !== null;
+  /** Set to have it pass for one on the shared renderer: the old one stays until the new one is ready. */
+  static onStage = false;
+  readonly staged = FakeStyle.onStage || undefined;
   views: View[] = [];
   view() { return FakeStyle.camera as View; }
   setView(v: View) { this.views.push(v); }

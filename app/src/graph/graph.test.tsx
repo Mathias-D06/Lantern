@@ -47,6 +47,7 @@ beforeEach(() => {
   fakes.length = log.length = 0;
   FakeStyle.broken = false;
   FakeStyle.camera = null;
+  FakeStyle.onStage = false;
   localStorage.clear();
   resetSettingsForTests();
 });
@@ -262,7 +263,7 @@ describe("the view on the engine", () => {
     show();
     const f = await built();
     f.project = (i) => (i ? null : { x: 400, y: 300 });
-    f.captions = () => [{ text: "Orion", x: 400, y: [312, 200] }, { text: "Lyra", x: 410, y: [205, 315] }, { text: "Leo", x: 2, y: [50, 60] }];
+    f.captions = () => [{ id: 0, text: "Orion", x: 400, y: [312, 200] }, { id: 1, text: "Lyra", x: 410, y: [205, 315] }, { id: 2, text: "Leo", x: 2, y: [50, 60] }];
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" })); // wakes it
     await waitFor(() => expect([...document.querySelectorAll<HTMLElement>(".graph-label-place")].filter((l) => !l.hidden).map((l) => [l.textContent, /, 200(\.0)?px/.test(l.style.transform)])).toEqual([["Orion", true]]));
   });
@@ -387,6 +388,22 @@ describe("the view on the engine", () => {
     await waitFor(() => expect(fakes.length).toBeGreaterThan(before));
     await waitFor(() => expect(fakes.at(-1)!.views).toEqual([at]));
     expect(fakes.at(-1)!.data.whole).toBe(fakes[0].data.whole);
+  });
+
+  it("lets a preset that has an opening show it, unless somebody moved the camera", async () => {
+    const at = { target: [1, 2, 3], dist: 40, theta: 0, phi: 1 } as View;
+    FakeStyle.camera = at;
+    FakeStyle.onStage = true;
+    show();
+    await built();
+    act(() => setSettings({ quality: "ultra" }));
+    await waitFor(() => expect(fakes).toHaveLength(2));
+    await waitFor(() => expect(stage().dataset.graphQuality).toBe("ultra"));
+    expect(fakes[1].views).toEqual([]);
+    fireEvent.wheel(stage());
+    act(() => setSettings({ quality: "high" }));
+    await waitFor(() => expect(fakes).toHaveLength(3));
+    await waitFor(() => expect(fakes[2].views).toEqual([at]));
   });
 
   it("has Show summaries in the list too", async () => {

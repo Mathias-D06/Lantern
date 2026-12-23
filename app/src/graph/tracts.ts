@@ -32,7 +32,8 @@ export function tracts(brain: Pick<Brain, "home" | "out" | "scale">, data: Pick<
   }
   for (const [id, g] of gates) for (let a = 0; a < 3; a++) g[a] = 0.45 * (g[a] / g[3]) + 0.55 * CORE[a] * k * (a || id % 2 ? 1 : -1);
 
-  const [out, back, long] = [new Float32Array(4 * n), new Float32Array(3 * n), new Float32Array(n)];
+  const room = Math.max(1, n); // the GPU takes no empty buffers
+  const [out, back, long] = [new Float32Array(4 * room), new Float32Array(3 * room), new Float32Array(room)];
   for (let i = 0; i < n; i++) {
     const [p, q] = [slot[pairs[2 * i]], slot[pairs[2 * i + 1]]];
     const [a, b] = [p, q].map((s) => [home[3 * s], home[3 * s + 1], home[3 * s + 2]]);

@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: d8f3e4c
 may_read: ["AGENTS.md", "docs/plans/phase-11.md", "docs/decisions.md", "docs/research/phase-11-brief.md", "app/src/", "app/src-tauri/src/lib.rs", "app/tests/", "tools/make_figures.py", "tools/tests/"]

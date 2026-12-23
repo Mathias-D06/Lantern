@@ -1,5 +1,5 @@
 ---
-status: building
+status: reviewing
 ---
 # Phase 11 — A brain, and real constellations
 
@@ -165,6 +165,46 @@ and Extreme, with a list of what still looks wrong after each. Reference picture
 
 ## Done means
 The brief's list: both pass at a glance in dark and light at Low and Extreme; tests and speed targets hold; Neon's points answered; before and after gallery and the chart comparison; a report with the demo command.
+
+## Report (2026-12-23)
+
+**See it:** `app\src-tauri\target\release\lantern.exe --demo 1500`, then `Graph`. `--demo 1500,120` gives 120 clusters. It opens an invented vault, never yours, and saves
+nothing over your settings. Pictures: `docs/research/graph-shapes/README.md`.
+
+**Built**
+- **Neural:** from 200 pages on, the cells lie on a human brain. Each cluster is a region of its own, long links run through the inside in bundles, waves of firing
+  cross the surface, and the first opening gathers loose cells into the brain. Below 200 pages it looks as it did.
+- **Constellation:** every cluster of two pages or more gets a real constellation, then a traditional Chinese one, then an invented one that says so.
+  The names stand in the legend, by the figures at night, and engraved in the sheet by day. An open page's real links are bright arcs.
+- **Hidden pages** keep their place: turning summaries on or off moves nothing.
+- **`--demo`**, and the shape and figures in `data-graph-*` and `lantern.log`.
+- **No new dependency or CSP change.** Two data modules: `figures.ts` (d3-celestial, BSD) and `figures-cn.ts` (CC BY-SA), credited in the style panel.
+
+**Checked**
+- Vitest 240, Python 158, cargo 9, themes 18.
+- **Neon's code review:** ten points, nine accepted and fixed with tests, one rejected after measuring (Y25 to Y34). The worst was a crash with one visible page among 200 or more.
+- `graph-styles.mjs`: every job for every style. New job `shapes`: both styles at five presets on WebGPU and WebGL2, summaries on and off, hidden stars, the 200-page
+  threshold, the opening shot, 400 clusters in the legend. Memory stays steady when switching styles with the brain and the sky, dark and light.
+- `graph-cdp.mjs`: the packaged app with `--demo`: no vault opened, reads refused, saved settings unchanged, also without `--test-mode` and with a `--vault` beside it.
+- Cua Driver on the packaged app: 34 to 41, every picture looked at; 34, 35, 37, 39 and 40 again after the review's fixes.
+- Orion, Ursa Major, Cassiopeia, Scorpius, Leo, Cygnus and Crux beside the IAU's charts: same shape and orientation, none mirrored.
+
+**Speed (laptop, 1,500 pages, GPU ms):** every limit from Phase 10 holds. Constellation is close to the brief's table. Neural isn't: 27.0 at Extreme where the table says
+22.6, and about 1 to 2 ms more at the other presets, because the brain adds a see-through surface and the bundles. **Proposed target for Neural:** 4 / 11 / 12.5 / 19 / 28 ms.
+Nothing was cut to reach the old one.
+
+**Known faults**
+- A new page alone moves nobody else, but `build_graph.py` clusters the whole wiki again each time. When that shifts even one old page to another cluster, about six constellations can
+  swap and much of the brain can move at once. It happened at 3 of 130 additions on the small fixture and at 16 of 130 on one with few links (measured before the review's fixes). A fix would be to remember
+  who had which figure and place, which means saving something per vault; it isn't in this plan.
+- The legend can cover a figure's name at the bottom left.
+- 7 % of the links pass more than 3 mm outside the brain's surface, all between its separate parts.
+
+**Not checked, for you**
+1. Whether both are recognisable at a glance, and how the opening shot feels.
+2. Grabbing and throwing cells on the brain.
+3. The desktop's speed, for Phase 10 and now this.
+4. Fullscreen.
 
 ## Roadmap entry
 

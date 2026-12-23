@@ -3,7 +3,7 @@
 
 Next: [Phase 11 — A brain, and real constellations](plans/phase-11.md) (first record in file order that isn't closed)
 
-## building
+## reviewing
 - [Phase 11 — A brain, and real constellations](plans/phase-11.md)
 
 ## done

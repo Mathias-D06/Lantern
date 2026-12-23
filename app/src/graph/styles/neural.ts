@@ -109,6 +109,7 @@ export class NeuralStyle extends StageStyle {
     const { data, night } = this;
     const n = data.nodes.length;
     const brain = (this.brain = data.whole.ids.length >= BRAIN_FROM ? await brainOf(data.whole) : null);
+    if (this.gone) return;
     const radius = Float32Array.from(data.nodes, (p) => (brain ? 2.4 + 0.5 * Math.sqrt(p.links_in) : 2.6 + 0.95 * Math.sqrt(p.links_in)));
     let home: Float32Array;
     if (brain) {
@@ -144,6 +145,7 @@ export class NeuralStyle extends StageStyle {
     this.makeTissue();
     if (brain) this.makeSkin(brain);
     await this.makeCells(n);
+    if (this.gone) return;
     this.makeAxons();
     this.makeBursts();
     this.makeDrift();
@@ -195,6 +197,22 @@ export class NeuralStyle extends StageStyle {
       this.world.rise(i, from, 1.9 + 1.1 * u());
     }
     this.form.value = 0;
+  }
+
+  /** Skipped: everything is home before what's touched can move, or going home would undo the touch. */
+  touched() {
+    super.touched();
+    this.skipped();
+  }
+  update(dt: number) {
+    if (!this.gone) this.skipped(); // by a page opened from outside
+    super.update(dt);
+  }
+  private skipped() {
+    if (this.form.value >= 1 || this.rig.flying === "opening") return;
+    this.form.value = 1;
+    this.world.still();
+    this.world.wake();
   }
 
   /** A new cell buds from its first neighbour, or drifts in from below. */
@@ -520,6 +538,7 @@ export class NeuralStyle extends StageStyle {
     // The best a cell can look at this preset, then plainer ones from these radii in px downwards.
     const levels = f.material >= 2 ? [[2, 46], [1, 13], [0, 3.4]] : f.material ? [[1, 22], [0, 3.4]] : [[1, 40], [0, 4.5]];
     const shapes = await cells(kinds, levels.map((l) => l[0]) as (0 | 1 | 2)[], f.material >= 3 ? (f.material >= 4 ? 1 : 0.5) : 0);
+    if (this.gone) return;
     const mat = this.tissue();
     const far = speckle();
     for (let k = 0; k < kinds; k++) {
@@ -527,7 +546,7 @@ export class NeuralStyle extends StageStyle {
       this.kinds.push({ crowd, own: (i) => i % kinds === k });
       this.scene.add(...crowd.meshes);
     }
-    if (this.extras) this.makeExtras(n, shapes[1].at(-1)!, mat);
+    if (this.extras) this.makeExtras(n, shapes.at(-1)!.at(-1)!, mat);
   }
 
   /** Cells between the pages' own, small and without colour: they fill the brain, and nothing else knows about them. */
@@ -773,14 +792,7 @@ export class NeuralStyle extends StageStyle {
     this.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     for (const { crowd, own } of this.kinds) crowd.sort(this, this.height.value, own);
     this.cords.move(this.time, camera.position, state.shownLinks);
-    if (this.form.value < 1) {
-      if (this.rig.flying === "opening") this.form.value = Math.min(1, this.form.value + dt / 3);
-      else {
-        this.form.value = 1; // skipped
-        this.world.still();
-        this.world.wake();
-      }
-    }
+    this.form.value = Math.min(1, this.form.value + dt / 3);
     for (const m of this.skins) m.visible = this.form.value > 0.55;
     this.crowd?.sort({ inView: () => this.extrasInView() }, 1);
     if (dt <= 0) return;
@@ -807,10 +819,10 @@ export class NeuralStyle extends StageStyle {
       const s = Math.min(1, (this.rippleAge[k] += dt) / RIPPLE_S);
       w.w = s * (1.6 - 0.6 * s); // it slows down
       const to = w.w * RIPPLE_MM * mm;
+      const p = this.world.pos;
       for (let i = 0; i < this.state.shownNodes; i++) {
-        const p = this.at(i);
-        const d = Math.hypot(p[0] - w.x, p[1] - w.y, p[2] - w.z);
-        if (d > from && d <= to && p[0] * w.x > 0 && (i * 0.61803) % 1 > 0.35 + 0.6 * s) this.firing.excite(i);
+        const d = Math.hypot(p[3 * i] - w.x, p[3 * i + 1] - w.y, p[3 * i + 2] - w.z);
+        if (d > from && d <= to && p[3 * i] * w.x > 0 && (i * 0.61803) % 1 > 0.35 + 0.6 * s) this.firing.excite(i);
       }
     });
   }

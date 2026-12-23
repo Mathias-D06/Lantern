@@ -713,3 +713,18 @@ Most decisions are the user's, in `docs/research/phase-11-brief.md`. These fill 
 | Y22 | At most 1,200 background cells, drawn only on the near side; the far side's pages use the plainest shape. | The background cells alone were 1.8 million triangles, more than all the pages. |
 | Y23 | A style may offer `captions()`: names for parts of its picture. The engine writes them only where pages' names leave room, and only once the part is 44 px large. Constellation uses it at night; by day its names are engraved in the sheet (`lettering.ts`). | The brief's quiet label, without the engine knowing a style, and never over a page's name. |
 | Y24 | A real link is an arc and a figure's line is straight, in both modes; both show when they join the same two stars. | They can be told apart by shape, not by colour alone. |
+
+### Neon's code review (handoffs/2026-12-23-phase-11-code-review/)
+
+| # | Finding | Verdict |
+|---|---|---|
+| Y25 | The brain crashes when one page of 200 or more is visible | Accepted, with a browser test: one visible page of 250, without links. |
+| Y26 | Leaving Neural while the brain is being worked out goes on building on a renderer that's gone | Accepted: a style given up stops after each wait. |
+| Y27 | Going up to Ultra or Extreme loses the forming shot for good; skipping it draws one wrong frame and undoes a grab | Accepted. A camera that nobody moved now goes home after a change of preset, so in every style with an opening shot that shot plays then, if it hasn't yet. A skipped brain is whole before the touch counts. |
+| Y28 | A cluster on a Chinese figure can get stuck on a two-star real one | Accepted, though not as described: it can't happen from 15 pages on, but it did below that, in 36 of 1,200 random runs, and the line above had the same fault. A cluster on too small a real figure now takes the first of a larger size that comes free and that it has the pages for. Figures change at most 3 % more often. |
+| Y29 | The Plough and other look-alikes are among the Chinese figures; some stars have no line | Accepted: a Chinese figure goes when 60 % of its stars belong to one real figure, however large that is. 144 are left of 182, and 120 clusters still need no invented one. |
+| Y30 | A cluster of one page is drawn dim | Accepted: it's a star like the others. |
+| Y31 | The legend works out the whole sky while rendering; scattering could go on for ever | Rejected, measured: the drawing needs the same sky, which is worked out once and kept, so the legend adds nothing. It takes 20 ms at 1,500 pages and 0.57 s at 10,000 in 400 clusters. 10,000 pages in one cluster take 0.52 s, now tested: each page shrinks until it fits. |
+| Y32 | Work on every hover and frame; two places with one name share a label | Accepted: the sheet is tinted only when pages come or go, places go by number, and waves of firing make no arrays. |
+| Y33 | Change vault empties the demo, `--demo 0` gives 1,500 pages, missing tests | Accepted. The packaged test now starts `--demo` without `--test-mode` and with a `--vault` it has to ignore. |
+| Y34 | A brain without links gives the GPU empty buffers | Accepted; Y25's test covers it. |

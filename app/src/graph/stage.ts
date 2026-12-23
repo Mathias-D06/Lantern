@@ -128,7 +128,8 @@ export abstract class StageStyle implements StyleAdapter {
   private scaled: N[] = []; // passes drawn at a share of the canvas, with that share
   private trash: { dispose(): void }[] = [];
   private step_ = 0;
-  private gone = false;
+  /** Given up: whatever build() waited for, it stops there. */
+  protected gone = false;
   private mounting = false;
   private drawn = false;
   private level!: Float32Array;

@@ -44,6 +44,8 @@ export interface Note {
 
 /** A name on the picture that isn't a page's: its middle and two heights it can stand at, in canvas px. */
 export interface Place {
+  /** Two may have the same name. */
+  id: number;
   text: string;
   x: number;
   y: [number, number];

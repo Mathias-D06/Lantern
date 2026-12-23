@@ -271,12 +271,12 @@ class MakeFiguresTest(unittest.TestCase):
 
         # Chinese figures:
         # 1: 2 stars -> DROP (< 3 stars)
-        # 2: 5 stars, 3 within 0.2 deg of Small (3/5 = 60%, and 3/4 = 75% >= 50% of Small) -> DROP
-        # 3: 3 stars, all 3 within 0.2 deg of Big (3/3 = 100%, but only 3/8 = 37.5% < 50% of Big) -> KEEP
-        # 4: 4 stars, 2 within 0.2 deg of Small (2/4 = 50% < 60%, even though 2/4 = 50% of Small) -> KEEP
+        # 2: 5 stars, 3 within 0.2 deg of Small (3/5 = 60%) -> DROP
+        # 3: 3 stars, all 3 within 0.2 deg of Big, a small part of it, as the Plough is of Ursa Major -> DROP
+        # 4: 4 stars, 2 within 0.2 deg of Small (2/4 = 50% < 60%) -> KEEP
         # 5: 3 stars at 0.3 deg from Small (outside 0.2 deg) -> KEEP
         # 6: 4 stars: 2 match Small (2/4 = 50% of Small, 50% of CN) + 2 match Big (2/8 of Big, 50% of CN) -> KEEP
-        # 7: 3 independent stars -> KEEP (also tests non-ASCII pinyin in JSON output)
+        # 7: 3 independent stars -> KEEP (also tests non-ASCII pinyin in JSON output); a 4th that no line reaches is left out
         cn_lines = [
             line_feat("1", [[[80.0, -10.0], [82.0, -11.0]]]),
             line_feat("2", [[[10.05, 10.0], [11.0, 10.05], [12.0, 10.95], [16.0, 14.0], [17.0, 15.0]]]),
@@ -284,7 +284,7 @@ class MakeFiguresTest(unittest.TestCase):
             line_feat("4", [[[10.0, 10.0], [11.0, 10.0], [18.0, 12.0], [19.0, 13.0]]]),
             line_feat("5", [[[10.0, 10.3], [11.0, 10.3], [12.0, 11.3]]]),
             line_feat("6", [[[10.0, 10.0], [11.0, 10.0], [50.0, 20.0], [51.0, 21.0]]]),
-            line_feat("7", [[[80.0, -10.0], [82.0, -11.0], [84.0, -9.0]]]),
+            line_feat("7", [[[80.0, -10.0], [82.0, -11.0], [84.0, -9.0]], [[95.0, -9.0]]]),
         ]
         cn_meta = [
             meta_feat("1", en="Pair", pinyin="Dui"),
@@ -309,12 +309,14 @@ class MakeFiguresTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         cn_text = (self.out / "figures-cn.ts").read_text(encoding="utf-8")
         rows = parse_ts_rows(cn_text, "CHINESE")
-        self.assertEqual([r[0] for r in rows], ["cn3", "cn4", "cn5", "cn6", "cn7"])
+        self.assertEqual([r[0] for r in rows], ["cn4", "cn5", "cn6", "cn7"])
         by_id = {r[0]: r for r in rows}
         self.assertEqual(by_id["cn7"][1], "Net (Bì Xiù)")
+        self.assertEqual(len(unpack_stars(by_id["cn7"][4])), 3)
         self.assertIn("Net (Bì Xiù)", cn_text)  # ensure_ascii=False preserves UTF-8
         self.assertIn("cn1", out)
         self.assertIn("cn2", out)
+        self.assertIn("cn3", out)
         self.assertIn("Sml", out)
 
     def test_determinism_notices_and_line_endings(self):

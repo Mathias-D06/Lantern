@@ -102,6 +102,7 @@ export default function App() {
       const info = await chooseVault();
       if (loadIdRef.current !== id) return;
       setTestMode(info.test_mode);
+      if (info.demo) return; // no folder was asked for, and the invented vault stays
       if (!info.path) {
         setVault(null);
         setError(null);

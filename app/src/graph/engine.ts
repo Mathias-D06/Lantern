@@ -306,9 +306,11 @@ export class GraphEngine {
     }
     if (seq !== this.seq) return a.dispose();
     this.building = null;
-    // The same style in another preset or mode: the camera stays where it is.
-    const view: View | undefined = a.staged && this.adapter?.staged && this.stage.dataset.style === info.id ? this.adapter.view?.() : a.steady ? kept : undefined;
+    // The same style in another preset or mode: the camera stays where it is. At home it goes home again, which may be the first time
+    // this preset can show the opening.
     const homed = this.homed;
+    const same = a.staged && this.adapter?.staged && this.stage.dataset.style === info.id;
+    const view: View | undefined = same ? (homed ? undefined : this.adapter!.view?.()) : a.steady ? kept : undefined;
     this.letGo();
     this.drop();
     this.adapter = a;
@@ -577,7 +579,7 @@ export class GraphEngine {
         const side = p.y.findIndex((y) => p.x > half && p.x < w - half && y > 0 && y < h - 24 && !rows.some(([rx, ry, r]) => Math.abs(rx - p.x) < r + half && Math.abs(ry - y) < 20));
         if (side < 0) return;
         rows.push([p.x, p.y[side], half]);
-        this.placed.set(p.text, side);
+        this.placed.set(p.id, side);
       });
     }
   }
@@ -585,7 +587,7 @@ export class GraphEngine {
   private under(p: { y: number; r?: number }) {
     return p.y + Math.max(10, (p.r ?? 0) + 4);
   }
-  private placed = new Map<string, number>(); // the places named now, and at which of their two heights
+  private placed = new Map<number, number>(); // the places named now, and at which of their two heights
 
   private drawLabels() {
     const a = this.adapter;
@@ -601,7 +603,7 @@ export class GraphEngine {
         this.write(used++, this.data.nodes[i].title, isMain ? "graph-label graph-label-main" : "graph-label", p.x, this.under(p));
       }
       if (this.placed.size) for (const p of a.captions?.() ?? []) {
-        const side = this.placed.get(p.text);
+        const side = this.placed.get(p.id);
         if (side !== undefined) this.write(used++, p.text, "graph-label graph-label-place", p.x, p.y[side]);
       }
     }

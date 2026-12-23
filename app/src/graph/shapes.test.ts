@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { assign, band, CATALOGUE, invent } from "./assign";
 import { brain, places } from "./brain";
-import { makeBrain } from "./brain.worker";
+import { cellRadius, makeBrain } from "./brain.worker";
 import { wholeOf } from "./data";
 import { makeSky } from "./figure-layout";
 import { demoSize, demoVault, inventGraph } from "./invent";
@@ -21,7 +21,7 @@ describe("invented graphs", () => {
     expect(g.clusters.map((c) => c.size)).toEqual([1209, 1, 2, 40]);
     expect(whole(400, 400).clusters).toHaveLength(400);
   });
-  it.each([["1500", 1500, 19], ["1500,120", 1500, 120], ["99999,999", 10_000, 400], ["3,50", 3, 3], ["", 1500, 19], ["-5,-2", 1, 1], ["x,y", 1500, 19]])("--demo %j is kept within limits", (text, pages, clusters) => {
+  it.each([["1500", 1500, 19], ["1500,120", 1500, 120], ["99999,999", 10_000, 400], ["3,50", 3, 3], ["", 1500, 19], ["-5,-2", 1, 1], ["x,y", 1500, 19], ["0", 1, 1]])("--demo %j is kept within limits", (text, pages, clusters) => {
     expect(demoSize(text)).toEqual({ pages, clusters });
   });
   it("make a vault with a text for every page", () => {
@@ -114,6 +114,24 @@ describe("regions on the brain", () => {
     const big = w.clusters.findIndex((c) => c.size === 900);
     expect(w.clusters.map((_, c) => r.isTwoSided(c))).toEqual(w.clusters.map((_, c) => c === big));
   });
+  it("has room for more pages than it has places", () => {
+    const w = whole(10_000, 60);
+    const r = regions(w).upTo();
+    expect(Math.min(...r.spot)).toBeGreaterThanOrEqual(0);
+    expect(new Set(r.spot).size).toBeGreaterThan(5000);
+    expect(new Set(Array.from({ length: 10_000 }, (_, i) => r.placeOf(i).join())).size).toBe(10_000);
+  }, 20_000);
+  it("is the same every time, and no two cells' bodies overlap", () => {
+    const w = whole(1500, 19);
+    const [a, b] = [makeBrain(w), makeBrain(w)];
+    expect(a.home).toEqual(b.home);
+    expect(a.out).toEqual(b.out);
+    let touching = 0;
+    for (let i = 0; i < 1500; i++) for (let j = 0; j < i; j++) {
+      if (Math.hypot(...[0, 1, 2].map((k) => a.home[3 * i + k] - a.home[3 * j + k])) < 0.7 * (cellRadius(w.linksIn[i]) + cellRadius(w.linksIn[j]))) touching++;
+    }
+    expect(touching).toBe(0);
+  });
   it("comes back from the worker as numbers, close to the surface and facing out of it", () => {
     const w = whole(250, 8);
     const b = makeBrain(w);
@@ -140,6 +158,10 @@ describe("links through the brain", () => {
     return { i, j, curve, at: (s: number) => bezier(curve[0], curve[1], curve[2], curve[3], s), deep: t.out[4 * k + 3], over: curve[0][0] * curve[3][0] < 0 };
   });
 
+  it("have something for the GPU when there are none", () => {
+    const none = tracts(b, { pairs: new Uint32Array(0) as typeof w.pairs, slot, whole: w });
+    expect([none.out.length, none.back.length, none.long.length]).toEqual([4, 3, 1]);
+  });
   it("stay inside it, but for the gaps between its parts", () => {
     for (const l of links) for (const s of [0.25, 0.5, 0.75]) expect(brain(...(l.at(s) as [number, number, number]), false)).toBeLessThan(9);
   });
@@ -197,6 +219,27 @@ describe("which cluster is which constellation", () => {
     if (k === 400) expect(f.filter((g) => g?.kind === "invented").length).toBeGreaterThan(50);
     expect(new Set(f.map((g) => g?.id)).size).toBe(k);
   });
+  it("takes a Chinese figure before it invents one", () => {
+    const f = assign(whole(1500, 120));
+    expect(f.filter((g) => g?.kind === "chinese").length).toBeGreaterThan(20);
+    expect(f.filter((g) => g?.kind === "invented")).toHaveLength(0);
+  });
+  it("doesn't keep a cluster on a small real figure that came free", () => {
+    // Clusters of 8 pages wear every real figure of up to 8 stars; one more, of 5, gets a Chinese one.
+    const clusterOf: number[] = [];
+    const add = (c: number, n: number) => clusterOf.push(...new Array<number>(n).fill(c));
+    const last = CATALOGUE.filter((f) => f.kind === "real" && band(f.at.length) < 2).length;
+    const now = () => assign({ clusterOf, clusters: Array.from({ length: last + 1 }), ids: clusterOf.map(String) } as unknown as Whole);
+    for (let c = 0; c < last; c++) add(c, 8);
+    add(last, 5);
+    expect(now()[last]!.kind).toBe("chinese");
+    // A cluster grows out of a figure of 2 to 4 stars, then another one out of a figure of 5 to 8.
+    for (const size of [0, 1]) {
+      add(now().findIndex((f) => f!.kind === "real" && band(f!.at.length) === size && f!.at.length < 7), 6);
+      add(last, 1);
+      expect([now()[last]!.kind, band(now()[last]!.at.length)]).toEqual(["real", size]);
+    }
+  });
   it("never changes a cluster's figure unless that cluster gained the page", () => {
     const w = whole(900, 120);
     let was = assign(w, 299);
@@ -211,6 +254,10 @@ describe("which cluster is which constellation", () => {
     expect(all.some(crossing)).toBe(false);
     expect(new Set(all.map((f) => JSON.stringify(f.at))).size).toBe(150);
     expect(invent("page-3", 9)).toEqual(invent("page-3", 9));
+  });
+  it("has no Chinese figure of a real one's stars, and no star without a line", () => {
+    expect(CATALOGUE.some((f) => f.name.includes("Bei Dou"))).toBe(false); // the Plough
+    for (const f of CATALOGUE) expect(new Set(f.lines.flat()).size).toBe(f.at.length);
   });
   it("knows the sky: Orion right way round, whole figures, bands that hold them", () => {
     const [ori] = CATALOGUE;
@@ -265,6 +312,19 @@ describe("the chart", () => {
     expect(touching).toBe(0); // or the physics pushes the figures out of shape
     for (let a = 0; a < k; a++) for (let b = 0; b < a; b++) expect(Math.hypot(c[3 * a] - c[3 * b], c[3 * a + 1] - c[3 * b + 1])).toBeGreaterThan(c[3 * a + 2] + c[3 * b + 2]);
     w.clusterOf.forEach((q, i) => expect(Math.hypot(at[2 * i] - c[3 * q], at[2 * i + 1] - c[3 * q + 1])).toBeLessThan(c[3 * q + 2]));
+  });
+  it("makes a page that's alone a star as bright as the others", () => {
+    const w = whole(0, [40, 1]);
+    const alone = w.clusters.findIndex((c) => c.size === 1);
+    const s = makeSky(w);
+    const i = w.clusterOf.indexOf(alone);
+    expect(s.star[i]).toBe(1);
+    expect(s.radius[i]).toBeCloseTo((1.9 + 0.5 * Math.sqrt(w.linksIn[i])) * s.big, 5);
+  });
+  it("scatters 10,000 pages of one cluster without getting stuck", () => {
+    const s = makeSky(whole(10_000, 1));
+    expect(s.radius.every((r) => r > 0.1)).toBe(true);
+    expect(s.ms).toBeLessThan(5000);
   });
   it("makes the best-linked page the brightest star, and joins linked pages where it can", () => {
     const w = whole(1500, 19);

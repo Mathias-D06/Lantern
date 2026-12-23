@@ -52,7 +52,7 @@ export function inventGraph(pages: number, clusters: number | readonly number[] 
 /** What `--demo 1500` or `--demo 1500,120` asks for, kept within what the app is tested with. */
 export function demoSize(text: string): { pages: number; clusters: number } {
   const [p, c] = text.split(",").map((s) => Number.parseInt(s, 10));
-  const pages = Math.min(10_000, Math.max(1, p || 1500));
+  const pages = Math.min(10_000, Math.max(1, Number.isNaN(p) ? 1500 : p));
   return { pages, clusters: Math.min(400, pages, Math.max(1, c || Math.round(Math.sqrt(pages) / 2))) };
 }
 

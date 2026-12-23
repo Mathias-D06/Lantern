@@ -155,6 +155,18 @@ describe("App and Dashboard", () => {
     expect(await screen.findByRole("region", { name: "Pages by type" })).toBeTruthy();
   });
 
+  it("keeps the invented vault when Change vault is pressed in --demo", async () => {
+    vaultMocks.vaultPath.mockResolvedValue({ path: null, test_mode: true, demo: "30,3" });
+    vaultMocks.chooseVault.mockResolvedValue({ path: null, test_mode: true, demo: "30,3" });
+    render(<App />);
+    await screen.findByRole("region", { name: "Pages by type" });
+    fireEvent.click(screen.getByRole("button", { name: "Change vault" }));
+    await waitFor(() => expect(vaultMocks.chooseVault).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(screen.queryByText("No vault chosen")).toBeNull();
+    expect(screen.getByRole("region", { name: "Pages by type" })).toBeTruthy();
+  });
+
   it("shows 'Couldn't read the vault' on error and recovers on Reload", async () => {
     vaultMocks.vaultPath.mockResolvedValue({ path: "fixtures/vault", test_mode: false });
     vaultMocks.readVault.mockRejectedValueOnce(new Error("broken graph.json"));

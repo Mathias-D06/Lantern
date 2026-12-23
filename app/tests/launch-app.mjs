@@ -32,10 +32,10 @@ async function waitForCdp(port, timeoutMs = 15000) {
   throw new Error(`CDP on port ${port} did not become ready within ${timeoutMs} ms`);
 }
 
-/** Starts the packaged app in test mode on a copy of a vault, never the real one (no `vaultDir`: on none at all), and connects to its WebView2. */
-export async function launchApp({ vaultDir, userDataDir, extraArgs = [], shows = '[aria-label="Pages by type"]' }) {
+/** Starts the packaged app in test mode on a copy of a vault, never the real one (no `vaultDir`: on none at all; `--demo` can do without test mode), and connects to its WebView2. */
+export async function launchApp({ vaultDir, userDataDir, extraArgs = [], testMode = true, shows = '[aria-label="Pages by type"]' }) {
   const port = await freePort();
-  const child = spawn(EXE, ["--test-mode", ...(vaultDir ? ["--vault", vaultDir] : []), ...extraArgs], {
+  const child = spawn(EXE, [...(testMode || !extraArgs.includes("--demo") ? ["--test-mode"] : []), ...(vaultDir ? ["--vault", vaultDir] : []), ...extraArgs], {
     env: {
       ...process.env,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,

@@ -298,9 +298,9 @@ async function moving() {
   await page.context().close();
 }
 
-/** Twenty switches: one renderer, and nothing piles up in it. */
-async function switches() {
-  const page = await open(GRAPHS[15], { info: { quality: "extreme" } });
+/** Twenty switches: one renderer, and nothing piles up in it. With few pages, and with enough of them for the brain. */
+async function switches(demo = null, appearance = {}) {
+  const page = await open(GRAPHS[15], { info: { quality: "extreme", ...(demo && { path: null, demo }) }, appearance });
   const memory = () => page.evaluate(() => {
     const { renderer } = window.__lanternGraph.adapter.stage;
     window.__first ??= renderer;
@@ -317,7 +317,7 @@ async function switches() {
   const [, before, , after] = seen;
   const more = (after) => Object.keys(after).filter((k) => after[k] > before[k] * 1.02 + 1);
   const grown = more(after);
-  check(`${4 * STAGED.length} switches: one renderer, steady memory`, after.same && grown.length === 0, grown.map((k) => `${k} ${before[k]} to ${after[k]}`).join());
+  check(`${4 * STAGED.length} switches with ${demo ?? 15} pages: one renderer, steady memory`, after.same && grown.length === 0, grown.map((k) => `${k} ${before[k]} to ${after[k]}`).join());
   // The same, but most are given up at some point of their build.
   await page.evaluate(async (ids) => {
     for (let k = 0; k < 24; k++) {
@@ -330,7 +330,7 @@ async function switches() {
   await page.waitForTimeout(500);
   const last = await memory();
   const left = more(last);
-  check("switches given up halfway leave nothing behind", last.same && left.length === 0 && page.errors.length === 0, `${left.map((k) => `${k} ${before[k]} to ${last[k]}`).join()} ${page.errors.join(" | ")}`);
+  check(`switches given up halfway with ${demo ?? 15} pages leave nothing behind`, last.same && left.length === 0 && page.errors.length === 0, `${left.map((k) => `${k} ${before[k]} to ${last[k]}`).join()} ${page.errors.join(" | ")}`);
   await page.context().close();
 }
 
@@ -543,7 +543,7 @@ async function shapes() {
         const wrong = await page.evaluate(() => {
           const { adapter: a, data } = window.__lanternGraph;
           const v = a.camera.position.clone();
-          return a.ghosts.filter((_, k) => {
+          return a.ghosts.length === 0 ? "no hidden stars, so none" : a.ghosts.filter((_, k) => {
             const s = a.spots.subarray(3 * (data.nodes.length + k));
             v.set(s[0], s[1], s[2]).project(a.camera);
             const [x, y] = [((v.x + 1) / 2) * a.size.w, ((1 - v.y) / 2) * a.size.h];
@@ -577,6 +577,14 @@ async function shapes() {
     check(`${pages.split(",")[0]} pages are ${shape}`, is === shape && page.errors.length === 0, `${is} ${page.errors.join(" | ")}`);
     await page.context().close();
   }
+  // Only one of 250 pages isn't hidden, and nothing links to anything.
+  const alone = { ...GRAPHS[1], links: [], nodes: Array.from({ length: 250 }, (_, i) => ({ ...GRAPHS[1].nodes[0], id: `p${i}`, title: `Page ${i}`, type: i ? "source-summary" : "topic", links_in: 0, links_out: 0 })) };
+  for (const q of ["low", "extreme"]) {
+    const page = await open({ ...alone, clusters: [{ ...alone.clusters[0], size: 250 }] }, { info: { graph_style: "neural", quality: q } });
+    const { shape: is } = await places(page);
+    check(`one visible page of 250 without links at ${q} is still a brain`, is === "brain" && (await lit(page)) > 100 && !page.errors.some(unasked), `${is} ${page.errors.join(" | ")}`);
+    await page.context().close();
+  }
   const state = (page) => page.evaluate(() => { const { rig, form, world } = window.__lanternGraph.adapter; return { flying: rig.flying, form: form.value, off: Math.max(...world.home.map((v, i) => Math.abs(v - world.pos[i]))) }; });
   const page = await demo("neural", "ultra", "400,12");
   const first = await state(page);
@@ -586,10 +594,22 @@ async function shapes() {
   const after = await state(page);
   check("the brain forms from loose cells, and a key ends that", first.flying === "opening" && first.form < 1 && first.off > 10 && after.flying !== "opening" && after.form === 1 && after.off < 5, JSON.stringify([first, after]));
   await choose(page, "flat");
+  // Given up while the brain is being worked out.
+  await page.locator("input[name=graph-style][value=neural]").check();
+  await page.waitForTimeout(150);
+  await choose(page, "flat");
   await choose(page, "neural");
   const again = await state(page);
   check("it forms once a run", again.flying !== "opening" && again.form === 1, JSON.stringify(again));
   await page.context().close();
+  const up = await demo("neural", "high", "400,12");
+  const none = await state(up);
+  await up.getByRole("button", { name: "Graph style", exact: true }).click();
+  await up.locator("input[name=graph-quality][value=ultra]").check();
+  await up.waitForFunction(() => document.querySelector(".graph-canvas").dataset.graphQuality === "ultra", null, { timeout: 20000 });
+  const now = await state(up);
+  check("going up to a preset with a forming shot shows it", none.form === 1 && now.flying === "opening" && now.form < 1, JSON.stringify([none, now]));
+  await up.context().close();
   const still = await demo("neural", "ultra", "400,12", { appearance: { reduceMotion: true } });
   const calm = await state(still);
   check("reduce motion skips the forming shot", calm.flying !== "opening" && calm.form === 1 && calm.off < 5, JSON.stringify(calm));
@@ -597,7 +617,7 @@ async function shapes() {
 }
 
 const t0 = Date.now();
-const jobs = { shapes, bench, gpu: () => presets(false), gl: () => presets(true), matrix, moving, switches, hue, stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { shapes, bench, gpu: () => presets(false), gl: () => presets(true), matrix, moving, switches: () => switches(), switchesMany: () => switches("400,12"), switchesDay: () => switches("400,12", { mode: "light" }), hue, stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = arg("--only", Object.keys(jobs));
 const run = async (name) => {
   try {

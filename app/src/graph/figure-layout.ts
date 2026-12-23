@@ -13,7 +13,7 @@ export interface Sky {
   /** Half the chart's width and height, and how large its stars are drawn. */
   half: [number, number];
   big: number;
-  /** 1 for a page that's a star of its cluster's figure. */
+  /** 1 for a page that's a star of its cluster's figure, or the only page there. */
   star: Uint8Array;
   /** The figures' lines, as pairs of pages. */
   lines: [number, number][];
@@ -65,7 +65,13 @@ export function makeSky(whole: Whole): Sky {
   members.forEach((m, c) => {
     const [x, y, R] = circles.subarray(3 * c, 3 * c + 3);
     const f = figures[c];
-    if (!f) return void at.set([x, y], 2 * m[0]);
+    if (!f) {
+      // One page: a single star, and as bright as any other.
+      at.set([x, y], 2 * m[0]);
+      star[m[0]] = 1;
+      radius[m[0]] = (1.9 + 0.5 * Math.sqrt(linksIn[m[0]])) * big;
+      return;
+    }
     const { u } = rng(m[0] + 77); // each cluster has its own dice, so one more page elsewhere changes nothing here
     m.sort((a, b) => linksIn[b] - linksIn[a] || a - b);
     const who = asStars(f, m, near, u);

@@ -177,6 +177,8 @@ def extract_stars_and_lines(feature, label):
     for p_idx, polyline in enumerate(coords):
         if not isinstance(polyline, list):
             raise DataError(f"{label}: polyline #{p_idx} is not a list")
+        if len(polyline) < 2:
+            continue  # a star no line reaches isn't part of the figure
         prev = None
         for pt_idx, pt in enumerate(polyline):
             lon, lat = _parse_point(pt, f"{label} polyline #{p_idx} point #{pt_idx}")
@@ -293,13 +295,11 @@ def _cn_overlaps_real(cn_vecs, cn_center, cn_radius, real_index):
         if angle_deg(cn_center, r_center) > cn_radius + r_radius + OVERLAP_DEG:
             continue
         matched_cn = set()
-        matched_real = set()
         for ci, cv in enumerate(cn_vecs):
-            for ri, rv in enumerate(r_vecs):
+            for rv in r_vecs:
                 if angle_deg(cv, rv) <= OVERLAP_DEG:
                     matched_cn.add(ci)
-                    matched_real.add(ri)
-        if 5 * len(matched_cn) >= 3 * n_cn and 2 * len(matched_real) >= len(r_vecs):
+        if 5 * len(matched_cn) >= 3 * n_cn:
             return r_id
     return None
 
