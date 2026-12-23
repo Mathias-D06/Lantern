@@ -112,3 +112,7 @@ npx tauri build --no-bundle         # makes src-tauri/target/release/lantern.exe
 ```
 
 Run `lantern.exe` and choose your `vault/` folder when it asks; it remembers it. `npx tauri dev` opens the fake vault in `app/fixtures/vault/`, never yours. For tests, `lantern.exe --test-mode --vault <folder>` opens any folder without remembering it and only logs instead of opening files or links. `lantern.exe --demo 1500` opens an invented vault of any size and saves nothing. The UI click-through scenarios are in `app/tests/ui-scenarios.md`, and `node tests/readme-demo.mjs` records the pictures at the top again. Release notes: `docs/releases/`.
+
+## Licence
+
+Lantern is released under the [MIT License](LICENSE). The constellation data made by others keeps its own licences, listed in [THIRD-PARTY.md](THIRD-PARTY.md).

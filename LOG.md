@@ -203,3 +203,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-23 step | README demo: three recordings of invented pages (app/tests/readme-demo.mjs), and the notes for release v0.1.0
 ## 2026-12-23 decision | Y36: the GitHub repo goes public from the branch `public`, which never held the vault's notes; tools/hooks/pre-push refuses them
 ## 2026-12-23 step | GitHub repo made public from the branch public (86c492c) and release v0.1.0 published; checked signed out
+## 2026-12-23 step | MIT licence (as Wisp) and a GitHub description
