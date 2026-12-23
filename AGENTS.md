@@ -13,7 +13,7 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 11 (a brain, and real constellations) on the `graph-shapes` branch: write docs/plans/phase-11.md, then Gate 1
+- next: Phase 11 (a brain, and real constellations) on the `graph-shapes` branch: planned in docs/plans/phase-11.md; Neon's plan review, then Gate 1
 - waiting: the desktop's speed run for Phase 10 (`lantern.exe --test-mode --graph-bench`)
 - updated: 2026-12-23
 

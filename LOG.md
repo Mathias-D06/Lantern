@@ -184,3 +184,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-23 handoff | Phase 10 step 7: Neon's code review answered (X37-X45: eight accepted, one in part); switching styles no longer leaves graphics memory behind; missing planned tests added
 ## 2026-12-23 step | Phase 10 step 8: docs updated, report in docs/plans/phase-10.md; every automated suite green after the review's fixes, laptop times measured again; stopped at Gate 2, the desktop is still unmeasured
 ## 2026-12-23 gate | docs/plans/phase-10 done approved by user
+## 2026-12-23 step | Phase 11 planned: brain shape, regions and constellations tried in throwaway code (pictures in docs/research/graph-shapes/), star data checked with its licences, plan in docs/plans/phase-11.md, decisions Y1-Y7

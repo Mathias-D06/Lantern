@@ -672,3 +672,17 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X43 | Work and memory spent anew in every frame | Accepted: the far-to-near order, the lamplight map, the grid and Constellation's home view keep their buffers. |
 | X44 | Planned tests are missing; "ready" came before the first frame | Accepted: clicks on moving pages, 24 switches plus 24 interrupted ones, identical pictures under Reduce motion, hue in both modes. "Ready" now follows the first frame. |
 | X45 | An unknown page crashes the Flat map's `where`; reversed `smoothstep` edges are undefined | First half accepted. Second half rejected: the WGSL specification (https://www.w3.org/TR/WGSL/, 17.5, `smoothstep`) defines the falling curve. GLSL doesn't promise it, but on the laptop the WebGL2 fallback looked the same as WebGPU, side by side, in all six styles. |
+
+## 2026-12-23 — Phase 11: a brain, and real constellations
+
+Most decisions are the user's, in `docs/research/phase-11-brief.md`. These fill its gaps; the trials behind them are in `docs/plans/phase-11.md`.
+
+| # | Decision | Why |
+|---|---|---|
+| Y1 | The brain is made from code, not from a mesh file. | The trial reads as a brain from every side. A mesh stays the fallback after two look rounds. |
+| Y2 | Cells on the far side dim, and a very faint surface shows at edges and folds. | Without that, 200 loose cells don't read as anything. |
+| Y3 | Styles get the whole graph beside the visible one, and lay out all of it. | Hiding summaries or moving the timeline then can't move a page or flip a shape. |
+| Y4 | Brain regions are grown by replaying the pages oldest first. | Arranging from scratch moved half the brain at some additions; replaying moved nobody in 1,282 of 1,300. |
+| Y5 | Constellations are given out by the same replay: book on reaching a band, wear once there are enough pages. | The brief's order by oldest page, applied to today's sizes, moved 91 clusters that hadn't changed. This keeps its aim: a cluster changes only when it grows. |
+| Y6 | The legend reads "Orion · salt-ferry" with the cluster name in the stronger type; styles hand over the names through an optional `notes(whole)`. | The brief's wording, and the engine still never names a style. |
+| Y7 | The Chinese figures are CC BY-SA, not BSD, so they go in their own module and wait for the user's yes. | Stellarium, where they come from, says so. |
