@@ -235,6 +235,7 @@ async function fallback() {
 /** The rebuilt styles at every preset, on both ways of drawing, and what happens when the device goes away. */
 const arg = (name, all) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1].split(",") : all);
 const STAGED = arg("--staged", ["lantern", "neural", "blackhole", "galaxy", "topographic", "constellation"]); // a share of them, to run shares side by side
+const unasked = (e) => !/WebGPU is not available, running under WebGL2/.test(e); // not three.js saying what was asked for
 async function presets(noWebgpu) {
   const on = noWebgpu ? "webgl2" : "webgpu";
   const page = await open(GRAPHS[15], { noWebgpu });
@@ -249,7 +250,7 @@ async function presets(noWebgpu) {
       check(`${name}: runs there`, d.graphBackend === on && d.style === id, JSON.stringify(d));
       check(`${name}: drew something`, (await lit(page)) > 200);
       check(`${name}: one live context`, (await page.evaluate(() => window.__live())) === 1);
-      const errors = page.errors.filter((e) => !/WebGPU is not available, running under WebGL2/.test(e)); // three.js saying what was asked for
+      const errors = page.errors.filter(unasked);
       check(`${name}: no errors`, errors.length === 0, errors.join(" | "));
       page.errors.length = 0;
     }
@@ -520,8 +521,83 @@ async function bench() {
   await page.context().close();
 }
 
+/** The brain and the constellations (Phase 11) on invented vaults: hiding pages moves none of the others, hidden stars
+ *  can't be picked, the forming shot is shown once, and any key ends it. */
+async function shapes() {
+  const demo = (id, quality, pages, more = {}) => open(GRAPHS[1], { info: { graph_style: id, quality, path: null, demo: pages }, ...more });
+  const places = (page) => page.evaluate(() => {
+    const { adapter: a, data } = window.__lanternGraph;
+    return { at: Object.fromEntries(data.nodes.map((n, i) => [n.id, [0, 1, 2].map((k) => +a.world.home[3 * i + k].toFixed(3)).join()])), ...a.facts() };
+  });
+  const toggle = async (page) => {
+    const before = (await places(page)).at;
+    await page.getByRole("button", { name: "Show summaries", exact: true }).click();
+    await page.waitForFunction((n) => { const e = window.__lanternGraph; return document.querySelector(".graph-canvas").dataset.state === "ready" && e.data.nodes.length !== n && e.adapter?.world.n === e.data.nodes.length; }, Object.keys(before).length, { timeout: 20000 });
+  };
+  for (const id of STAGED.filter((s) => s === "neural" || s === "constellation")) {
+    for (const noWebgpu of [false, true]) for (const q of ["low", "medium", "high", "ultra", "extreme"]) {
+      const page = await demo(id, q, "400,12", { noWebgpu });
+      const name = `${id} at ${q}, ${noWebgpu ? "WebGL2" : "WebGPU"}`;
+      const was = await places(page);
+      if (id === "constellation") {
+        const wrong = await page.evaluate(() => {
+          const { adapter: a, data } = window.__lanternGraph;
+          const v = a.camera.position.clone();
+          return a.ghosts.filter((_, k) => {
+            const s = a.spots.subarray(3 * (data.nodes.length + k));
+            v.set(s[0], s[1], s[2]).project(a.camera);
+            const [x, y] = [((v.x + 1) / 2) * a.size.w, ((1 - v.y) / 2) * a.size.h];
+            const hit = a.pick(x, y);
+            if (hit === null) return false;
+            const p = a.project(hit);
+            return Math.hypot(p.x - x, p.y - y) > Math.max(14, p.r * 1.7); // it may only find a real page close by
+          }).length;
+        });
+        check(`${name}: hidden stars can't be picked`, wrong === 0, `${wrong} can`);
+      }
+      await toggle(page);
+      const now = await places(page);
+      const moved = Object.keys(was.at).filter((k) => was.at[k] !== now.at[k]).length;
+      check(`${name}: summaries on, every page stays`, moved === 0 && Object.keys(now.at).length > Object.keys(was.at).length && was.shape === now.shape && was.figures === now.figures && (await lit(page)) > 100 && !page.errors.some(unasked), `${moved} moved; ${page.errors.join(" | ")}`);
+      await page.context().close();
+    }
+  }
+  if (STAGED.includes("constellation")) {
+    const page = await demo("constellation", "low", "3600,400");
+    const [real, chinese, invented] = (await places(page)).figures.split("/").map(Number);
+    const rows = await page.locator(".graph-legend li").allInnerTexts();
+    const marked = rows.filter((r) => / · invented$/.test(r)).length;
+    check("400 clusters: the legend marks the invented figures, and only those", rows.length === 400 && invented > 50 && marked === invented && real + chinese > 200, `${marked} of ${invented}`);
+    await page.context().close();
+  }
+  if (!STAGED.includes("neural")) return;
+  for (const [pages, shape] of [["199,7", "cells"], ["200,7", "brain"]]) {
+    const page = await demo("neural", "low", pages);
+    const { shape: is } = await places(page);
+    check(`${pages.split(",")[0]} pages are ${shape}`, is === shape && page.errors.length === 0, `${is} ${page.errors.join(" | ")}`);
+    await page.context().close();
+  }
+  const state = (page) => page.evaluate(() => { const { rig, form, world } = window.__lanternGraph.adapter; return { flying: rig.flying, form: form.value, off: Math.max(...world.home.map((v, i) => Math.abs(v - world.pos[i]))) }; });
+  const page = await demo("neural", "ultra", "400,12");
+  const first = await state(page);
+  await page.locator(".graph-canvas").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(400);
+  const after = await state(page);
+  check("the brain forms from loose cells, and a key ends that", first.flying === "opening" && first.form < 1 && first.off > 10 && after.flying !== "opening" && after.form === 1 && after.off < 5, JSON.stringify([first, after]));
+  await choose(page, "flat");
+  await choose(page, "neural");
+  const again = await state(page);
+  check("it forms once a run", again.flying !== "opening" && again.form === 1, JSON.stringify(again));
+  await page.context().close();
+  const still = await demo("neural", "ultra", "400,12", { appearance: { reduceMotion: true } });
+  const calm = await state(still);
+  check("reduce motion skips the forming shot", calm.flying !== "opening" && calm.form === 1 && calm.off < 5, JSON.stringify(calm));
+  await still.context().close();
+}
+
 const t0 = Date.now();
-const jobs = { bench, gpu: () => presets(false), gl: () => presets(true), matrix, moving, switches, hue, stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { shapes, bench, gpu: () => presets(false), gl: () => presets(true), matrix, moving, switches, hue, stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = arg("--only", Object.keys(jobs));
 const run = async (name) => {
   try {

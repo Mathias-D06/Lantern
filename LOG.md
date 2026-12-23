@@ -196,3 +196,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - "Approve shapes", in the chat: the brain with its firmer surface, and the constellations.
 ## 2026-12-23 step | Phase 11 step 6: the brain's links as tracts, waves of firing, background cells, region colours, forming shot; cells no longer fly off on opening
 ## 2026-12-23 step | Phase 11 step 7: constellation names in the legend, the sky and the engraved sheet; real links as arcs; dotted areas, ruled lines
+## 2026-12-23 step | Phase 11 step 8: every style's browser tests, --demo in the packaged app, Cua 34-41, speed, gallery, seven figures beside the IAU's charts; re-clustering measured

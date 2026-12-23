@@ -166,7 +166,32 @@ async function behaviour() {
   await app.close();
   app = null;
 
-  // 3. The log names each style as it's drawn.
+  // 3. `--demo`: an invented vault in both shapes, no folder opened, and nothing saved is touched.
+  const SETTINGS = join(process.env.APPDATA, "local.lantern.viewer", "settings.json");
+  const settings = () => (existsSync(SETTINGS) ? `${statSync(SETTINGS).mtimeMs} ${readFileSync(SETTINGS, "utf-8")}` : null);
+  const kept = settings();
+  const logged = newLog().length;
+  app = await start(null, ["--demo", "1500", "--graph-style", "neural", "--quality", "high"]);
+  d = await stage(app.page);
+  check("--demo 1500 is a brain", d.graphShape === "brain" && Number(d.nodes) > 1000, JSON.stringify(d));
+  check("and opens no folder", (await app.page.evaluate(() => window.__TAURI_INTERNALS__.invoke("vault_path"))).path === null);
+  const refused = await app.page.evaluate(() => window.__TAURI_INTERNALS__.invoke("read_vault").then(() => "read", String));
+  check("and can't read one", refused !== "read", refused);
+  const real = () => app.page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.includes("test")).sort()));
+  const mine = await real();
+  await choose(app.page, "constellation");
+  await app.page.locator("input[name=graph-quality][value=medium]").check();
+  await ready(app.page, "constellation");
+  d = await stage(app.page);
+  check("its clusters are constellations", /^[1-9]\d*\/\d+\/\d+$/.test(d.graphFigures ?? ""), JSON.stringify(d));
+  if (shots) await app.page.screenshot({ path: join(shots, "app-demo-constellation.png") });
+  check("choosing a style there leaves the saved settings alone", (await real()) === mine && settings() === kept);
+  check("the demo ran without errors", app.errors.length === 0, app.errors.join(" | "));
+  await app.close();
+  app = null;
+  check("the log says no vault was opened", /vault None/.test(newLog().slice(logged)), newLog().slice(logged, logged + 300));
+
+  // 4. The log names each style as it's drawn.
   const log = newLog();
   check("the log has every style", ids.every((id) => log.includes(`graph: ${id}, `)), log.slice(-300));
   check("the log has the lost device", /lost/i.test(log));
@@ -174,7 +199,7 @@ async function behaviour() {
 }
 
 async function speed() {
-  // 4. 1,500 pages: how long a read of the vault takes once the files are known, and frame times at High.
+  // 5. 1,500 pages: how long a read of the vault takes once the files are known, and frame times at High.
   app = await start(medium, ["--quality", "high"], "webview-medium");
   const readMs = await app.page.evaluate(async () => {
     const t = performance.now();

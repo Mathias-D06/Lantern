@@ -54,6 +54,14 @@ How smooth the graph feels, and its frame rate on the desktop computer. A black 
 | 31 | Timeline at Extreme (Phase 10) | At Extreme, press `Timeline`, go back to the first day, then `Play`. | Pages arrive one by one to all 11. |
 | 32 | Film camera (Phase 10) | At Extreme, press `Focus`, wait, then press an arrow key, then leave focus mode. | The camera moves by itself, stops on input, and everything is back afterwards. |
 | 33 | Extreme is kept (Phase 10) | With Extreme saved, restart; start once with `--quality low`; start again. | Extreme, then Low for that run only, then Extreme. |
+| 34 | A brain (Phase 11) | Start with `--demo 1500 --graph-style neural`. Open `Graph`. | Clearly a brain; each region has its colour from the legend. |
+| 35 | A page in the brain (Phase 11) | In `Pages`, press a page. Close it and press `Reset`. | The camera reaches the page and its links show; then the whole brain is back. |
+| 36 | Few pages stay cells (Phase 11) | Start with `--demo 150 --graph-style neural`. Open `Graph`. | Loose cells, as in Phase 10; no brain. |
+| 37 | Real constellations (Phase 11) | Start with `--demo 1500,19 --graph-style constellation`, once with `--mode dark` and once with `--mode light`. Open `Graph`. | Orion and others are recognisable; the legend says "Orion · linen-pumpkin-0" and so on. |
+| 38 | A page in the sky (Phase 11) | In the same demo, press a page in `Pages`. | Its real links show as bright arcs, unlike the figure's thin straight lines. |
+| 39 | 120 clusters (Phase 11) | Start with `--demo 1500,120 --graph-style constellation`, then with `--demo 3600,400`. Open `Graph`. | Every cluster has a figure of its own. Invented ones say "invented" in the legend; at 120 the Chinese figures still suffice, so there are none. |
+| 40 | Summaries (Phase 11) | In the demos of 34 and 37, press `Show summaries` twice. | More pages, then fewer. The brain stays a brain, and every cluster keeps its constellation. |
+| 41 | Timeline (Phase 11) | In the demos of 34 and 37, press `Timeline`, go back some days, then `Play`. | The brain fills in; the figures appear star by star. |
 
 ## Notes for running them with cua-driver
 
@@ -71,3 +79,4 @@ How smooth the graph feels, and its frame rate on the desktop computer. A black 
 | 2026-12-22 | 18-27 pass (Phase 9; 18-25 by Cua Driver in the background, 26 and 27 by `tests/graph-cdp.mjs`) | The first run found the style panel covering the style being chosen; the panel now stands beside the map. The second found Galaxy and Black hole pushing pages off the map beside it; every style is now framed to the window, with a test. The third, on the final build, passed. Smoothness is left to the user. |
 | 2026-12-22 | 21 and 28-33 pass (Phase 10; Cua Driver in the background on the packaged app; 32's key press by `tests/graph-cdp.mjs`, because WebView2 refuses background typing) | Pictures of the canvas came through, none black. With `Reduce motion` two pictures a second apart were identical. Smoothness, and how grabbing and throwing feel, are left to the user. |
 | 2026-12-23 | 21 and 28-33 pass again (Phase 10, on the build after the code review; Cua Driver in the background) | Same results; every picture looked at, none black. |
+| 2026-12-23 | 34-41 pass (Phase 11; Cua Driver in the background on the packaged app) | Every picture looked at, none black. The background can't scroll the legend, so its "invented" rows, far down, are checked by `tests/graph-styles.mjs --only shapes`. How recognisable it is at a glance, the forming shot, and grabbing and throwing are left to the user. |
