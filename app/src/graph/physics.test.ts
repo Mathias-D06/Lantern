@@ -234,6 +234,17 @@ describe("cords", () => {
   });
 });
 
+it("lets go of a page that the timeline takes away, and comes to rest", () => {
+  const w = new World(bodies(20), windy, FEATURES.low);
+  w.grab(15);
+  w.drag(40, 40, 0);
+  w.step(0.1);
+  w.shown = 5;
+  for (let i = 0; i < 900; i++) w.step(1 / 60);
+  expect(w.holding).toBe(-1);
+  expect(w.settled).toBe(true);
+});
+
 describe("speed", () => {
   // Median of single frames: a pause of the test machine isn't the solver.
   const frame = (w: World) => {
@@ -249,7 +260,8 @@ describe("speed", () => {
     const w = new World(bodies(1500), windy, FEATURES.extreme);
     w.chooseCords((k) => k, 1e9);
     expect(frame(w)).toBeLessThan(5);
-    const big = new World(bodies(10_000), windy, { ...FEATURES.extreme, cordPoints: 0 });
+    const big = new World(bodies(10_000), windy, FEATURES.extreme);
+    expect(big.cordPair).toHaveLength(0); // cords only hang there
     big.look(0, 0, 0, 60);
     expect(frame(big)).toBeLessThan(5);
   }, 60_000);

@@ -270,6 +270,123 @@ async function presets(noWebgpu) {
   await page.context().close();
 }
 
+/** A click on a page that's on its way somewhere opens that page. */
+async function moving() {
+  const page = await open(GRAPHS[15], { info: { quality: "extreme" } });
+  for (const id of [...STAGED, "flat"]) {
+    await choose(page, id);
+    await page.getByRole("button", { name: "Close graph style" }).click();
+    await page.waitForTimeout(600);
+    const spot = await page.evaluate(async () => {
+      const e = window.__lanternGraph;
+      const a = e.adapter;
+      const ids = e.data.nodes.map((n) => n.id);
+      for (let i = 0; i < ids.length; i++) a.push(i, i % 2 ? 0.5 : -0.5, 0.2);
+      const was = ids.map((id) => e.where(id));
+      await new Promise((r) => setTimeout(r, 120));
+      const all = ids.map((id, i) => ({ id, i, p: e.where(id) })).filter(({ id, p }) => e.what(p.x, p.y) === id);
+      const { i, p } = all[0];
+      return { title: e.data.nodes[i].title, x: p.x, y: p.y, went: Math.hypot(p.x - was[i].x, p.y - was[i].y) };
+    });
+    const box = await stage(page).boundingBox();
+    await page.mouse.click(box.x + spot.x, box.y + spot.y);
+    const opened = await page.locator(".page-panel h1, .page-panel h2").first().innerText({ timeout: 3000 }).catch(() => "nothing");
+    check(`${id}: a click on a moving page opens it`, spot.went > 0.5 && opened === spot.title, `${spot.title} had moved ${spot.went.toFixed(1)} px; opened ${opened}`);
+    await page.getByRole("button", { name: "Close page" }).click().catch(() => {});
+  }
+  await page.context().close();
+}
+
+/** Twenty switches: one renderer, and nothing piles up in it. */
+async function switches() {
+  const page = await open(GRAPHS[15], { info: { quality: "extreme" } });
+  const memory = () => page.evaluate(() => {
+    const { renderer } = window.__lanternGraph.adapter.stage;
+    window.__first ??= renderer;
+    return { same: renderer === window.__first, ...renderer.info.memory };
+  });
+  const seen = [];
+  for (let k = 0; k < 4; k++) {
+    for (const id of STAGED) {
+      await choose(page, id);
+      await page.waitForTimeout(150);
+    }
+    seen.push(await memory());
+  }
+  const [, before, , after] = seen;
+  const more = (after) => Object.keys(after).filter((k) => after[k] > before[k] * 1.02 + 1);
+  const grown = more(after);
+  check(`${4 * STAGED.length} switches: one renderer, steady memory`, after.same && grown.length === 0, grown.map((k) => `${k} ${before[k]} to ${after[k]}`).join());
+  // The same, but most are given up at some point of their build.
+  await page.evaluate(async (ids) => {
+    for (let k = 0; k < 24; k++) {
+      window.__lanternGraph.setStyle(ids[k % ids.length]);
+      await new Promise((r) => setTimeout(r, 20 + ((k * 67) % 240)));
+    }
+  }, STAGED);
+  await choose(page, STAGED[0]);
+  await choose(page, STAGED.at(-1));
+  await page.waitForTimeout(500);
+  const last = await memory();
+  const left = more(last);
+  check("switches given up halfway leave nothing behind", last.same && left.length === 0 && page.errors.length === 0, `${left.map((k) => `${k} ${before[k]} to ${last[k]}`).join()} ${page.errors.join(" | ")}`);
+  await page.context().close();
+}
+
+/** Each cluster's page has its legend colour, within 12 degrees of hue. What counts as the page is what turns when
+ *  the page is painted grey, so rock or water behind it doesn't. */
+async function hue() {
+  const jobs = STAGED.flatMap((id) => (id === "galaxy" || id === "blackhole" ? [[id, "dark"]] : [[id, "dark"], [id, "light"]]));
+  for (const [id, mode] of jobs) {
+    const page = await open(GRAPHS[1500], { info: { graph_style: id, quality: "extreme" }, appearance: { mode }, viewport: { width: 1280, height: 720 } });
+    const off = await page.evaluate(() => {
+      const e = window.__lanternGraph;
+      const a = e.adapter;
+      const src = document.querySelector(".graph-canvas canvas");
+      const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const hueOf = ([r, g, b]) => (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI;
+      const strong = (c) => (Math.max(...c) - Math.min(...c)) / (Math.max(...c) + 20);
+      const out = [];
+      for (let k = 0; k < 8; k++) {
+        const all = e.data.nodes.map((n, i) => [n.links_in, i]).filter(([, i]) => ((e.data.clusterOf[i] % 8) + 8) % 8 === k).sort((x, y) => y[0] - x[0]);
+        if (!all.length) continue;
+        const i = all[Math.min(2, all.length - 1)][1];
+        const want = a.ctx.tokens.palette[k].match(/[0-9a-f]{2}/gi).map((h) => parseInt(h, 16));
+        if (Math.max(...want) - Math.min(...want) < 25) continue; // grey has no hue
+        a.flyTo(i, 0);
+        const shot = () => {
+          for (let q = 0; q < 16; q++) window.__lantern.step(33);
+          Object.assign(g.canvas, { width: src.width, height: src.height });
+          window.__lantern.step(17);
+          g.drawImage(src, 0, 0);
+          const s = src.width / src.clientWidth;
+          const p = a.project(i);
+          const R = Math.round(Math.min(p.r, 160) * 0.45 * s);
+          return g.getImageData(Math.round(p.x * s) - R, Math.round(p.y * s) - R, 2 * R + 1, 2 * R + 1).data;
+        };
+        const d = shot();
+        const at = a.pages.slot(i, 4); // TINT
+        const tint = a.pages.data.slice(at, at + 3);
+        a.pages.data.fill(tint.reduce((t, v) => t + v, 0) / 3, at, at + 3);
+        const grey = shot();
+        a.pages.data.set(tint, at);
+        const px = [];
+        for (let q = 0; q < d.length; q += 4) px.push({ c: [d[q], d[q + 1], d[q + 2]], by: Math.max(...[0, 1, 2].map((k) => Math.abs(d[q + k] - grey[q + k]))) });
+        px.sort((x, y) => y.by - x.by);
+        const own = px.filter((x) => x.by > 0.4 * px[0].by).map((x) => x.c);
+        own.sort((x, y) => strong(y) - strong(x));
+        const top = own.slice(Math.ceil(own.length * 0.02), Math.ceil(own.length / 3) + 1); // the third with the most colour
+        const seen = [0, 1, 2].map((c) => top.reduce((t, x) => t + x[c], 0) / top.length);
+        if (px[0].by < 20) out.push(999); // painting it grey changes nothing: this isn't measuring the page
+        out.push(Math.round(((hueOf(seen) - hueOf(want) + 540) % 360) - 180));
+      }
+      return out;
+    });
+    check(`${id} ${mode}: hues match the legend`, off.length > 5 && off.every((x) => Math.abs(x) <= 12), off.join());
+    await page.context().close();
+  }
+}
+
 /** Every style, preset and page count: 140 pictures. */
 async function matrix() {
   for (const size of [1, 3, 15, 1500]) {
@@ -316,7 +433,16 @@ async function stagedMore() {
     await page.getByLabel("Reduce motion").check();
     await page.waitForTimeout(2600);
     check(`${id}: reduce motion lets the loop sleep`, !(await page.evaluate(() => window.__lanternGraph.awake())));
+    const picture = () => page.locator(".graph-canvas canvas").screenshot();
+    const one = await picture();
+    await page.waitForTimeout(1000);
+    check(`${id}: two pictures a second apart are the same`, one.equals(await picture()));
     check(`${id}: and still draws`, (await lit(page)) > 200);
+    await page.getByLabel("Reduce motion").uncheck();
+    await page.locator("input[name=graph-quality][value=low]").check();
+    await page.waitForFunction(() => ((d) => d.quality === "low" && d.state === "ready")(document.querySelector(".graph-canvas").dataset), null, { timeout: 20000 });
+    await page.waitForTimeout(3500);
+    check(`${id}: at Low it's still moving after a rest`, await page.evaluate(() => window.__lanternGraph.awake()));
     check(`${id}: no errors on the way`, page.errors.length === 0, page.errors.join(" | "));
     await page.context().close();
   }
@@ -395,7 +521,7 @@ async function bench() {
 }
 
 const t0 = Date.now();
-const jobs = { bench, gpu: () => presets(false), gl: () => presets(true), matrix, stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
+const jobs = { bench, gpu: () => presets(false), gl: () => presets(true), matrix, moving, switches, hue, stagedMore, features, narrow, fallback, flagsAndEmpty, themes, s1: () => everyStyle(1), s3: () => everyStyle(3), s15: () => everyStyle(15), s1500: () => everyStyle(1500) };
 const only = arg("--only", Object.keys(jobs));
 const run = async (name) => {
   try {

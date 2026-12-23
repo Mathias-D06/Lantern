@@ -6,7 +6,7 @@
 import * as THREE from "three/webgpu";
 import { aim, buildBend, type Bend } from "../bend";
 import { AT, LOOK, motion, TINT, TSL, WAS, type N } from "../nodes";
-import { ids, over, quads, Threads } from "../parts";
+import { Farthest, ids, over, quads, Threads } from "../parts";
 import { separate, type Feel } from "../physics";
 import { rng } from "../random";
 import type { View } from "../rig";
@@ -533,18 +533,13 @@ export class BlackHoleStyle extends StageStyle {
     this.showStreams();
   }
 
+  private farthest?: Farthest;
   protected tick() {
     const { camera, state } = this;
     this.pixel.value = this.rig.tall / Math.max(1, this.height.value);
     this.eye.value.copy(camera.position).divideScalar(H);
     // Farthest first: they lie over each other like veils.
-    const p = this.world.pos;
-    const { x, y, z } = camera.position;
-    const far = new Float32Array(state.shownNodes);
-    for (let i = 0; i < far.length; i++) far[i] = (p[3 * i] - x) ** 2 + (p[3 * i + 1] - y) ** 2 + (p[3 * i + 2] - z) ** 2;
-    const list = Array.from(far.keys()).sort((a, b) => far[b] - far[a]);
-    (this.order.array as Float32Array).set(list);
-    this.order.needsUpdate = true;
+    (this.farthest ??= new Farthest(this.world.n)).sort(this.world.pos, state.shownNodes, camera.position, this.order);
   }
 
   // --- Clicks and names go by the light, too ---

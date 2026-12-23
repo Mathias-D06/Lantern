@@ -1,9 +1,30 @@
 # The rebuilt styles (Phase 10)
 
-[Lantern festival](#lantern-festival) · [Neural](#neural)
+[Lantern festival](#lantern-festival) · [Neural](#neural) · [Black hole](#black-hole) · [Galaxy](#galaxy) · [Topographic](#topographic) · [Constellation](#constellation)
 
 Invented fixture pages only. Pictures come from `node tests/graph-look.mjs` in headless Edge, 1920 × 1080, Extreme
 unless it says otherwise, on a fixed seed and clock. The version before is in [`../app/`](../app/).
+
+![All six styles before and after](before-after.jpg)
+Every pair: Phase 9 above, Extreme below, the same 11 pages.
+
+## Speed of the packaged app on the laptop
+`lantern.exe --test-mode --graph-bench` on the Radeon 880M: median GPU ms a frame with 1,500 pages drawn, 2944 × 1840 at
+Extreme (lower presets cap the canvas), the slower of dark and light. Data: [dark](../bench/phase10-laptop-dark.json),
+[light](../bench/phase10-laptop-light.json). The desktop hasn't been measured.
+
+| Style | Low | Medium | High | Ultra | Extreme |
+|---|---|---|---|---|---|
+| Lantern festival | 3.3 | 8.8 | 9.9 | 16.6 | 28.3 |
+| Neural | 2.7 | 8.8 | 10.9 | 16.6 | 22.6 |
+| Black hole | 2.1 | 6.6 | 8 | 16.8 | 27 |
+| Galaxy | 4.1 | 12.7 | 14.7 | 24.7 | 43.5 |
+| Topographic | 3.2 | 9.1 | 11.1 | 19.6 | 32 |
+| Constellation | 2 | 6.6 | 8 | 18 | 26.3 |
+| **Target** | 16.7 | 16.7 | 16.7 | 33.3 | 33.3 up to 150 pages |
+
+With 150 pages Extreme takes 16.0 (Neural) to 30.3 ms (Topographic), measured in headless Edge. The tables further down were
+measured there too, style by style.
 
 # Lantern festival
 

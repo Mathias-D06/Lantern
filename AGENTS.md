@@ -13,9 +13,9 @@ Lantern is a personal second brain: the user's original material lives in `vault
 
 ## Now
 - focus: `app/`
-- next: Phase 10 on the `graph-extreme` branch, steps 4-8 of docs/plans/phase-10.md, then stop at Gate 2
-- waiting: handoffs/2026-12-22-phase-10-code-review/
-- updated: 2026-12-22
+- next: Phase 10 is at Gate 2 on the `graph-extreme` branch; merge it into `main` after the user's approval (report in docs/plans/phase-10.md)
+- waiting: the user's approval of Gate 2, and the desktop's speed run
+- updated: 2026-12-23
 
 ## Map
 | Path | Form | Holds | Delegate |

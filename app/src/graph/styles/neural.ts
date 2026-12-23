@@ -475,14 +475,14 @@ export class NeuralStyle extends StageStyle {
     const wide = Math.max(this.extent * 2.6, 90);
     const count = Math.round(520 * f.decoration);
     const t = this.u.time;
-    this.drift = adrift({
+    this.drift = this.own(adrift({
       count, life: 16, lag: 1.1, reach: this.extent * 0.2, shove: 14, least: 0.8, solid: !night,
       spot: (k) => vec3(hash(k), hash(k.add(count)), hash(k.add(2 * count))).sub(0.5).mul(vec3(wide, wide * 0.8, wide)),
       flow: (p) => vec3(0.5, -0.25, 0.2).add(swirl(p, t, 26, 1.3)),
       size: (own) => pow(own, 5).mul(0.42).add(0.06),
       colour: (own) => (night ? mix(vec3(0.1, 0.17, 0.24), vec3(0.24, 0.26, 0.22), own) : vec3(0.26, 0.12, 0.04)),
       shape: (d) => smoothstep(1, 0.35, d).mul(0.6),
-    }, this.stage.renderer, this.u, this.pixel, this.pages, this.shown, f.feels, f.temporal);
+    }, this.stage.renderer, this.u, this.pixel, this.pages, this.shown, f.feels, f.temporal));
     this.scene.add(this.drift.mesh);
   }
 

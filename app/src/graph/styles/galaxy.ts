@@ -5,7 +5,7 @@
 // faster the nearer to the core (docs/research/graph-realism.md, no code copied). Dark only.
 import * as THREE from "three/webgpu";
 import { AT, LOOK, motion, TINT, TSL, WAS, type N } from "../nodes";
-import { ids, over, quads, Threads } from "../parts";
+import { Farthest, ids, over, quads, Threads } from "../parts";
 import { separate, type Feel } from "../physics";
 import { rng } from "../random";
 import type { View } from "../rig";
@@ -479,6 +479,7 @@ export class GalaxyStyle extends StageStyle {
     this.paintGas();
   }
 
+  private farthest?: Farthest;
   protected tick(dt: number) {
     const { camera, state } = this;
     this.pixel.value = this.rig.tall / Math.max(1, this.height.value);
@@ -487,11 +488,6 @@ export class GalaxyStyle extends StageStyle {
     const moved = this.lastRay.distanceToSquared(this.u.breezeTo.value) > 1e-9;
     this.lastRay.copy(this.u.breezeTo.value);
     this.well.value += ((moved ? 1 : 0) - this.well.value) * (1 - Math.exp(-dt * (moved ? 5 : 0.7)));
-    const p = this.world.pos;
-    const { x, y, z } = camera.position;
-    const far = new Float32Array(state.shownNodes);
-    for (let i = 0; i < far.length; i++) far[i] = (p[3 * i] - x) ** 2 + (p[3 * i + 1] - y) ** 2 + (p[3 * i + 2] - z) ** 2;
-    (this.order.array as Float32Array).set(Array.from(far.keys()).sort((a, b) => far[b] - far[a]));
-    this.order.needsUpdate = true;
+    (this.farthest ??= new Farthest(this.world.n)).sort(this.world.pos, state.shownNodes, camera.position, this.order);
   }
 }

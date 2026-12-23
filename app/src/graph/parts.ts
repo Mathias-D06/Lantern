@@ -244,7 +244,33 @@ export function adrift(
   const mesh = new THREE.Mesh(quads(count), mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 6;
-  return { step: step as unknown as THREE.ComputeNode, mesh };
+  const dispose = () => {
+    // Freed with nothing else: a material doesn't own the buffers it reads.
+    for (const c of [start, step] as N[]) c.dispose();
+    for (const b of [pos, vel, was] as N[]) b.value.dispose();
+  };
+  return { step: step as unknown as THREE.ComputeNode, mesh, dispose };
+}
+
+/** The order to draw see-through pages in: farthest first. */
+export class Farthest {
+  private far: Float32Array;
+  private all: Uint32Array;
+  constructor(n: number) {
+    this.far = new Float32Array(n);
+    this.all = new Uint32Array(n);
+  }
+  sort(pos: ArrayLike<number>, n: number, from: THREE.Vector3, out: THREE.BufferAttribute) {
+    const { far } = this;
+    const list = this.all.subarray(0, n);
+    for (let i = 0; i < n; i++) {
+      far[i] = (pos[3 * i] - from.x) ** 2 + (pos[3 * i + 1] - from.y) ** 2 + (pos[3 * i + 2] - from.z) ** 2;
+      list[i] = i;
+    }
+    list.sort((a, b) => far[b] - far[a]);
+    (out.array as Float32Array).set(list);
+    out.needsUpdate = true;
+  }
 }
 
 /** A cheap wandering flow: two sizes of swirl that drift with time. */

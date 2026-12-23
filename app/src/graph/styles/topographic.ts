@@ -791,10 +791,11 @@ export class TopographicStyle extends StageStyle {
     add(geo, mat);
   }
 
+  private shone = new Float32Array(3 * GLOW * GLOW);
   /** Lamplight on the land and the water round each lighthouse, seen from above. */
   private shine() {
     const { pages, world, E } = this;
-    const sum = new Float32Array(3 * GLOW * GLOW);
+    const sum = this.shone.fill(0);
     const cell = (2 * E) / (GLOW - 1);
     for (let i = 0; i < this.state.shownNodes; i++) {
       const [x, z] = [cellOf(world.pos[3 * i], E, GLOW), cellOf(world.pos[3 * i + 2], E, GLOW)];

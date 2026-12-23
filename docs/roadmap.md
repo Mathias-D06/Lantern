@@ -3,7 +3,7 @@
 
 Next: [Phase 10 — Extreme preset and realistic graph styles](plans/phase-10.md) (first record in file order that isn't closed)
 
-## building
+## reviewing
 - [Phase 10 — Extreme preset and realistic graph styles](plans/phase-10.md)
 
 ## done

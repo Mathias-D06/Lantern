@@ -47,14 +47,17 @@ System fonts only (nothing is fetched): `font-family: "Segoe UI Variable", "Sego
 - Motion: transitions 150–200ms on colour only; none at all under `prefers-reduced-motion: reduce`. The graph's moving parts and camera flights stop too ("Graph view" below).
 - Empty and error states: "No vault chosen" with a "Choose vault" button; "Couldn't read the vault" with the error text and "Reload".
 
-## Graph view (Phase 9)
+## Graph view (Phases 9 and 10)
 
 - **Layers:** the canvas fills the main view; the toolbar sits above it and the timeline under it, and the legend, zoom buttons, notices and style panel lie over it on `--surface-solid`. Nothing over the canvas is blurred: a blur over WebGL is redone every frame.
 - **Styles** draw with the theme's `--palette-N`, `--group-N` and `--graph-*` tokens, read through `src/graph/tokens.ts`. `--graph-bg` must be opaque in every theme. Galaxy and Black hole have no light version: in light mode they read the theme's dark set, and only the canvas stays dark.
 - **Names on the map** are HTML text (13px; the open page 14px semibold on a solid ground), in the colours of the style on show.
 - **One job, several ways:** every page on the map is also in the Pages list and the List table; every drag has buttons (zoom, previous and next day) and keys (listed on the map while it has keyboard focus).
 - **Narrow windows:** under 1200px the Pages list steps aside while a page is open.
-- **Adding a style:** one module in `src/graph/styles/` and one entry in `src/graph/registry.ts`.
+- **Presets:** Low, Medium, High, Ultra and Extreme show the same scene and allow the same actions; they change how finely it's drawn. What each one gets is in one table, `src/graph/features.ts`; a style reads the table and never asks for a preset by name.
+- **Touching the map:** a press of 4px or less opens a page, a longer one grabs and throws it. Dragging empty space moves the camera. Reduce motion keeps the materials and light, and stops everything that moves.
+- **Colour in a real scene:** the cluster's colour sits in something physical (paper, stain, dust, gas, a lighthouse, a star, ink), within 12 degrees of the legend's hue.
+- **Adding a style:** one module in `src/graph/styles/` that extends `StageStyle` (`src/graph/stage.ts`), and one entry in `src/graph/registry.ts`.
 
 ## Accessible names (test hooks)
 

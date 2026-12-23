@@ -760,14 +760,14 @@ export class LanternStyle extends StageStyle {
     const count = Math.round((night ? 130 : 260) * f.decoration);
     const [wide, tall] = [this.extent * 2.6 + 40, this.top * 1.5 + 30];
     const t = this.u.time;
-    this.motes = adrift({
+    this.motes = this.own(adrift({
       count, life: 9, lag: 1.4, reach: this.extent * 0.17, shove: 22 * this.big, least: 1.1,
       spot: (k) => vec3(hash(k).sub(0.5).mul(wide), hash(k.add(count)).mul(tall).add(0.5), hash(k.add(2 * count)).sub(0.5).mul(wide)),
       flow: (p) => vec3(sin(t.mul(0.23)).mul(1.6).add(1.4), night ? 1.5 : -0.12, cos(t.mul(0.17)).mul(1.1)).add(swirl(p, t, 20, 2.2)),
       gone: (p) => p.y.lessThan(0.2).or(p.y.greaterThan(tall * 1.2)),
       size: (own) => own.mul(own).mul(0.07).add(0.03).mul(this.big),
       colour: (own) => (night ? vec3(5, 1.7, 0.4).mul(sin(t.mul(own.mul(5).add(2)).add(own.mul(80))).mul(0.4).add(0.6)) : vec3(1.5, 1.05, 0.62)),
-    }, this.stage.renderer, this.u, this.pixel, this.pages, this.shown, f.feels, f.temporal);
+    }, this.stage.renderer, this.u, this.pixel, this.pages, this.shown, f.feels, f.temporal));
     this.scene.add(this.motes.mesh);
   }
   private shown = uniform(1);

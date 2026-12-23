@@ -1,5 +1,5 @@
 ---
-status: building
+status: reviewing
 ---
 # Phase 10 — Extreme preset and realistic graph styles
 
@@ -166,7 +166,7 @@ Written alongside the code, before each fix.
 ## Speed
 Targets are the brief's, as GPU time per frame from the renderer's own timers, beside frame gaps, 1,500 pages, packaged app.
 - **One command on either machine:** `lantern.exe --test-mode --graph-bench`. It runs invented pages through every style and preset (about 4 minutes), shows the table, and has a "Copy results" button. It never opens a vault.
-- **At Gate 1**, the desktop runs the renderer test: copy `app/src-tauri/target/renderer-test/release/lantern-renderer-test.exe` over, open it, wait for "Finished", press "Copy results". About 1 minute.
+- **The desktop** is measured with the same command: copy `app/src-tauri/target/release/lantern.exe` over and run it there. (The small renderer test planned for Gate 1 was removed in step 8.)
 - **First warning:** three.js's whole film chain on the small test scene took 33 ms at the laptop's full 2944×1840 even when drawn at 60 %, and 14.8 ms at 1920×1080. So on the laptop Extreme will often run on a smaller canvas, and our own depth of field and
   half-size passes have to earn back time. High leaves the costly passes out. If a target can't be met without cutting the picture, I show the measurement and propose a new one.
 
@@ -199,6 +199,47 @@ Between steps 2 and 5 the branch has styles on both renderers. Unported ones kee
 
 ## Done means
 The brief's "Done means", unchanged.
+
+## Report (2026-12-23)
+
+**Built**
+- **Extreme**, a fifth preset above Ultra, and one table (`features.ts`) that says what each preset gets. Auto never picks it. When it's
+  slow it draws smaller first, then offers Ultra or "Keep Extreme".
+- **Physics:** pages have weight, collide, and are pulled along by their links. They can be grabbed and thrown, and swing home.
+- **Six styles rebuilt:** Lantern festival, Neural, Black hole, Galaxy, Topographic and Constellation, each with real materials, a place
+  around it, depth and its own motion. The Flat map got the physics, grabbing and smooth panning only.
+- **Camera:** flights with weight, an opening shot, focus on the open page, and a slow film camera in focus mode at Extreme.
+- **Renderer:** three.js on WebGPU, with WebGL2 as the fallback. A lost graphics device is rebuilt.
+- **Removed:** `three-style.ts` and `app/renderer-test/`. No new dependency, asset file or CSP change.
+
+Pictures, before and after: `docs/research/graph-gallery/extreme/README.md`.
+
+**Checked**
+- Vitest 185, Python 149, cargo 9, themes 18.
+- `graph-styles.mjs` (headless Edge): all 140 cases (7 styles, 5 presets, 1, 3, 15 and 1,500 pages); every style and preset again on WebGL2;
+  10,000 pages; 24 switches and 24 interrupted ones with steady memory; clicks on moving pages; two identical pictures under Reduce
+  motion; hue within 12 degrees in both modes.
+- `graph-cdp.mjs` (packaged app): every style, a real throw, the film camera, a lost device, a restart at Extreme, the launch flags.
+- Cua Driver on the packaged app: scenarios 21 and 28-33, run again after the code review's fixes; every picture looked at.
+- Laptop speed, packaged, 1,500 pages, GPU ms, slowest style: Low 4.1, Medium 12.7, High 14.7 (target 16.7), Ultra 24.7 (33.3).
+  Extreme with 150 pages: 16.0 to 30.3 (33.3), in headless Edge; with 1,500 pages, which has no target,
+  22.6 to 43.5 (Galaxy).
+
+**Corrected on the way:** the first Extreme times for Black hole, Galaxy, Topographic and Constellation were measured at the wrong size and
+looked too good. They were replaced, and Galaxy was made cheaper to meet its target (X36).
+
+**Neon:** plan review X10-X16, four pieces X17-X20 (all accepted), code review X37-X45 (eight accepted, one in part).
+
+**Not checked, for the user**
+1. The desktop's speed. All its targets are unmeasured.
+2. How grabbing, throwing and the motion feel, and real fullscreen.
+3. The real vault: every test used invented pages.
+4. A real graphics driver reset (only a simulated one).
+
+**Known faults**
+- In stills, Medium to Extreme look close to each other in some styles; close-ups and motion differ more.
+- Galaxy at Extreme with 1,500 pages runs at about 22 frames a second on the laptop.
+- The Timeline's first day can show an empty view if the camera was near another page (since Phase 9).
 
 ## Roadmap entry
 

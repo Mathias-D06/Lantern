@@ -120,7 +120,9 @@ class Grid {
     for (let i = 0; i < n; i++) {
       const [x, y, z] = [at[3 * i], at[3 * i + 1], at[3 * i + 2]];
       if (near && (x - near.x) ** 2 + (y - near.y) ** 2 + (z - near.z) ** 2 > near.r * near.r) continue;
-      const [cx, cy, cz] = [Math.floor(x / size), Math.floor(y / size), Math.floor(z / size)];
+      const cx = (cell[3 * i] = Math.floor(x / size));
+      const cy = (cell[3 * i + 1] = Math.floor(y / size));
+      const cz = (cell[3 * i + 2] = Math.floor(z / size));
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
         for (let j = head[this.slot(cx + a, cy + b, cz + c)]; j !== -1; j = next[j]) {
           if (cell[3 * j] !== cx + a || cell[3 * j + 1] !== cy + b || cell[3 * j + 2] !== cz + c) continue;
@@ -128,7 +130,6 @@ class Grid {
           if ((at[3 * j] - x) ** 2 + (at[3 * j + 1] - y) ** 2 + (at[3 * j + 2] - z) ** 2 < need * need) out.push(j, i);
         }
       }
-      cell.set([cx, cy, cz], 3 * i);
       const s = this.slot(cx, cy, cz);
       next[i] = head[s];
       head[s] = i;
@@ -198,7 +199,7 @@ export class World {
     this.bound = 6 * far;
     this.rest = new Float32Array(b.pairs.length / 2);
     for (let k = 0; k < this.rest.length; k++) this.rest[k] = this.span(this.home, k);
-    const slots = feel.cord ? Math.min(this.rest.length, Math.floor(f.cordPoints / CORD_POINTS)) : 0;
+    const slots = feel.cord && n <= MANY ? Math.min(this.rest.length, Math.floor(f.cordPoints / CORD_POINTS)) : 0;
     this.cordPair = new Int32Array(slots).fill(-1);
     this.cords = new Float32Array(slots * CORD_POINTS * 3);
     this.cx = new Float64Array(this.cords.length);
@@ -346,6 +347,7 @@ export class World {
   private fixed() {
     const { feel, x, v, was, home, homeV, wind, b } = this;
     const n = this.shown;
+    if (this.held >= n) this.held = -1; // the timeline has gone back before it
     was.set(x);
     this.leanWas.set(this.lean);
     this.time += STEP;
@@ -373,7 +375,8 @@ export class World {
     this.touching.length = 0;
     if (this.f.collisions) this.grid.pairs(x, b.radius, feel.gap + 0.5 * feel.gap + 0.2, n, this.near, this.touching);
 
-    const before = feel.tilt ? Float64Array.from(v) : null;
+    const before = feel.tilt ? (this.vWas ??= new Float64Array(v.length)) : null;
+    before?.set(v);
     const h = STEP / this.subs;
     const k0 = (2 * Math.PI * feel.homeHz) ** 2;
     const c0 = 2 * feel.homeDamping * 2 * Math.PI * feel.homeHz;
@@ -436,6 +439,7 @@ export class World {
     if (this.calm > REST_S) this.settled = true;
   }
   private old: Float64Array | null = null;
+  private vWas: Float64Array | null = null;
 
   /** Links run by their newer end, so the ones whose pages both exist come first. */
   private linksShown(n: number) {

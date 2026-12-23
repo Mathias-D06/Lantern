@@ -658,3 +658,17 @@ From the user's brief (`docs/research/phase-10-brief.md`) unless marked *Claude*
 | X34 | On the atlas the pigment is worked out from the paper's colour, so that the legend's colour is what the eye sees. What two thin coats can't reach is mixed paler, which keeps its hue. Within 8 degrees on paper, 12 at night. |
 | X35 | The test for a lost graphics device tells three.js about the loss itself. three.js ignores a device that was destroyed on purpose, so the old test could only pass on WebGL. |
 | X36 | The test page's `open()` refuses options it doesn't know. A misspelt one was ignored, and four styles' speed tables were measured at the wrong size and in one mode. They are corrected; every laptop target still holds, after Galaxy's gas was made cheaper without a visible change. |
+
+### Neon's code review (handoffs/2026-12-22-phase-10-code-review/)
+
+| # | Finding | Verdict |
+|---|---|---|
+| X37 | A style given up during its build leaves graphics memory behind | Accepted, and it was worse than described: freeing it while the graphics card still compiled it also logged errors. It's now freed when its build ends. The new switch test found a second leak, a full-size picture per switch in the depth of field; fixed. |
+| X38 | `animated` was false at Low and Medium | Accepted: every style moves at every preset, so all report it, and all drop to 30 fps after 20 s. The one still scene is Constellation's paper below High. |
+| X39 | The rules for 10,000 pages weren't connected | Accepted: only pages near what the camera looks at bump into each other, and there are no simulated cords. A physics step went from about 3.4 to 1.3-1.9 ms with 7,230 pages drawn. |
+| X40 | A page held while the timeline goes back before it stays held | Accepted: it's let go, and a test checks that the world comes to rest. |
+| X41 | The lowered resolution carries over to the next style | Accepted: each style and preset starts at its best. "Keep Extreme" remembers its lowest step per style. |
+| X42 | Floating specks aren't freed; `simulated` is never read | Accepted: they free their buffers with the style. `simulated` is gone from the table, because the specks run on the GPU at every preset. |
+| X43 | Work and memory spent anew in every frame | Accepted: the far-to-near order, the lamplight map, the grid and Constellation's home view keep their buffers. |
+| X44 | Planned tests are missing; "ready" came before the first frame | Accepted: clicks on moving pages, 24 switches plus 24 interrupted ones, identical pictures under Reduce motion, hue in both modes. "Ready" now follows the first frame. |
+| X45 | An unknown page crashes the Flat map's `where`; reversed `smoothstep` edges are undefined | First half accepted. Second half rejected: the WGSL specification (https://www.w3.org/TR/WGSL/, 17.5, `smoothstep`) defines the falling curve. GLSL doesn't promise it, but on the laptop the WebGL2 fallback looked the same as WebGPU, side by side, in all six styles. |

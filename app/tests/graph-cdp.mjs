@@ -102,6 +102,23 @@ async function throws(page) {
   check("a page is taken with the pointer and comes home after a throw", held > 60 && home < 12, `${held.toFixed(0)} px away, ${home.toFixed(1)} px after 6 s`);
 }
 
+/** At Extreme in focus mode the camera films by itself, and a key stops it. */
+async function films(page) {
+  const kind = () => page.evaluate(() => window.__lanternGraph.adapter.rig.flying);
+  await page.locator(".graph-canvas").focus();
+  await page.keyboard.press("f");
+  let seen = null;
+  for (let k = 0; k < 24 && seen !== "film"; k++) {
+    await page.waitForTimeout(500);
+    seen = await kind();
+  }
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(200);
+  const after = await kind();
+  await page.keyboard.press("Escape");
+  check("the film camera starts by itself in focus mode and stops on a key", seen === "film" && after !== "film", `${seen}, then ${after}`);
+}
+
 /** The graphics device goes away, as when a driver restarts. */
 async function losing(page) {
   await page.evaluate(() => {
@@ -128,6 +145,7 @@ async function behaviour() {
   await choose(app.page, "constellation");
   await app.page.locator("input[name=graph-quality][value=extreme]").check();
   await throws(app.page);
+  await films(app.page);
   await losing(app.page);
   app.errors.length = 0; // the device was taken away on purpose
   await app.close();

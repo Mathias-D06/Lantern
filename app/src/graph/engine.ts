@@ -72,7 +72,7 @@ export class GraphEngine {
   private quality: Quality = "high";
   private slowLimit: number | null = null;
   private step_ = 0; // which of the preset's resolution steps is in use
-  private lowest = new Map<Quality, number>(); // and the lowest one each preset has needed in this run
+  private lowest = new Map<string, number>(); // and the lowest one each style and preset have needed in this run
   private raised = 0;
   private governor = new Governor();
   private state: ViewState = {
@@ -122,6 +122,7 @@ export class GraphEngine {
     if (info === this.info && !this.fallback) return;
     this.info = info;
     this.fallback = false; // choosing a style is also "try 3D again"
+    this.freshStep();
     void this.rebuild(true);
   }
 
@@ -132,13 +133,17 @@ export class GraphEngine {
     if (quality === this.quality) return;
     this.quality = quality;
     this.governor.reset();
-    // A preset that's kept although it was slow starts where it ended; one chosen afresh starts at its best.
-    this.setStep(slowLimit === null ? this.lowest.get(quality) ?? 0 : 0);
-    this.raised = 0;
+    this.freshStep();
     if (this.adapter?.staged || this.building?.staged) return void this.rebuild(true);
     Object.assign(this.stage.dataset, { quality, graphQuality: quality });
     this.adapter?.setQuality(quality);
     this.wake();
+  }
+
+  /** A preset that's kept although it was slow starts where it ended; one chosen afresh, or another style, at its best. */
+  private freshStep() {
+    this.setStep(this.slowLimit === null ? this.lowest.get(`${this.info.id} ${this.quality}`) ?? 0 : 0);
+    this.raised = 0;
   }
 
   setColourMode(mode: ViewState["colourMode"]) {
@@ -163,6 +168,7 @@ export class GraphEngine {
     this.day = day;
     const before = this.state.selected;
     this.push();
+    if (this.press?.mode === "hold" && this.press.hit! >= this.state.shownNodes) this.letGo(); // it doesn't exist yet on that day
     // The open page was still to come on that day; now it's there to fly to.
     if (day === null && before === null && this.state.selected !== null) this.fly(this.state.selected, this.ms(FLY_MS));
   }
@@ -322,6 +328,7 @@ export class GraphEngine {
     if (view) a.setView?.(view);
     this.push();
     if (this.state.selected !== null && !view) this.fly(this.state.selected, 0);
+    a.update(0, this.now() / 1000); // ready means that it has been drawn
     Object.assign(this.stage.dataset, {
       state: "ready", style: info.id, quality, graphQuality: quality, graphReady: info.id,
     });
@@ -500,7 +507,8 @@ export class GraphEngine {
     if (this.governor.tooSlow(gap, limit)) {
       if (!a.setStep || this.step_ >= FEATURES[this.quality].steps.length - 1) return this.slower();
       this.setStep(this.step_ + 1);
-      this.lowest.set(this.quality, Math.max(this.step_, this.lowest.get(this.quality) ?? 0));
+      const key = `${this.info.id} ${this.quality}`;
+      this.lowest.set(key, Math.max(this.step_, this.lowest.get(key) ?? 0));
       this.governor.reset();
       logLine(`graph: frames too slow at ${this.quality}, now drawn at ${this.stage.dataset.graphScale}`);
     } else if (this.step_ > 0 && this.raised < 2 && this.governor.roomy(gap, a.gpuMs?.() ?? null, limit)) {
@@ -758,7 +766,10 @@ export class GraphEngine {
   }
 
   /** For the browser tests: where a page's node is on the canvas, and what's under a point. */
-  where = (id: string) => this.adapter?.project(this.data?.index.get(id) ?? -1) ?? null;
+  where = (id: string) => {
+    const i = this.data?.index.get(id);
+    return i === undefined ? null : this.adapter?.project(i) ?? null;
+  };
   what = (x: number, y: number) => {
     const i = this.adapter?.pick(x, y) ?? null;
     return i === null ? null : this.data!.nodes[i].id;

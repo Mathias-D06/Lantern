@@ -19,8 +19,7 @@ export interface Features {
   cordPoints: number;
   /** How much dust, embers, stars; 1 is High. */
   decoration: number;
-  /** Decoration is moved on the GPU, and feels nothing (0), the pointer (1), or the pointer and the pages (2). */
-  simulated: boolean;
+  /** Decoration feels nothing (0), the pointer (1), or the pointer and the pages (2). */
   feels: 0 | 1 | 2;
   /** 0 shape and shading, 1 + texture, 2 + light through it, 3 + close-up detail, 4 film detail. */
   material: 0 | 1 | 2 | 3 | 4;
@@ -45,7 +44,7 @@ const REBUILT = [[0.8, 1]] as const;
 
 const low: Features = {
   canvas: 2, steps: FULL, temporal: false, substeps: [2, 2], collisions: false, field: false,
-  links: 1, cordPoints: 0, decoration: 0.1, simulated: false, feels: 0, material: 0, environment: 0,
+  links: 1, cordPoints: 0, decoration: 0.1, feels: 0, material: 0, environment: 0,
   bloom: false, occlusion: false, dof: false, grain: false, motionBlur: false, rays: false,
   mass: false, establishing: false, film: false, limit: 33,
 };
@@ -54,7 +53,7 @@ const medium: Features = {
   links: 2, decoration: 0.3, material: 1, environment: 1, bloom: true,
 };
 const high: Features = {
-  ...medium, canvas: 3.7, steps: REBUILT, field: true, links: 3, decoration: 1, simulated: true,
+  ...medium, canvas: 3.7, steps: REBUILT, field: true, links: 3, decoration: 1,
   material: 2, environment: 2, occlusion: true, mass: true,
 };
 const ultra: Features = {

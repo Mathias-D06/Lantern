@@ -532,8 +532,12 @@ export class ConstellationStyle extends StageStyle {
     mat.blendDst = THREE.ZeroFactor;
   }
 
+  /** The sky twinkles; on the sheet only the leaves' shadows stir. */
+  get animated() {
+    return this.night || this.f.environment >= 2;
+  }
   moving() {
-    return super.moving() || (!this.animated && !this.lines.still); // the presets that stand still first finish the figures
+    return super.moving() || (!this.animated && !this.lines.still); // a bare sheet lies still once its figures are drawn
   }
 
   /** Lines get drawn by a light or a burin, and ease between strong and faint. */
@@ -863,12 +867,16 @@ export class ConstellationStyle extends StageStyle {
     if (this.colours.length) this.tintSheet();
   }
 
+  private homeFor = 0;
+  private homeIs?: View;
   protected tick(dt: number) {
     const { rig, hills, meteor: m } = this;
     this.pixel.value = rig.tall / Math.max(1, this.height.value);
     if (!this.lines.still) this.draw(dt);
     if (hills) {
-      const h = this.homeView();
+      const { aspect } = this.camera;
+      if (this.homeFor !== aspect) [this.homeFor, this.homeIs] = [aspect, this.homeView()];
+      const h = this.homeIs!;
       // They stay below: going down, the camera takes them along.
       const eye = this.camera.position;
       hills.scale.setScalar(h.dist);

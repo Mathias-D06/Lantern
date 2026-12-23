@@ -129,6 +129,7 @@ export abstract class StageStyle implements StyleAdapter {
   private trash: { dispose(): void }[] = [];
   private step_ = 0;
   private gone = false;
+  private mounting = false;
   private drawn = false;
   private level!: Float32Array;
   private waves: { i: number; at: number; power: number }[] = [];
@@ -175,13 +176,24 @@ export abstract class StageStyle implements StyleAdapter {
     return colour;
   }
 
+  /** Water, dust, stars and signals move by themselves at every preset. */
   get animated() {
-    return this.f.field;
+    return true;
   }
 
   // --- Making it ---
 
   async mount(container: HTMLElement, ctx: StyleContext) {
+    this.mounting = true;
+    try {
+      await this.make(container, ctx);
+    } finally {
+      this.mounting = false;
+      if (this.gone) this.free();
+    }
+  }
+
+  private async make(container: HTMLElement, ctx: StyleContext) {
     this.ctx = ctx;
     this.data = ctx.data;
     this.state = ctx.state;
@@ -189,9 +201,12 @@ export abstract class StageStyle implements StyleAdapter {
     this.f = FEATURES[ctx.quality];
     this.step_ = ctx.step;
     this.stage = await ctx.stage();
+    if (this.gone) return;
+    this.stage.gpuMs = null; // the last style's
     this.rig.rate = this.f.mass ? 8.5 : 16;
     this.rig.tall = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     await this.build();
+    if (this.gone) return;
     this.level = new Float32Array(this.data.nodes.length).fill(1);
     this.compose();
     const { w, h, dpr } = this.size;
@@ -258,7 +273,8 @@ export abstract class StageStyle implements StyleAdapter {
       c = vec4(c.rgb.add(light.rgb), 1);
     }
     if (f.dof) {
-      const soft = softFocus(c.isTextureNode ? c : sized(convertToTexture(c), 1), p.getViewZNode(), this.focus, this.u.frame, f.motionBlur ? 30 : 20, this.height);
+      const whole = c.isTextureNode ? c : this.own(sized(convertToTexture(c), 1));
+      const soft = softFocus(whole, p.getViewZNode(), this.focus, this.u.frame, f.motionBlur ? 30 : 20, this.height);
       soft.buffers.forEach((b) => sized(b, 0.5));
       this.trash.push(...soft.buffers);
       c = soft.node;
@@ -303,6 +319,8 @@ export abstract class StageStyle implements StyleAdapter {
       if (!this.world.settled) this.world.still();
     } else {
       this.time += dt;
+      const { holding } = this.world;
+      this.world.look(...(holding < 0 ? this.rig.target : this.at(holding)), Math.min(this.rig.dist, 40 * this.radius[0]));
       this.world.step(dt);
     }
     this.u.time.value = this.time;
@@ -737,9 +755,12 @@ export abstract class StageStyle implements StyleAdapter {
   canvas() {
     return this.stage.renderer.domElement;
   }
+  /** A style given up during its build is freed when that ends: what's still being compiled can't go. */
   dispose() {
-    if (this.gone) return;
     this.gone = true;
+    if (!this.mounting) this.free();
+  }
+  private free() {
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
