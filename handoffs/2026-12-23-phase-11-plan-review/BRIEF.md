@@ -1,7 +1,7 @@
 ---
 from: lead
 to: neon
-status: open
+status: reviewed
 isolate: true
 base: 92a2fc6
 may_read: ["AGENTS.md", "docs/plans/phase-11.md", "docs/research/phase-11-brief.md", "docs/research/graph-shapes/", "docs/decisions.md", "app/src/graph/", "app/src/GraphView.tsx"]

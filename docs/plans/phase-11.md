@@ -27,7 +27,8 @@ Throwaway code; pictures in `docs/research/graph-shapes/trial-brain.png` and `tr
 **The whole graph reaches the styles (Y3).** Today a style sees only the visible pages. `prepare()` gets the full graph as well and
 adds `data.whole`: every page oldest first (date, then id), its cluster, the links, and where each visible page sits in it. Homes,
 figures and the brain threshold are worked out from `whole`. So `Show summaries` and the timeline only hide or show pages; nothing
-moves, and nothing changes shape. The other five styles don't read it.
+moves, and nothing changes shape. The other five styles don't read it. `whole` keeps its identity while the vault's content is the same, the worker's results are kept per
+`whole`, and the camera stays where it is when only the visible pages change. Bounds and scale come from `whole` too (Y9).
 
 **A cluster's identity is its oldest page**, never its number.
 
@@ -38,7 +39,7 @@ moves, and nothing changes shape. The other five styles don't read it.
 | `regions.ts` (new) | Which part of the surface each cluster owns, and each page's place. |
 | `brain.worker.ts` (new) | Runs both, plus the faint surface's mesh, and returns plain arrays. |
 | `figures.ts` (generated) | 89 real figures: name, stars, brightness, lines, rank. |
-| `figures-cn.ts` (generated, needs your yes) | Chinese figures with three or more stars. |
+| `figures-cn.ts` (generated, needs your yes) | Chinese figures with three or more stars, without those that use mostly the same stars as a real one (the Plough, for example). |
 | `assign.ts` (new) | Which cluster gets which figure, and the invented figures. |
 | `figure-layout.ts` (new) | Which page is which star, the scattered stars, and where figures sit. |
 | `tools/make_figures.py` (new) | The converter. It takes the folder with the downloaded files; it downloads nothing itself. |
@@ -50,35 +51,38 @@ moves, and nothing changes shape. The other five styles don't read it.
   like real ones. The cerebellum has finer, level folds.
 - **Regions (Y4):** about 5,000 fixed places on the surface. Pages are replayed oldest first. A new page takes a free place in its cluster's region,
   near a page it links to. When the graph has grown 12% or a cluster appears, borders shift a little, starting from the previous arrangement, and only
-  pages that lost their place move. Regions grow from one seed through neighbouring places, so each is always one connected patch. A cluster
-  goes to the half it links to most; one too big for a half may cross over. More places are used above 2,500 pages.
+  pages that lost their place move. A region that fills up earlier shifts then. Regions grow from one seed through neighbouring places, so each is always one connected patch. A cluster
+  goes to the half it links to most; one too big for a half may cross over. When there are more pages than places, each place is split where it is, so
+  nobody moves for it (Y10). Pages added with an old `created` date can rearrange more; that is reported, not prevented.
 - **Cells:** centred in a thin layer under the surface. Size still means links; big cells keep neighbouring places free, and the scale of the brain
   is set so that no two overlap.
 - **Seeing the near side only:** each cell and fibre knows which way its bit of surface faces, and dims when it faces away. That needs no solid
-  brain in the middle. Clicks and labels prefer the near side.
+  brain in the middle. Clicks and labels skip the far side.
 - **Dim extras:** background cells and fine surface fibres without colour, and a surface that shows only at its edges and in the folds, at a strength
   set at the shape check. None can be clicked. The amount comes from the existing `decoration` field.
 - **Links:** short ones run just under the folds. Long ones dive inward and share a path with others between the same two regions. Those between halves
-  cross through one place in the middle. They still end at their pages.
+  cross through one place in the middle. They still end at their pages. Bundles are drawn curves, not simulated ropes.
 - **Motion:** the current is cut to about a millimetre and the pull home is stiffer. Grab and throw keep working. A wave of firing spreads over the
   surface from where it starts, then down the bundles, under the same limits (two flashes a second per cell).
-- **Forming shot:** at Ultra and Extreme, through the existing `establishing` field: 3 seconds, once per run, any input ends it.
+- **Forming shot:** at Ultra and Extreme, through the existing `establishing` field: 3 seconds, once per run, any input ends it. It counts
+  as shown only when a brain was shown. On the timeline a page appears at its place instead of flying in.
 - **If two look rounds still give a walnut:** I stop and propose a real mesh with its source, licence and size, and wait.
 
 ## The constellations
 - **Figures:** each projected around its own centre, north up, east on the left. Serpens is two figures, "Serpens Caput" and "Serpens Cauda", so 89 real
   ones in all.
 - **Who gets which (Y5).** Replaying the pages oldest first:
-  1. On reaching 2, 5, 9 or 15 pages, a cluster books the most famous free figure of that band, or of the next smaller one with any left.
-  2. It wears that figure once it has enough pages for every star. Until then it keeps the one it has. Orion (23 stars) is therefore booked at 15 pages
-     and worn at 23.
-  3. With a stand-in (Chinese or invented), it takes a real one that has come free, the next time it gets a page.
+  1. In each size band (from 2, 5, 9 and 15 pages) a cluster aims for the most famous free figure of that band, or of the next smaller one with any left.
+  2. It takes that figure at the first page that gives it enough pages for every star, and then keeps it for the rest of the band. Until then it
+     keeps the one it has; a cluster of two starts with a two-star figure. Orion (23 stars) therefore comes at 23 pages, not at 15.
+  3. Aiming locks nothing (Y8): if another cluster gets there first, this one aims for the next.
+  4. With a stand-in (Chinese or invented), it takes a real one that has come free, the next time it gets a page.
 
   So a cluster can change only when it gains a page itself, and no figure ever has more stars than pages. "By oldest page", read
-  literally, moved 91 clusters that hadn't changed during the same 1,200 additions.
+  literally, moved 91 clusters that hadn't grown during the same 1,200 additions.
 - **Fame:** a short list by hand (Orion, Ursa Major, Scorpius, Cygnus, Leo, Cassiopeia, Crux and so on), then `rank`, then brightness.
 - **Pages as stars:** the best-linked page takes the brightest star; the next ones fill the figure and are swapped while that joins more really linked
-  pages. Hidden pages leave a dim star that can't be clicked. The rest scatter inside the cluster's circle, clear of the lines.
+  pages. Hidden pages leave a dim star, drawn as scenery, that can't be clicked. The rest scatter inside the cluster's circle, clear of the lines.
 - **Where figures sit:** one circle per cluster, sized by pages, pulled together by links and pushed apart until none overlap.
 - **Invented figures:** a chain that wanders, sometimes with a branch, triangle or box, no crossing lines, redrawn if it's too like another. Seeded by the
   cluster's oldest page. At two stars all figures look alike; brightness and angle are all that can differ.
@@ -87,7 +91,8 @@ moves, and nothing changes shape. The other five styles don't read it.
 - **Names:** `StyleInfo` gets an optional `notes(whole)`: a name per cluster and whether it's invented. The legend shows "Orion · salt-ferry"
   with the cluster name stronger, and "invented" after an invented one (Y6). Labels by the figures use the engine's existing label layer, so they never cover page
   names. With many clusters, small figures' names appear on zooming in. The legend scrolls when it's long.
-- **Dark:** star colours vary slightly around the cluster colour, inside the 12-degree limit. **Light:** names in spaced capitals, a dotted boundary, finely ruled lines, from `atlas.ts`.
+- **Dark:** star colours vary slightly around the cluster colour, inside the 12-degree limit. **Light:** names in spaced capitals, a dotted boundary, finely ruled lines, from `atlas.ts`. The
+  capitals are drawn into the sheet, not with the label layer.
 
 ## Data and licences
 No package, no CSP change. The downloaded files stay out of the repo; the generated modules go in, with their notices in `THIRD-PARTY.md` and a
@@ -109,11 +114,14 @@ are invented in the window: no vault is opened, read or written, even if `--vaul
 ## Tests
 - **Vitest:** everything the brief lists under Tests, on `inventGraph` fixtures either side of the threshold; 1, 2, 19, 50, 88, 89, 90, 120 and 400 clusters; clusters
   of 1 to 4 pages; one of 1,209. "Move only slightly" means: of the additions from 200 to 1,500 pages, at least 95% move nobody, and no single one moves more than 20% of the pages.
+- **Tests that a wrong shape would fail:** the gap, the four lobes, the notch above the cerebellum and the depth of the folds measured on the shape, so that a sphere fails; the best-linked page on the
+  brightest star; more joined lines after swapping than before; invented figures neither cross themselves nor repeat; wrapped figures keep their line lengths; hidden stars can't be
+  picked; `--demo` limits.
 - **Converter:** Python tests on a tiny made-up input (wrap-around, two pieces, a star with no match).
 - **`graph-styles.mjs`:** both styles at all five presets, on both backends, with everything in "Must not break"; summaries on and off keeps every page in place.
 - **`graph-cdp.mjs`:** the packaged app with `--demo`, no vault read, saved settings the same before and after; times.
 - **Real clustering:** pages added one at a time to the 150-page fixture with `build_graph.py` clustering each time, counting changes. A page can truly change which cluster others belong to, so
-  this is reported, not promised to be zero.
+  this is reported, not promised to be zero. In the trial, over 130 additions, it happened 3 times and one constellation changed without its cluster growing.
 
 ## UI testing (Cua Driver)
 1. **Layers:** the automated tests above first, then click-throughs on the packaged app.
@@ -125,7 +133,7 @@ are invented in the window: no vault is opened, read or written, even if `--vaul
 
 ## Speed
 The Phase 10 targets hold, and the brief's table is what we stay close to. Layout runs in a worker; at 1,500 pages opening a style takes
-no more than 0.5 s longer than now, and at 10,000 it still opens. If a target can't be met, I bring the measurement.
+no more than 0.5 s longer than now, and at 10,000 it still opens. The brain's layout replaces today's force layout, which takes about 2 s at 1,500 pages, instead of adding to it. If a target can't be met, I bring the measurement.
 
 ## Judging the look
 As the brief says: silhouette in grey first, then photos and MRI tracts from four sides; seven constellations beside a real chart; two rounds each, dark and light, Low

@@ -683,6 +683,17 @@ Most decisions are the user's, in `docs/research/phase-11-brief.md`. These fill 
 | Y2 | Cells on the far side dim, and a very faint surface shows at edges and folds. | Without that, 200 loose cells don't read as anything. |
 | Y3 | Styles get the whole graph beside the visible one, and lay out all of it. | Hiding summaries or moving the timeline then can't move a page or flip a shape. |
 | Y4 | Brain regions are grown by replaying the pages oldest first. | Arranging from scratch moved half the brain at some additions; replaying moved nobody in 1,282 of 1,300. |
-| Y5 | Constellations are given out by the same replay: book on reaching a band, wear once there are enough pages. | The brief's order by oldest page, applied to today's sizes, moved 91 clusters that hadn't changed. This keeps its aim: a cluster changes only when it grows. |
+| Y5 | Constellations are given out by the same replay: aim for a figure on reaching a band, take it once there are enough pages. | The brief's order by oldest page, applied to today's sizes, moved 91 clusters that hadn't grown. This keeps its aim: a cluster changes only when it grows. |
 | Y6 | The legend reads "Orion · salt-ferry" with the cluster name in the stronger type; styles hand over the names through an optional `notes(whole)`. | The brief's wording, and the engine still never names a style. |
 | Y7 | The Chinese figures are CC BY-SA, not BSD, so they go in their own module and wait for the user's yes. | Stellarium, where they come from, says so. |
+
+### Neon's plan review (handoffs/2026-12-23-phase-11-plan-review/)
+
+| # | Point | Verdict |
+|---|---|---|
+| Y8 | A cluster that books Orion at 16 pages keeps it from one with 50 | Accepted: aiming no longer locks a figure (tested: the 50-page cluster gets Orion). Taking whatever fits at 15 pages is rejected: only two figures have 15 stars, so Orion would never appear. Swapping a stand-in for a real figure stays: without it, 11 of 88 large clusters got a Chinese figure while real ones were free. |
+| Y9 | Toggling summaries rebuilds everything, resets the camera and rescales | Accepted: results are kept per `whole`, bounds come from it, the camera stays. Giving hidden pages a place in the physics is rejected: their stars don't move, so they're drawn as scenery. |
+| Y10 | Switching to more places at 2,500 pages moves everyone; a full region overflows; old dates reshuffle | Accepted: places are split where they are, and a full region shifts early. Old dates are documented and measured. |
+| Y11 | Look-alike Chinese figures, the forming shot's once-per-run flag, pages flying in on the timeline, engraved names, ropes, far-side clicks | Accepted, all in the plan. |
+| Y12 | The layout costs more than the 0.5 s allowed; names block the window; the surface and bundles threaten the frame times | Partly: the brain's layout replaces a force layout that already takes about 2 s, and giving out figures took 29 ms at 12,000 pages and 400 clusters. Keeping results and a coarser surface are accepted; frame times are measured at the shape check. |
+| Y13 | Tests that a sphere would pass, and other missing tests | Accepted, listed under Tests. |
