@@ -1,5 +1,5 @@
 ---
-status: reviewing
+status: done
 ---
 # Phase 11 — A brain, and real constellations
 
@@ -190,7 +190,7 @@ nothing over your settings. Pictures: `docs/research/graph-shapes/README.md`.
 - Orion, Ursa Major, Cassiopeia, Scorpius, Leo, Cygnus and Crux beside the IAU's charts: same shape and orientation, none mirrored.
 
 **Speed (laptop, 1,500 pages, GPU ms):** every limit from Phase 10 holds. Constellation is close to the brief's table. Neural isn't: 27.0 at Extreme where the table says
-22.6, and about 1 to 2 ms more at the other presets, because the brain adds a see-through surface and the bundles. **Proposed target for Neural:** 4 / 11 / 12.5 / 19 / 28 ms.
+22.6, and about 1 to 2 ms more at the other presets, because the brain adds a see-through surface and the bundles. **New target for Neural, approved at Gate 2:** 4 / 11 / 12.5 / 19 / 28 ms.
 Nothing was cut to reach the old one.
 
 **Known faults**

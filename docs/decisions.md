@@ -728,3 +728,9 @@ Most decisions are the user's, in `docs/research/phase-11-brief.md`. These fill 
 | Y32 | Work on every hover and frame; two places with one name share a label | Accepted: the sheet is tinted only when pages come or go, places go by number, and waves of firing make no arrays. |
 | Y33 | Change vault empties the demo, `--demo 0` gives 1,500 pages, missing tests | Accepted. The packaged test now starts `--demo` without `--test-mode` and with a `--vault` it has to ignore. |
 | Y34 | A brain without links gives the GPU empty buffers | Accepted; Y25's test covers it. |
+
+### Gate 2
+
+| # | Decision | Why |
+|---|---|---|
+| Y35 | Neural's targets at 1,500 pages on the laptop are 4 / 11 / 12.5 / 19 / 28 ms, Low to Extreme. | Measured 3.7 / 11.1 / 11.9 / 18.9 / 27.0; the brain adds a see-through surface and the bundles. Approved by the user with Gate 2, instead of cutting visuals. |
