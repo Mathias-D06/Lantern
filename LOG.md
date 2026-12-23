@@ -187,3 +187,5 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-23 step | Phase 11 planned: brain shape, regions and constellations tried in throwaway code (pictures in docs/research/graph-shapes/), star data checked with its licences, plan in docs/plans/phase-11.md, decisions Y1-Y7
 ## 2026-12-23 handoff | phase-11-plan-review to neon (isolated, review only)
 ## 2026-12-23 handoff | handoffs/2026-12-23-phase-11-plan-review/ (Neon, review only) reviewed by Claude: Y8-Y13 in docs/decisions.md, four accepted and two in part; plan updated; stopped at Gate 1
+## 2026-12-23 gate | docs/plans/phase-11 approved approved by user
+- "Approve with Chinese", in the chat: the plan, and the Chinese figures under CC BY-SA (Y7).

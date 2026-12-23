@@ -1,5 +1,5 @@
 ---
-status: planned
+status: building
 ---
 # Phase 11 — A brain, and real constellations
 
@@ -39,7 +39,7 @@ moves, and nothing changes shape. The other five styles don't read it. `whole` k
 | `regions.ts` (new) | Which part of the surface each cluster owns, and each page's place. |
 | `brain.worker.ts` (new) | Runs both, plus the faint surface's mesh, and returns plain arrays. |
 | `figures.ts` (generated) | 89 real figures: name, stars, brightness, lines, rank. |
-| `figures-cn.ts` (generated, needs your yes) | Chinese figures with three or more stars, without those that use mostly the same stars as a real one (the Plough, for example). |
+| `figures-cn.ts` (generated) | Chinese figures with three or more stars, without those that use mostly the same stars as a real one (the Plough, for example). |
 | `assign.ts` (new) | Which cluster gets which figure, and the invented figures. |
 | `figure-layout.ts` (new) | Which page is which star, the scattered stars, and where figures sit. |
 | `tools/make_figures.py` (new) | The converter. It takes the folder with the downloaded files; it downloads nothing itself. |
@@ -104,7 +104,7 @@ No package, no CSP change. The downloaded files stay out of the repo; the genera
 | Star brightness | d3-celestial, from the XHIP catalogue (VizieR V/137D) | BSD-3-Clause for the file |
 | Chinese figures | d3-celestial, from Stellarium's Chinese sky culture (https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/chinese/description.md) | **CC BY-SA**, though d3-celestial labels its copy BSD |
 
-**One yes needed (Y7): the Chinese figures.** Using them is fine. If you ever publish Lantern, that one file must be credited and stay under CC BY-SA;
+**The Chinese figures (Y7): approved by the user at Gate 1.** Using them is fine. If you ever publish Lantern, that one file must be credited and stay under CC BY-SA;
 your own code isn't affected. It is a separate module so it can be left out. Without it, invented figures start at the 90th cluster.
 
 ## A way to see it
