@@ -34,6 +34,7 @@ struct Looks {
     graph_style: Option<String>,
     quality: Option<String>,
     graph_bench: bool,
+    demo: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -336,6 +337,14 @@ fn bench_flag(args: &[String]) -> bool {
     parse_args(args).0 && args.iter().any(|a| a == "--graph-bench")
 }
 
+/// `--demo 1500` or `--demo 1500,120`: that many invented pages, made in the page itself. It turns test mode on and opens
+/// no vault, whatever else is given; a missing or odd number becomes the page's own default.
+fn demo_flag(args: &[String]) -> Option<String> {
+    let k = args.iter().position(|a| a == "--demo")?;
+    let size = args.get(k + 1).filter(|v| v.len() <= 12 && v.bytes().all(|b| b.is_ascii_digit() || b == b','));
+    Some(size.cloned().unwrap_or_else(|| "1500".into()))
+}
+
 fn starting_vault(app: &AppHandle, flag: Option<PathBuf>) -> Option<PathBuf> {
     if let Some(dir) = flag {
         return check_vault(&dir).ok();
@@ -353,19 +362,22 @@ fn starting_vault(app: &AppHandle, flag: Option<PathBuf>) -> Option<PathBuf> {
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
     let (test_mode, flag) = parse_args(&args);
+    let demo = demo_flag(&args);
+    let test_mode = test_mode || demo.is_some();
     let looks = Looks {
         theme: word_flag(&args, "--theme"),
         mode: word_flag(&args, "--mode"),
         graph_style: word_flag(&args, "--graph-style"),
         quality: word_flag(&args, "--quality"),
         graph_bench: bench_flag(&args),
+        demo,
     };
     tauri::Builder::default()
         // Initialised for its Rust API only: no capability grants any dialog:* permission to the page.
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let handle = app.handle().clone();
-            let vault = if looks.graph_bench || (test_mode && flag.is_none()) { None } else { starting_vault(&handle, flag.clone()) };
+            let vault = if looks.graph_bench || looks.demo.is_some() || (test_mode && flag.is_none()) { None } else { starting_vault(&handle, flag.clone()) };
             log(&handle, &format!("started; test mode {test_mode}; vault {:?}; {looks:?}", vault.as_deref().map(display)));
             app.manage(AppState { vault: Mutex::new(vault), test_mode, looks: looks.clone() });
             Ok(())
@@ -538,6 +550,10 @@ mod tests {
         assert_eq!(word_flag(&words("lantern --theme Glass"), "--theme"), None);
         assert!(bench_flag(&words("lantern --test-mode --graph-bench")));
         assert!(!bench_flag(&words("lantern --graph-bench")));
+        assert_eq!(demo_flag(&words("lantern --demo 1500,120")), Some("1500,120".into()));
+        assert_eq!(demo_flag(&words("lantern --demo --vault x")), Some("1500".into()));
+        assert_eq!(demo_flag(&words("lantern --demo ../x")), Some("1500".into()));
+        assert_eq!(demo_flag(&words("lantern --test-mode")), None);
     }
 
     #[test]

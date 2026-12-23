@@ -57,6 +57,8 @@ export interface VaultInfo {
   quality?: string | null;
   /** --graph-bench: the speed page instead of the app (Phase 10). Test mode only. */
   graph_bench?: boolean;
+  /** --demo 1500 or 1500,120: invented pages instead of a vault (Phase 11). Always test mode. */
+  demo?: string | null;
 }
 
 export const vaultPath = () => invoke<VaultInfo>("vault_path");

@@ -1,6 +1,6 @@
 // From the vault's graph to what the styles draw. Pure: no DOM, no three.js.
 import type { Graph, GraphLink, GraphNode } from "../vault";
-import type { Data } from "./types";
+import type { Data, Whole } from "./types";
 
 const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -18,18 +18,43 @@ export function groupNames(graph: Pick<Graph, "nodes" | "groups">): string[] {
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 
-export function prepare(
-  visible: { nodes: GraphNode[]; links: GraphLink[] },
-  clusters: Graph["clusters"],
-  groups: string[],
-): Data {
-  const dates = new Map(visible.nodes.map((n) => [n.id, createdOf(n)]));
-  const nodes = [...visible.nodes].sort((a, b) => order(dates.get(a.id)!, dates.get(b.id)!) || order(a.id, b.id));
+interface Some {
+  nodes: GraphNode[];
+  links: GraphLink[];
+}
+
+/** Pages oldest first, and links as pairs of them, ordered by their newer end. */
+function inOrder(some: Some) {
+  const dates = new Map(some.nodes.map((n) => [n.id, createdOf(n)]));
+  const nodes = [...some.nodes].sort((a, b) => order(dates.get(a.id)!, dates.get(b.id)!) || order(a.id, b.id));
   const index = new Map(nodes.map((n, i) => [n.id, i]));
-  const ends = visible.links
+  const ends = some.links
     .map((l) => [index.get(l.source), index.get(l.target)])
     .filter((p): p is [number, number] => p[0] !== undefined && p[1] !== undefined)
     .sort((p, q) => Math.max(...p) - Math.max(...q) || p[0] - q[0] || p[1] - q[1]);
+  return { dates, nodes, index, ends };
+}
+
+export function wholeOf(graph: Some & Pick<Graph, "clusters">): Whole {
+  const { nodes, ends } = inOrder(graph);
+  const named = new Map(graph.clusters.map((c) => [c.id, c]));
+  const place = new Map<number, number>();
+  for (const n of nodes) if (!place.has(n.cluster)) place.set(n.cluster, place.size);
+  const clusterOf = Int32Array.from(nodes, (n) => place.get(n.cluster)!);
+  const sizes = new Array<number>(place.size).fill(0);
+  for (const c of clusterOf) sizes[c]++;
+  return {
+    ids: nodes.map((n) => n.id),
+    clusterOf,
+    clusters: [...place.keys()].map((id, k) => ({ id, name: named.get(id)?.name ?? `Cluster ${id}`, size: sizes[k] })),
+    pairs: Uint32Array.from(ends.flat()),
+    linksIn: Float32Array.from(nodes, (n) => n.links_in),
+  };
+}
+
+export function prepare(visible: Some, clusters: Graph["clusters"], groups: string[], whole = wholeOf({ ...visible, clusters })): Data {
+  const { dates, nodes, index, ends } = inOrder(visible);
+  const slots = new Map(whole.ids.map((id, i) => [id, i]));
   const neighbours = nodes.map(() => new Set<number>());
   for (const [a, b] of ends) {
     neighbours[a].add(b);
@@ -50,6 +75,8 @@ export function prepare(
     clusterOf: nodes.map((n) => n.cluster),
     age: Float32Array.from(times, (t) => (Number.isNaN(t) ? 0 : (t - t0) / span)),
     days: [...new Set(nodes.map((n) => dates.get(n.id)!))],
+    whole,
+    slot: Int32Array.from(nodes, (n) => slots.get(n.id)!),
   };
 }
 

@@ -1,17 +1,18 @@
-// Constellation: a star chart. Each cluster is drawn as one figure, its shortest tree of links; the other links show for
-// the page in focus. Dark is the night sky from a dark place, with pages as its bright stars. Light is a plate from an
+// Constellation: a star chart. Each cluster is a constellation, a real one as long as there are any (assign.ts); its lines
+// are that figure's, and the real links show for the page in focus. Dark is the night sky from a dark place, with pages as its bright stars. Light is a plate from an
 // old engraved atlas (atlas.ts) lying on a desk, where colour is a hand-laid wash. Written from the pictures listed in
 // docs/research/graph-realism.md.
 import * as THREE from "three/webgpu";
 import { burinLine, ink, paper, print, raking, ruled, starMark, stipple, wash } from "../atlas";
+import { skyOf, type Sky } from "../figure-layout";
 import { AT, LOOK, motion, seedOf, TINT, TSL, WAS, type N } from "../nodes";
 import { ids, over, quads } from "../parts";
-import { separate, type Feel } from "../physics";
+import type { Feel } from "../physics";
 import type { View } from "../rig";
 import { milkyWay, starfield } from "../sky";
 import { StageStyle } from "../stage";
 import { noiseTexture } from "../textures";
-import { nodeColours } from "../tokens";
+import { clusterColours, nodeColours } from "../tokens";
 
 const {
   Fn, abs, atan, attribute, cameraPosition, cos, dot, exp, float, floor, fract, hash, instanceIndex, length, max, min, mix, mrt,
@@ -45,35 +46,25 @@ export function pigment(rgb: number[]): number[] {
   }
 }
 
-/** Each cluster as its shortest tree over its own links (Kruskal), older lines first. */
-export function figures(pos: ArrayLike<number>, pairs: ArrayLike<number>, clusterOf: ArrayLike<number>): [number, number][] {
-  const edges: [number, number, number][] = [];
-  for (let k = 0; k < pairs.length; k += 2) {
-    const [a, b] = [pairs[k], pairs[k + 1]];
-    if (clusterOf[a] === clusterOf[b]) edges.push([Math.hypot(pos[3 * a] - pos[3 * b], pos[3 * a + 1] - pos[3 * b + 1]), a, b]);
-  }
-  edges.sort((x, y) => x[0] - y[0]);
-  const parent = Int32Array.from({ length: clusterOf.length }, (_, i) => i);
-  const find = (x: number): number => {
-    while (parent[x] !== x) x = parent[x] = parent[parent[x]];
-    return x;
-  };
-  const tree: [number, number][] = [];
-  for (const [, a, b] of edges) {
-    const [ra, rb] = [find(a), find(b)];
-    if (ra === rb) continue;
-    parent[ra] = rb;
-    tree.push(a < b ? [a, b] : [b, a]); // drawn from the older page to the newer
-  }
-  return tree.sort((p, q) => p[1] - q[1]);
+/** A page that's hidden but is a star of a figure: drawn dimly, as part of the sky. Nothing else knows about it. */
+interface Ghost {
+  slot: number;
+  /** It's there once so many of the visible pages are. */
+  from: number;
 }
 
 export class ConstellationStyle extends StageStyle {
+  private half: [number, number] = [10, 10]; // of the whole chart
   private D = 100; // how far away the whole chart is seen from
   private big = 1;
   private mm = 1; // millimetres on the sheet per unit
   private fine = 1; // how small the engraver's work is: 1 on a plate with few stars
-  private tree: [number, number][] = [];
+  private chart!: Sky;
+  /** The figures' lines, as places in `pages`, and how many visible pages it takes for each to show. */
+  private tree: [number, number, number][] = [];
+  private ghosts: Ghost[] = [];
+  private spots!: Float32Array; // x y z of the pages and then the ghosts
+  readonly steady = true;
   private each: THREE.Mesh[] = [];
   private noise!: THREE.Texture;
   private pixel = uniform(0.001);
@@ -91,21 +82,37 @@ export class ConstellationStyle extends StageStyle {
   protected async build() {
     const { data, night } = this;
     const n = data.nodes.length;
-    const flat = await this.ctx.layout(2);
-    const box = new THREE.Box3().setFromArray(flat);
-    const mid = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    const span = Math.max(size.x, size.y) * 0.62 + 20;
-    this.big = THREE.MathUtils.clamp(span / 130, 0.75, 1.6);
-    const radius = Float32Array.from(data.nodes, (p) => (1.5 + 0.7 * Math.sqrt(p.links_in)) * this.big);
-    const home = new Float32Array(3 * n);
-    for (let i = 0; i < n; i++) {
-      // Stars aren't all equally far away; a sheet of paper is flat.
-      home.set([flat[3 * i] - mid.x, flat[3 * i + 1] - mid.y, night ? (((i * 0.61803) % 1) - 0.5) * span * 0.16 : 0], 3 * i);
+    const { whole, slot } = data;
+    const chart = (this.chart = skyOf(whole));
+    const [ex, ey] = (this.half = chart.half);
+    const span = Math.max(ex, ey);
+    this.big = chart.big;
+    // Hidden pages leave a dim star where a line needs one.
+    const seenAt = new Int32Array(whole.ids.length).fill(-1);
+    slot.forEach((k, i) => (seenAt[k] = i));
+    const ends = new Set(chart.lines.flat());
+    let older = 0;
+    for (let k = 0; k < seenAt.length; k++) {
+      if (seenAt[k] >= 0) older = seenAt[k] + 1;
+      else if (ends.has(k)) {
+        seenAt[k] = n + this.ghosts.length;
+        this.ghosts.push({ slot: k, from: Math.max(1, older) });
+      }
     }
-    separate(home, radius, 0.4, [1, 1, 0]);
-    this.makeWorld({ home, radius, pairs: data.pairs, mass: new Float32Array(n).fill(1) }, night ? FEEL : INK);
-    this.tree = figures(home, data.pairs, data.clusterOf);
+    const every = [...slot, ...this.ghosts.map((g) => g.slot)];
+    // Stars aren't all equally far away; a sheet of paper is flat.
+    this.spots = Float32Array.from(every.flatMap((k) => [chart.at[2 * k], chart.at[2 * k + 1], night ? (((k * 0.61803) % 1) - 0.5) * span * 0.16 : 0]));
+    const radius = Float32Array.from(slot, (k) => chart.radius[k]);
+    this.makeWorld({ home: this.spots.slice(0, 3 * n), radius, pairs: data.pairs, mass: new Float32Array(n).fill(1) }, night ? FEEL : INK, 5, this.ghosts.length);
+    this.ghosts.forEach((g, k) => {
+      for (const block of [AT, WAS]) this.pages.data.set([...this.spots.subarray(3 * (n + k), 3 * (n + k) + 3), 1], this.pages.slot(n + k, block));
+      this.pages.data.set([0.3, 0, chart.radius[g.slot] * 0.75, (k * 0.61803) % 1], this.pages.slot(n + k, LOOK));
+    });
+    const need = (i: number) => (i < n ? i + 1 : this.ghosts[i - n].from);
+    this.tree = chart.lines.map(([a, b]): [number, number, number] => {
+      const [i, j] = [seenAt[a], seenAt[b]];
+      return need(i) < need(j) ? [i, j, need(j)] : [j, i, need(i)]; // drawn from the older page to the newer
+    }).sort((p, q) => p[2] - q[2]);
 
     this.rig.flat = true;
     this.rig.round = 0.24;
@@ -113,11 +120,6 @@ export class ConstellationStyle extends StageStyle {
     this.reach = 1.12;
     this.bokeh = 0; // everything is far away, or on one sheet
     this.noise = this.own(noiseTexture());
-    let [ex, ey] = [10, 10];
-    for (let i = 0; i < n; i++) {
-      ex = Math.max(ex, Math.abs(home[3 * i]) + 3 * radius[i]);
-      ey = Math.max(ey, Math.abs(home[3 * i + 1]) + 3 * radius[i]);
-    }
     this.mm = Math.min((HALF[0] - 34) / ex, (HALF[1] - 30) / ey, 6);
     this.fine = Math.min(1, (3 * this.big * this.mm) / 6);
     this.D = this.homeView().dist;
@@ -134,19 +136,26 @@ export class ConstellationStyle extends StageStyle {
       this.makeSheet();
     }
     this.makeLines();
-    if (night) this.makeStars(n);
-    else this.makeMarks(n);
+    const g = this.ghosts.length;
+    this.each = [night ? this.makeStars(0, n) : this.makeMarks(0, n), ...(g ? [night ? this.makeStars(n, g) : this.makeMarks(n, g)] : [])];
+  }
+
+  facts(): Record<string, string> {
+    const kinds = ["real", "chinese", "invented"].map((k) => this.chart.figures.filter((f) => f?.kind === k).length);
+    return { figures: kinds.join("/"), layout: `${this.chart.ms} ms` };
   }
 
   protected homeView(): View {
-    const v = this.fit(0, Math.PI / 2, this.night ? 0.8 : 0.84, 2.2);
     if (!this.night) {
       // The whole plate, with a little of the desk round it.
       const all = Math.max((2 * (HALF[1] + 7)) / this.rig.tall, (2 * (HALF[0] + 7)) / (this.rig.tall * this.camera.aspect)) / this.mm;
       return { target: [0, 0, 0], dist: all, theta: 0, phi: Math.PI / 2 };
     }
-    const dist = v.dist * 1.1;
-    return { ...v, dist, target: [v.target[0], v.target[1] - (this.f.environment >= 2 ? 0.075 : 0.055) * this.rig.tall * dist, v.target[2]] }; // room for the land below
+    // The whole chart, whatever pages are on show, with room for the land below.
+    const land = this.f.environment >= 2 ? 0.075 : 0.055;
+    const t = this.rig.tall / 2;
+    const dist = Math.max(this.half[1] / (t * (0.94 - 2 * land)), this.half[0] / (t * this.camera.aspect * 0.96), 30);
+    return { target: [0, -land * this.rig.tall * dist, 0], dist, theta: 0, phi: Math.PI / 2 };
   }
   protected openingView(): View {
     const h = this.homeView();
@@ -387,16 +396,17 @@ export class ConstellationStyle extends StageStyle {
 
   // --- Night: the pages ---
 
-  private makeStars(n: number) {
+  private makeStars(first: number, n: number) {
     const { f } = this;
     const geo = quads(n);
-    geo.setAttribute("aId", ids(n));
+    geo.setAttribute("aId", ids(n, first));
     const id = attribute("aId", "float");
     const [at, was, look, tint] = [this.pages.read(id, AT), this.pages.read(id, WAS), this.pages.read(id, LOOK), this.pages.read(id, TINT)];
     const r = look.z.mul(at.w);
     const seen = length(cameraPosition.sub(at.xyz)).mul(this.pixel); // a pixel, there
     const REACH = 3.6;
-    const size = max(r.mul(REACH), seen.mul(9));
+    const own = tint.w;
+    const size = max(r.mul(REACH), seen.mul(mix(4.5, 11, own)));
     const off = vec3(positionGeometry.xy.mul(size), 0);
     const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthFunc: THREE.AlwaysDepth });
     over(mat);
@@ -408,7 +418,7 @@ export class ConstellationStyle extends StageStyle {
     const shimmer = f.field
       ? sin(t.mul(s1.mul(4).add(6)).add(s2.mul(30))).mul(sin(t.mul(s2.mul(3).add(2)).add(s1.mul(30)))).mul(mix(0.34, 0.1, smoothstep(0.02, 0.45, h))).add(1)
       : float(1);
-    const v = varying(vec4(tint.xyz, mix(0.22, 1, smoothstep(0.3, 1, look.x)).mul(look.x.sub(1).max(0).mul(0.5).add(1)).add(look.y.mul(1.1)).mul(at.w)));
+    const v = varying(vec4(tint.xyz, mix(0.22, 1, smoothstep(0.3, 1, look.x)).mul(look.x.sub(1).max(0).mul(0.5).add(1)).add(look.y.mul(1.1)).mul(at.w).mul(mix(0.5, 1.15, own))));
     const w = varying(vec4(s1, s2, shimmer, size.div(r.max(1e-3))));
     const px = varying(vec4(seen.div(r.max(1e-3)), look.z.div(this.big), 0, 0));
     mat.colorNode = Fn(() => {
@@ -447,8 +457,8 @@ export class ConstellationStyle extends StageStyle {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 4;
-    this.each.push(mesh);
     this.scene.add(mesh);
+    return mesh;
   }
 
   // --- Lines, in both modes ---
@@ -481,7 +491,7 @@ export class ConstellationStyle extends StageStyle {
     const t = positionGeometry.x.add(0.5);
     const middle = mix(now.from, now.to, t);
     const seen = length(cameraPosition.sub(middle)).mul(this.pixel);
-    const wide = night ? max(float(0.34 * big), seen.mul(3.2)) : max(float((1.1 * fine) / mm), seen.mul(3.5));
+    const wide = night ? max(float(0.34 * big), seen.mul(3.2)) : max(float((1.6 * fine) / mm), seen.mul(4.5));
     const add = now.side.mul(positionGeometry.y).mul(wide);
     const grown = min(this.pages.read(ij.x, AT).w, this.pages.read(ij.y, AT).w);
     const v = varying(vec4(t, positionGeometry.y.mul(wide), seen, how.x.mul(smoothstep(0.7, 1, grown))));
@@ -501,7 +511,7 @@ export class ConstellationStyle extends StageStyle {
         const taper = smoothstep(0, 0.12, v.x).mul(smoothstep(1, 0.88, v.x)).mul(0.65).add(0.35);
         const spark = f.field ? pow(sin(fract(v.x.sub(this.u.time.mul(0.16)).add(v2.w)).mul(3.14159)), 24).mul(v2.y).mul(0.9) : float(0);
         const tint = mix(mix(ta, tb, smoothstep(0.35, 0.65, v.x)), vec3(0.8, 0.88, 1), mix(0.3, 0.05, v2.y));
-        return vec4(tint.mul(line).mul(taper.add(spark).add(pen)).mul(front).mul(v.w).mul(mix(mix(0.2, 0.1, smoothstep(0.1 * big, 0.5 * big, v.z)), 0.75, v2.y)), 0);
+        return vec4(tint.mul(line).mul(taper.add(spark).add(pen)).mul(front).mul(v.w).mul(mix(0.5, 0.8, v2.y)), 0);
       })();
     } else {
       this.printed(mat);
@@ -510,10 +520,10 @@ export class ConstellationStyle extends StageStyle {
         const a = vec2(0);
         const b = vec2(v2.z.mul(mm / fine), 0);
         const px = v.z.mul(mm / fine);
-        const w = mix(0.34, 0.6, v2.y);
-        const real = max(w, px.mul(1.4));
+        const w = mix(0.62, 0.8, v2.y);
+        const real = max(w, px.mul(2.2));
         const d = burinLine(vec2(v.x.mul(v2.z), v.y).mul(mm / fine), a, b, real, v2.x);
-        const cover = ink(d, p, px).mul(float(w).div(real).mul(0.25).add(0.75)).mul(v.w);
+        const cover = ink(d, p, px).mul(float(w).div(real).mul(0.15).add(0.85)).mul(v.w);
         const colour = mix(vec3(0.1, 0.075, 0.062), mix(ta, tb, step(0.5, v.x)).mul(0.62), v2.y);
         return vec4(mix(vec3(1), colour, cover.clamp(0, 1)), 1);
       })();
@@ -559,8 +569,8 @@ export class ConstellationStyle extends StageStyle {
     const queue = Math.max(12, all * 0.3);
     const taken = new Set(hot);
     for (let q = 0; q < all; q++) {
-      const [a, b] = tree[q];
-      if (b >= state.shownNodes) {
+      const [a, b, need] = tree[q];
+      if (need > state.shownNodes) {
         drawn[q] = level[q] = 0;
         continue;
       }
@@ -747,14 +757,14 @@ export class ConstellationStyle extends StageStyle {
   private tintSheet() {
     const map = this.washes;
     if (!map) return;
-    const { world, mm, state, tree, colours } = this;
+    const { spots, mm, state, tree, colours } = this;
     const [near, other] = [new Float32Array(WASH * WASH).fill(99), new Float32Array(WASH * WASH).fill(99)];
     const who = new Int32Array(WASH * WASH).fill(-1);
     const same = (i: number, j: number) => colours[3 * i] === colours[3 * j] && colours[3 * i + 1] === colours[3 * j + 1] && colours[3 * i + 2] === colours[3 * j + 2];
     const [cx, cy] = [(2 * HALF[0]) / WASH, (2 * HALF[1]) / WASH];
     const few = Math.exp(-state.shownNodes / 60);
     const reach = 5 + 7 * few;
-    const spot = (i: number): [number, number] => [world.home[3 * i] * mm, world.home[3 * i + 1] * mm];
+    const spot = (i: number): [number, number] => [spots[3 * i] * mm, spots[3 * i + 1] * mm];
     const dab = (i: number, j: number) => {
       const [[ax, ay], [bx, by]] = [spot(i), spot(j)];
       const [dx, dy] = [bx - ax, by - ay];
@@ -776,8 +786,8 @@ export class ConstellationStyle extends StageStyle {
         }
       }
     };
-    for (let i = 0; i < state.shownNodes; i++) dab(i, i);
-    for (const [a, b] of tree) if (b < state.shownNodes) dab(a, b);
+    for (let i = 0; i < state.shownNodes; i++) if (this.chart.star[this.data.slot[i]]) dab(i, i);
+    for (const [a, b, need] of tree) if (need <= state.shownNodes) dab(a, b);
     const out = map.image.data as unknown as Uint16Array;
     const half = THREE.DataUtils.toHalfFloat;
     for (let k = 0; k < WASH * WASH; k++) {
@@ -789,14 +799,15 @@ export class ConstellationStyle extends StageStyle {
   }
 
   /** Pages as engraved stars: six rays or eight, more for the well linked, each touched up with its own colour. */
-  private makeMarks(n: number) {
+  private makeMarks(first: number, n: number) {
     const { f, mm } = this;
     const geo = quads(n);
-    geo.setAttribute("aId", ids(n));
+    geo.setAttribute("aId", ids(n, first));
     const id = attribute("aId", "float");
     const [at, was, look, tint] = [this.pages.read(id, AT), this.pages.read(id, WAS), this.pages.read(id, LOOK), this.pages.read(id, TINT)];
     const seen = length(cameraPosition.sub(at.xyz)).mul(this.pixel);
-    const r = max(look.z.mul(1.25), seen.mul(3.4)).mul(at.w).mul(look.y.mul(0.12).add(1));
+    const own = tint.w;
+    const r = max(look.z.mul(1.25), seen.mul(mix(1.7, 4, own))).mul(at.w).mul(look.y.mul(0.12).add(1));
     const size = r.mul(1.9).add(seen.mul(2));
     const off = vec3(positionGeometry.xy.mul(size), 0);
     const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthFunc: THREE.AlwaysDepth });
@@ -804,6 +815,7 @@ export class ConstellationStyle extends StageStyle {
     mat.positionNode = at.xyz.add(off);
     if (f.temporal) mat.mrtNode = mrt({ velocity: motion(at.xyz.add(off), was.xyz.add(off)) });
     const v = varying(vec4(tint.xyz, look.x));
+    const loose = varying(own.oneMinus());
     const w = varying(vec4(r.mul(mm), seen.mul(mm), id, look.z.div(this.big)));
     const q3 = varying(vec3(positionGeometry.xy.mul(size).mul(mm), look.z.mul(1.25).div(r.max(1e-3)).min(1)));
     const q = q3.xy;
@@ -811,7 +823,7 @@ export class ConstellationStyle extends StageStyle {
       const s = w.x.div(5); // the same star, smaller
       const p = positionWorld.xy.mul(mm).div(s);
       const px = w.y.div(s);
-      const strong = mix(0.3, 1, smoothstep(0.3, 1, v.w)).mul(q3.z.sqrt()).toVar(); // paler where it's drawn larger than it is, or thousands add up to black
+      const strong = mix(0.3, 1, smoothstep(0.3, 1, v.w)).mul(q3.z.sqrt()).mul(loose.mul(0.45).oneMinus()).toVar(); // paler where it's drawn larger than it is, or thousands add up to black
       const important = step(3.2, w.w);
       const star = starMark(q.div(s), float(5), mix(6, 8, important), w.z, important);
       const cover = ink(star, p, px).mul(strong);
@@ -828,8 +840,8 @@ export class ConstellationStyle extends StageStyle {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 4;
-    this.each.push(mesh);
     this.scene.add(mesh);
+    return mesh;
   }
 
   // --- Changes ---
@@ -837,9 +849,14 @@ export class ConstellationStyle extends StageStyle {
   protected paint() {
     const { ctx, state, data, pages, lines, night } = this;
     if (!lines) return;
-    const c = nodeColours(ctx.tokens, data, state.colourMode === "group");
+    const byGroup = state.colourMode === "group";
+    const own = nodeColours(ctx.tokens, data, byGroup);
+    const n = data.nodes.length;
+    const c = new Float32Array(own.length + 3 * this.ghosts.length).fill(byGroup ? 0.4 : 0); // a hidden page's group isn't known here
+    c.set(own);
+    if (!byGroup) c.set(clusterColours(ctx.tokens, this.ghosts.map((g) => data.whole.clusters[data.whole.clusterOf[g.slot]].id)), 3 * n);
     const mixed = new Map<string, number[]>();
-    for (let i = 0; i < data.nodes.length; i++) {
+    for (let i = 0; i < n + this.ghosts.length; i++) {
       const rgb = [c[3 * i], c[3 * i + 1], c[3 * i + 2]];
       const peak = Math.max(...rgb, 1e-3);
       // At night how bright it is comes from the star. By day it's what a wash lets through, mixed so that it has the
@@ -847,6 +864,7 @@ export class ConstellationStyle extends StageStyle {
       const key = rgb.join();
       if (!night && !mixed.has(key)) mixed.set(key, pigment(rgb));
       pages.data.set(night ? rgb.map((v) => v / peak) : mixed.get(key)!, pages.slot(i, TINT));
+      pages.data[pages.slot(i, TINT) + 3] = this.chart.star[i < n ? data.slot[i] : this.ghosts[i - n].slot]; // the other pages mustn't drown the figure
     }
     const recoloured = this.colours.length !== c.length || c.some((v, k) => v !== this.colours[k]);
     if (recoloured) {
@@ -863,7 +881,9 @@ export class ConstellationStyle extends StageStyle {
   }
 
   protected cut(nodes: number) {
-    for (const m of this.each) (m.geometry as THREE.InstancedBufferGeometry).instanceCount = nodes;
+    const [pages, ghosts] = this.each.map((m) => m.geometry as THREE.InstancedBufferGeometry);
+    pages.instanceCount = nodes;
+    if (ghosts) ghosts.instanceCount = this.ghosts.filter((g) => g.from <= nodes).length;
     if (this.colours.length) this.tintSheet();
   }
 

@@ -18,16 +18,17 @@ const WIDE = 128;
 /** Blocks of one texel per page: where it is and how grown (0..1), where it was last frame, its lean now and then, and
  *  its focus level, flare, radius and seed. */
 export const AT = 0, WAS = 1, LEAN = 2, LOOK = 3, TINT = 4;
-const BLOCKS = 5;
+/** A sixth, for a style that needs it: which way the surface a page lives on faces. */
+export const OUT = 5;
 
 export class PageData {
   readonly texture: THREE.DataTexture;
   readonly data: Float32Array;
   private rows: number;
-  constructor(n: number) {
+  constructor(n: number, blocks = 5) {
     this.rows = Math.max(1, Math.ceil(n / WIDE));
-    this.data = new Float32Array(WIDE * this.rows * BLOCKS * 4);
-    this.texture = new THREE.DataTexture(this.data, WIDE, this.rows * BLOCKS, THREE.RGBAFormat, THREE.FloatType);
+    this.data = new Float32Array(WIDE * this.rows * blocks * 4);
+    this.texture = new THREE.DataTexture(this.data, WIDE, this.rows * blocks, THREE.RGBAFormat, THREE.FloatType);
     this.texture.needsUpdate = true;
   }
   /** Where page i's four numbers of a block start in `data`. */

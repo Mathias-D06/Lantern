@@ -116,6 +116,12 @@ export function GraphStylePanel({ stats, onStats, onClose }: Props) {
           Show frame rate
         </label>
       </div>
+
+      <section className="graph-credits" aria-label="Credits">
+        <h3>Credits</h3>
+        <p>Constellations: lines after the charts by the IAU and Sky &amp; Telescope (CC BY 3.0); data from d3-celestial, © 2015 Olaf Frohn (BSD).</p>
+        <p>Chinese star figures: Karrie Berglund, Sun Shuwei and the Stellarium team (CC BY-SA 4.0), adapted.</p>
+      </section>
     </div>
   );
 }

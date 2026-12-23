@@ -1,26 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { figures, pigment } from "./constellation";
-
-describe("a cluster's figure", () => {
-  //  0 --- 1        4
-  //  |   / |        |
-  //  2 --- 3 ------ 5     0-3 are one cluster, 4 and 5 another; 6 is alone
-  const pos = [0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 4, 1, 0, 4, 0, 0, 9, 9, 0];
-  const pairs = [0, 1, 0, 2, 1, 2, 1, 3, 2, 3, 3, 5, 5, 4];
-  const lines = figures(pos, pairs, [0, 0, 0, 0, 1, 1, 2]);
-
-  it("joins each cluster's pages with as few lines as it takes, and never two clusters", () => {
-    expect(lines).toHaveLength(4);
-    expect(lines).not.toContainEqual([3, 5]);
-  });
-  it("leaves out the longest way round", () => {
-    expect(lines).not.toContainEqual([1, 2]);
-  });
-  it("runs from older pages to newer ones, in the order they appeared", () => {
-    for (const [a, b] of lines) expect(a).toBeLessThan(b);
-    expect(lines.map((l) => l[1])).toEqual([...lines.map((l) => l[1])].sort((a, b) => a - b));
-  });
-});
+import { pigment } from "./constellation";
 
 describe("hand colouring", () => {
   const hue = ([r, g, b]: number[]) => (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI;

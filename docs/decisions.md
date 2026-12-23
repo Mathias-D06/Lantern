@@ -697,3 +697,13 @@ Most decisions are the user's, in `docs/research/phase-11-brief.md`. These fill 
 | Y11 | Look-alike Chinese figures, the forming shot's once-per-run flag, pages flying in on the timeline, engraved names, ropes, far-side clicks | Accepted, all in the plan. |
 | Y12 | The layout costs more than the 0.5 s allowed; names block the window; the surface and bundles threaten the frame times | Partly: the brain's layout replaces a force layout that already takes about 2 s, and giving out figures took 29 ms at 12,000 pages and 400 clusters. Keeping results and a coarser surface are accepted; frame times are measured at the shape check. |
 | Y13 | Tests that a sphere would pass, and other missing tests | Accepted, listed under Tests. |
+
+### While building, up to the shape check
+
+| # | Decision | Why |
+|---|---|---|
+| Y14 | Brain cells lie on the folds, 0.8 mm above a firmer, jelly-like surface, instead of under a very faint one (changes Y2). | With 200 cells a faint surface showed no folds, and cells under it looked veiled. The user judges this at the shape check. |
+| Y15 | Pages only get places that can be seen from outside; the inner walls between the halves stay empty. Cells are smaller than off the brain and their branches lie flat. | Cells on the inner walls couldn't be reached and showed through; upright branches made a hedgehog of it. |
+| Y16 | Folds are the zero lines of random waves of one length. | The first folds were broad lumps; these are narrow and winding. |
+| Y17 | `BRAIN_FROM` stays 200. | Compared at 150, 200, 300 and 400 pages (`docs/research/graph-shapes/check-threshold.png`): 200 already reads as a brain. |
+| Y18 | A figure's pages are bright stars, a cluster's other pages small and dim; on the sheet only the figure is washed with colour. No two pages touch in the layout. | At 19 clusters the loose pages drowned the figures, and stars closer than their size were pushed up to 28 units out of place by the physics. |

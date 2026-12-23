@@ -5,7 +5,9 @@
 import * as THREE from "three/webgpu";
 import { cells } from "../cells";
 import { Firing, SPEED } from "../firing";
-import { AT, LEAN, leanBy, LOOK, motion, seedOf, TINT, TSL, WAS, type N } from "../nodes";
+import type { Brain } from "../brain.worker";
+import { brainOf } from "../layout";
+import { AT, LEAN, leanBy, LOOK, motion, OUT, seedOf, TINT, TSL, WAS, type N } from "../nodes";
 import { adrift, Cords, Crowd, quads, swirl } from "../parts";
 import { separate, type Feel } from "../physics";
 import { rng } from "../random";
@@ -26,6 +28,8 @@ const BODY = 0.72; // the body's mean radius as a share of the page's
 const SLACK = 1.05;
 const BURSTS = 24;
 const SPECKS = 26;
+/** From this many pages on, hidden ones too, the cells lie on a brain. */
+export const BRAIN_FROM = 200;
 
 /** A slow current with eddies: everything here hangs in fluid. */
 const current: Feel["field"] = (x, y, z, t, out) => {
@@ -40,9 +44,19 @@ const FEEL: Feel = {
   cord: { slack: SLACK, gravity: 1.2, drag: 5 },
 };
 
+/** On the brain everything is held in place: it stirs, but it never leaves its fold. */
+const HELD: Feel = {
+  ...FEEL, homeHz: 0.55, homeDamping: 0.8, linkHz: 0.1,
+  field: (x, y, z, t, out) => {
+    current(x, y, z, t, out);
+    for (let a = 0; a < 3; a++) out[a] *= 0.6;
+  },
+};
+
 const turned = (v: N, q: N): N => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
 
 export class NeuralStyle extends StageStyle {
+  private brain: Brain | null = null;
   private extent = 60;
   private noise!: THREE.Texture;
   private kinds: { crowd: Crowd; own: (i: number) => boolean }[] = [];
@@ -66,16 +80,24 @@ export class NeuralStyle extends StageStyle {
   protected async build() {
     const { data, night } = this;
     const n = data.nodes.length;
-    const at = await this.ctx.layout(3);
-    const box = new THREE.Box3().setFromArray(at);
-    const mid = box.getCenter(new THREE.Vector3());
-    const radius = Float32Array.from(data.nodes, (p) => 2.6 + 0.95 * Math.sqrt(p.links_in));
-    const home = Float32Array.from(at, (v, k) => (v - mid.getComponent(k % 3)) * (n > 150 ? 1.25 : 1.8)); // room for the dendrites while there is any
-    gather(home, data.clusterOf, n > 150 ? 0.38 : 0.55, n > 150);
-    separate(home, radius, n > 150 ? 2.5 : 9, [1, 1, 1]);
+    const brain = (this.brain = data.whole.ids.length >= BRAIN_FROM ? await brainOf(data.whole) : null);
+    const radius = Float32Array.from(data.nodes, (p) => (brain ? 2.4 + 0.5 * Math.sqrt(p.links_in) : 2.6 + 0.95 * Math.sqrt(p.links_in)));
+    let home: Float32Array;
+    if (brain) {
+      home = Float32Array.from({ length: 3 * n }, (_, k) => brain.home[3 * data.slot[Math.floor(k / 3)] + (k % 3)]);
+      this.f = { ...this.f, cordPoints: 0 }; // links are drawn along the brain's own paths
+    } else {
+      const at = await this.ctx.layout(3);
+      const box = new THREE.Box3().setFromArray(at);
+      const mid = box.getCenter(new THREE.Vector3());
+      home = Float32Array.from(at, (v, k) => (v - mid.getComponent(k % 3)) * (n > 150 ? 1.25 : 1.8)); // room for the dendrites while there is any
+      gather(home, data.clusterOf, n > 150 ? 0.38 : 0.55, n > 150);
+      separate(home, radius, n > 150 ? 2.5 : 9, [1, 1, 1]);
+    }
     this.extent = 20;
     for (let i = 0; i < n; i++) this.extent = Math.max(this.extent, Math.hypot(home[3 * i], home[3 * i + 1], home[3 * i + 2]));
-    this.makeWorld({ home, radius, pairs: data.pairs, mass: Float32Array.from(radius, (r) => Math.sqrt(r / 2.6)) }, FEEL);
+    this.makeWorld({ home, radius, pairs: data.pairs, mass: Float32Array.from(radius, (r) => Math.sqrt(r / 2.6)) }, brain ? HELD : FEEL, brain ? 6 : 5);
+    if (brain) for (let i = 0; i < n; i++) this.pages.data.set(brain.out.subarray(3 * data.slot[i], 3 * data.slot[i] + 3), this.pages.slot(i, OUT));
     this.camera.near = 0.6;
     this.camera.far = 6000;
     this.contact = 2.4;
@@ -89,27 +111,97 @@ export class NeuralStyle extends StageStyle {
     });
     this.firing = new Firing(n, data.pairs, this.long);
     this.makeTissue();
+    if (brain) this.makeSkin(brain);
     await this.makeCells(n);
     this.makeAxons();
     this.makeBursts();
     this.makeDrift();
   }
 
+  get steady() {
+    return this.brain !== null;
+  }
+  facts(): Record<string, string> {
+    return this.brain ? { shape: "brain", layout: `${this.brain.ms} ms` } : { shape: "cells" };
+  }
+
   protected homeView(): View {
+    if (this.brain) {
+      // From its left and a little in front and above, whatever pages are on show.
+      const k = this.brain.scale / (this.rig.tall / 2) / 0.9;
+      return { target: [0, -7 * this.brain.scale, -5 * this.brain.scale], dist: Math.max(76 * k, (102 * k) / this.camera.aspect) + 40 * this.brain.scale, theta: 1.12, phi: 1.31 };
+    }
     const v = this.fit(0.5, 1.36, 0.92, this.radius.length > 150 ? 1.6 : 4); // room for the branches, not only the bodies
     return { ...v, dist: Math.max(v.dist, 34) };
   }
   protected viewOf(i: number): View {
+    if (this.brain) {
+      const o = this.pages.slot(i, OUT);
+      const [x, y, z] = this.pages.data.subarray(o, o + 3); // from outside, or the brain would be in the way
+      return { target: this.at(i), dist: this.radius[i] * 9 + 16, theta: Math.atan2(x, z), phi: Math.min(2.2, Math.max(0.35, Math.acos(y))) };
+    }
     const v = this.rig.view;
     const dist = this.radius[i] * 7 + 8;
     return { target: this.at(i), dist, theta: this.clearSide(i, v.theta, 1.4, dist), phi: 1.4 };
   }
   /** A new cell buds from its first neighbour, or drifts in from below. */
   protected birthplace(i: number): V3 {
+    if (this.brain) return this.at(i);
     const from = this.data.neighbours[i].find((j) => j < i);
     if (from !== undefined) return this.at(from);
     const h = this.at(i);
     return [h[0], h[1] - 0.6 * this.extent, h[2]];
+  }
+
+  /** On the far side of the brain a page can't be clicked and has no name. */
+  project(i: number) {
+    if (this.brain && i >= 0 && i < this.data.nodes.length) {
+      const o = this.pages.slot(i, OUT);
+      const [p, c, d] = [this.at(i), this.camera.position, this.pages.data];
+      const to = [c.x - p[0], c.y - p[1], c.z - p[2]];
+      if (to[0] * d[o] + to[1] * d[o + 1] + to[2] * d[o + 2] < 0.05 * Math.hypot(...to)) return null;
+    }
+    return super.project(i);
+  }
+  /** 1 for what's on the side of the brain towards the camera, nearly 0 on the far side. */
+  private facing(id: N): N {
+    if (!this.brain) return float(1);
+    return smoothstep(-0.12, 0.3, dot(this.pages.read(id, OUT).xyz, normalize(cameraPosition.sub(this.pages.read(id, AT).xyz)))).mul(0.95).add(0.05);
+  }
+
+  /** The brain's surface, like clear jelly over the cells: hardly there on a ridge, darker in a groove, a line of light
+   *  along its edge. Only its nearest layer is drawn, or the inner walls would show through. */
+  private makeSkin({ skin, scale }: Brain) {
+    const { night } = this;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(skin.position, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(skin.normal, 3));
+    g.setAttribute("aRidge", new THREE.BufferAttribute(skin.ridge, 1));
+    g.setIndex(new THREE.BufferAttribute(skin.index, 1));
+    const first = new THREE.MeshBasicNodeMaterial({ transparent: true, colorWrite: false });
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    const [out, ridge] = [varying(attribute("normal", "vec3")), varying(attribute("aRidge", "float"))];
+    mat.colorNode = Fn(() => {
+      const look = normalize(cameraPosition.sub(positionWorld));
+      const n = normalize(out);
+      const f = dot(n, look).clamp(0, 1);
+      const p = positionWorld.div(scale);
+      const leaf = cos(p.y.add(p.z.mul(0.25)).add(p.x.mul(p.x).mul(0.004)).mul(1.35)).negate(); // the cerebellum's
+      const groove = mix(exp(ridge.mul(ridge).mul(-7)), smoothstep(0.2, -0.9, leaf), smoothstep(6, 8, ridge));
+      const edge = pow(f.oneMinus(), 2.6);
+      const lamp = pow(dot(n, normalize(vec3(0.35, 0.8, 0.45))).mul(0.5).add(0.5), 2.2);
+      if (night) {
+        const c = vec3(0.06, 0.1, 0.15).mul(lamp).mul(groove.oneMinus().mul(0.88).add(0.12)).add(vec3(0.2, 0.36, 0.48).mul(edge.mul(0.7)));
+        return vec4(c, max(edge, 0.72));
+      }
+      const c = mix(vec3(0.86, 0.6, 0.31), vec3(0.3, 0.125, 0.04), max(groove.mul(0.9), edge.mul(0.9))).mul(lamp.mul(0.6).add(0.55));
+      return vec4(c, 0.72);
+    })();
+    [first, mat].forEach((m, k) => {
+      const mesh = new THREE.Mesh(g, m);
+      mesh.renderOrder = 3 + k; // over the links, which run underneath
+      this.scene.add(mesh);
+    });
   }
 
   // --- The tissue behind it ---
@@ -219,7 +311,16 @@ export class NeuralStyle extends StageStyle {
       const p = local.mul(0.55);
       return vec3(sin(t.mul(0.61).add(p.y).add(look.w.mul(40))), sin(t.mul(0.47).add(p.z).add(look.w.mul(71))), sin(t.mul(0.53).add(p.x).add(look.w.mul(23)))).mul(free.mul(0.34));
     };
-    const place = (home: N, l: N, t: N) => home.xyz.add(leanBy(turned(local.add(sway(t)), q).mul(size), l.mul(free.mul(1.6).add(0.6))));
+    const { brain } = this;
+    const out = brain && this.pages.read(id, OUT).xyz;
+    const place = (home: N, l: N, t: N) => {
+      const off = leanBy(turned(local.add(sway(t)), q).mul(size), l.mul(free.mul(1.6).add(0.6)));
+      if (!brain) return home.xyz.add(off);
+      // The branches spread out within the surface and bend with it, or the brain would be a hedgehog.
+      const up = dot(off, out);
+      const flat = off.sub(out.mul(up));
+      return home.xyz.add(flat).add(out.mul(up.mul(mix(0.8, 0.16, smoothstep(0, 0.25, along))).sub(dot(flat, flat).div(90 * brain.scale))));
+    };
     const t = this.u.time;
     return { now: place(at, lean.xy, t), then: place(was, lean.zw, t.sub(this.u.dt)), turn: (v: N) => leanBy(turned(v, q), lean.xy), q, size, at };
   }
@@ -245,6 +346,7 @@ export class NeuralStyle extends StageStyle {
     const eye = varying(turned(cameraPosition.sub(place.at.xyz), inverse).div(place.size.max(1e-3)));
     const tint = varying(this.stain(id));
     const [lit, seed] = [varying(this.lit(id)), varying(seedOf(id, 5))];
+    const side = this.brain && varying(this.facing(id));
     mat.colorNode = Fn(() => {
       const look = normalize(cameraPosition.sub(positionWorld));
       const nl = normalize(nLocal).toVar();
@@ -293,7 +395,7 @@ export class NeuralStyle extends StageStyle {
          .mul(thin.mul(0.26).add(rim.mul(0.22)));
         const wet = pow(dot(reflectOf(look, nw), normalize(vec3(-0.35, 0.75, 0.4))).max(0), 24).mul(0.05);
         const c = body.add(through).add(vec3(1, 0.74, 0.4).mul(wet)).add(dye.mul(flash).mul(0.3));
-        return mix(vec3(0.72, 0.46, 0.18), c, lit.x.clamp(0.5, 1));
+        return mix(vec3(0.72, 0.46, 0.18), c, side ? lit.x.clamp(0.5, 1).mul(side) : lit.x.clamp(0.5, 1));
       }
       // A soft lamp above and behind, a weaker one near the lens, and light that soaks through what's thin.
       const lamp = normalize(vec3(-0.45, 0.62, -0.5));
@@ -307,7 +409,8 @@ export class NeuralStyle extends StageStyle {
       const skin = mix(flesh, kernelLight, kernel.mul(0.78));
       const c = skin.add(tint.mul(soak).mul(0.7)).add(pale.mul(rim).mul(0.55)).add(pale.mul(wet));
       const fire = mix(tint, vec3(1, 0.95, 0.85), 0.25).mul(flash).mul(pow(facing, 1.5).mul(0.8).add(0.12)).mul(bump.mul(1.6).add(1)).mul(mix(1.5, 0.4, smoothstep(0, 0.7, along)).add(kernel.mul(1.1))); // it's inside the cell, so deepest where there's most of it
-      return c.mul(0.85).mul(lit.x).add(fire);
+      const seen = c.mul(0.85).mul(lit.x).add(fire);
+      return side ? mix(this.medium(look.negate()), seen, side) : seen; // the far side sinks into the tissue
     })();
     return mat;
   }
@@ -365,7 +468,15 @@ export class NeuralStyle extends StageStyle {
     const end = float(1).sub(rb.mul(BODY * 1.12).add(0.25).div(long)).max(0.5);
     const x = positionGeometry.x.add(0.5);
     const t = x.mul(end);
-    const [now, then] = [cords.curve(true, knot, wander), cords.curve(false, knot, wander)];
+    // On the brain a link runs down under the folds and up again: the longer, the deeper.
+    const dive = (at: boolean) => (t: N): N => {
+      const [a, b] = [knot(pair.x, at), knot(pair.y, at)];
+      const deep = length(b.sub(a)).mul(0.42);
+      const [c, d] = [a.sub(this.pages.read(pair.x, OUT).xyz.mul(deep)), b.sub(this.pages.read(pair.y, OUT).xyz.mul(deep))];
+      const u = t.oneMinus();
+      return a.mul(u.mul(u).mul(u)).add(c.mul(u.mul(u).mul(t).mul(3))).add(d.mul(u.mul(t).mul(t).mul(3))).add(b.mul(t.mul(t).mul(t))).add(wander(t).mul(0.5));
+    };
+    const [now, then] = this.brain ? [dive(true), dive(false)] : [cords.curve(true, knot, wander), cords.curve(false, knot, wander)];
     const [p, q] = [now(t), then(t)];
     const dir = normalize(now(t.add(0.012)).sub(now(t.sub(0.012).max(0))).add(vec3(1e-5, 0, 0)));
     const to = cameraPosition.sub(p);
@@ -388,6 +499,7 @@ export class NeuralStyle extends StageStyle {
     const [vSide, vDir] = [varying(side), varying(dir)];
     const v3 = varying(vec4(this.lit(pair.x), this.lit(pair.y)));
     const [la, lb] = [v3.xy, v3.zw];
+    const sides = this.brain && varying(vec2(this.facing(pair.x), this.facing(pair.y)));
     const [v4, v5] = [varying(vec4(this.stain(pair.x), since.x)), varying(vec4(this.stain(pair.y), since.y))];
     const [ta, tb, sentA, sentB] = [v4.xyz, v5.xyz, v4.w, v5.w];
     mat.colorNode = Fn(() => {
@@ -398,7 +510,8 @@ export class NeuralStyle extends StageStyle {
       const n = normalize(vSide.mul(vs).add(look.mul(h)).add(vDir.mul(grain.mul(0.5))));
       const tint = mix(ta, tb, smoothstep(0.6, 1, vt)).toVar();
       const rim = pow(h.oneMinus(), 1.6);
-      const dim = mix(min(la.x, lb.x), max(la.x, lb.x).max(1), vh);
+      const lift = mix(min(la.x, lb.x), max(la.x, lb.x).max(1), vh);
+      const dim = sides ? lift.clamp(night ? 0.2 : 0.5, 1).mul(mix(sides.x, sides.y, vt).mul(mix(0.5, 1, vh))) : lift;
       const run = (t0: N, from: N): N => {
         const at = this.u.time.sub(t0).mul(SPEED);
         const d = from.sub(at);
@@ -411,14 +524,14 @@ export class NeuralStyle extends StageStyle {
       if (!night) {
         const dye = mix(tint, vec3(dot(tint, vec3(0.33))), 0.2);
         const c = dye.mul(0.1).add(vec3(0.3, 0.16, 0.05).mul(rim.mul(0.5).add(0.12))).mul(grain.mul(0.7).add(1)).add(dye.mul(pulse).mul(0.9));
-        return vec4(mix(murk, c, dim.clamp(0.5, 1)), vw);
+        return vec4(mix(murk, c, dim.clamp(this.brain ? 0 : 0.5, 1)), vw);
       }
       const lamp = normalize(vec3(-0.45, 0.62, -0.5));
       const flesh = mix(tint, vec3(0.5, 0.62, 0.72), smoothstep(4, 14, vGone).mul(smoothstep(1, 8, vLeft)).mul(0.42)); // its cell's colour at the root
       const c = flesh.mul(dot(n, lamp).mul(0.5).add(0.5).mul(0.3).add(h.mul(0.1)).mul(exp(vGone.mul(-0.16)).mul(0.7).add(1))).mul(grain.mul(1.1).add(1)).add(flesh.mul(rim).mul(0.3))
         .add(tint.mul(exp(vLeft.mul(-1.4))).mul(0.18)).add(vec3(0.9, 0.97, 1).mul(pow(dot(reflectOf(look, n), lamp).max(0), 28)).mul(0.18));
       const fire = mix(tint, vec3(1, 0.93, 0.8), 0.4).mul(pulse).mul(h.mul(0.8).add(0.3)).mul(3.2);
-      return vec4(mix(murk, c, dim.clamp(0.2, 1)).add(fire), vw.max(pulse.clamp(0, 1).mul(0.8)));
+      return vec4(mix(murk, c, dim.clamp(this.brain ? 0 : 0.2, 1)).add(fire), vw.max(pulse.clamp(0, 1).mul(0.8)));
     })();
     this.axons = new THREE.Mesh(cords.geometry, mat);
     this.axons.frustumCulled = false;

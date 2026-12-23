@@ -221,11 +221,11 @@ export abstract class StageStyle implements StyleAdapter {
     if (!this.stage.renderer.domElement.isConnected) container.appendChild(this.stage.renderer.domElement);
   }
 
-  /** Pages as bodies, and their data texture. */
-  protected makeWorld(b: Bodies, feel: Feel) {
+  /** Pages as bodies, and their data texture, with room for a few `extra` things that aren't pages. */
+  protected makeWorld(b: Bodies, feel: Feel, blocks = 5, extra = 0) {
     this.radius = b.radius;
     this.world = new World(b, feel, this.f);
-    this.pages = this.own(new PageData(b.radius.length));
+    this.pages = this.own(new PageData(b.radius.length + extra, blocks));
     for (let i = 0; i < b.radius.length; i++) {
       const o = this.pages.slot(i, LOOK);
       this.pages.data.set([1, 0, b.radius[i], (i * 0.61803) % 1], o);

@@ -110,11 +110,13 @@ export class GraphEngine {
   // --- What the view sets ---
 
   setData(data: Data) {
+    // Only pages were hidden or shown, and this style keeps them in place: so the camera stays.
+    const view = this.data?.whole === data.whole && this.adapter?.steady && !this.homed ? this.adapter.view?.() : undefined;
     this.data = data;
     this.byLinks = [...data.nodes.keys()].sort((a, b) => data.nodes[b].links_in - data.nodes[a].links_in || a - b);
     this.state.hover = null;
     this.letGo();
-    void this.rebuild(false); // what's on screen has other pages, so it can't stay
+    void this.rebuild(false, view); // what's on screen has other pages, so it can't stay
   }
 
   setStyle(id: string) {
@@ -265,7 +267,7 @@ export class GraphEngine {
   // --- Building a style ---
 
   /** `keep`: the style on screen stays, and stays alive, until the new one is ready to take its place. */
-  private async rebuild(keep: boolean) {
+  private async rebuild(keep: boolean, kept?: View) {
     const seq = ++this.seq;
     this.building?.dispose(); // a slow layout must not keep its graphics context until it's done
     this.building = null;
@@ -305,7 +307,7 @@ export class GraphEngine {
     if (seq !== this.seq) return a.dispose();
     this.building = null;
     // The same style in another preset or mode: the camera stays where it is.
-    const view: View | undefined = a.staged && this.adapter?.staged && this.stage.dataset.style === info.id ? this.adapter.view?.() : undefined;
+    const view: View | undefined = a.staged && this.adapter?.staged && this.stage.dataset.style === info.id ? this.adapter.view?.() : a.steady ? kept : undefined;
     const homed = this.homed;
     this.letGo();
     this.drop();
@@ -329,11 +331,13 @@ export class GraphEngine {
     this.push();
     if (this.state.selected !== null && !view) this.fly(this.state.selected, 0);
     a.update(0, this.now() / 1000); // ready means that it has been drawn
+    const facts = a.facts?.() ?? {};
     Object.assign(this.stage.dataset, {
       state: "ready", style: info.id, quality, graphQuality: quality, graphReady: info.id,
+      graphShape: facts.shape ?? "", graphFigures: facts.figures ?? "",
     });
     this.events.onBuilding(null);
-    logLine(`graph: ${info.id}, ${quality}, ${data.nodes.length} pages`);
+    logLine(`graph: ${info.id}, ${quality}, ${data.nodes.length} pages${Object.entries(facts).map(([k, v]) => `, ${k} ${v}`).join("")}`);
   }
 
   // --- The shared renderer: it lives across styles and presets, and goes when a style doesn't draw on it (X15) ---

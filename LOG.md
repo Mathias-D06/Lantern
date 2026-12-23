@@ -191,3 +191,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 - "Approve with Chinese", in the chat: the plan, and the Chinese figures under CC BY-SA (Y7).
 ## 2026-12-23 handoff | phase-11-figures to neon (isolated): the star data converter
 ## 2026-12-23 handoff | handoffs/2026-12-23-phase-11-figures/ (Neon) reviewed by Claude: the star data converter, accepted unchanged; on the real files 89 constellations and 182 Chinese figures
+## 2026-12-23 step | Phase 11 steps 1-5: the whole graph beside the visible one, `--demo`, star data with notices and credits, the brain with its regions in Neural, real constellations in Constellation; decisions Y14-Y18; Vitest 220, Python 158, Rust 9, browser checks for both styles green; pictures in docs/research/graph-shapes/check-*.png; stopped at the shape check

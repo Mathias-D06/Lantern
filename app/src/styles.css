@@ -1018,6 +1018,23 @@ a {
   color: var(--muted);
 }
 
+.graph-credits {
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.graph-credits h3,
+.graph-credits p {
+  margin: 0;
+  font-size: inherit;
+}
+
+.graph-credits p {
+  margin-top: var(--space-1);
+}
+
 .style-list {
   display: flex;
   flex-direction: column;

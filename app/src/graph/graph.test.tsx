@@ -27,6 +27,7 @@ import { THEMES } from "../theme";
 import { GraphView } from "../GraphView";
 import { FakeStyle } from "./fake-style";
 import { DEFAULT_STYLE, STYLES } from "./registry";
+import type { View } from "./rig";
 import { QUALITIES } from "./types";
 import { DEFAULT_SETTINGS, getSettings, levelOf, parseSettings, resetSettingsForTests, setSettings, startGraphSession } from "./settings";
 
@@ -45,6 +46,7 @@ beforeEach(() => {
   FakeStyle.hold = null;
   fakes.length = log.length = 0;
   FakeStyle.broken = false;
+  FakeStyle.camera = null;
   localStorage.clear();
   resetSettingsForTests();
 });
@@ -349,6 +351,20 @@ describe("the view on the engine", () => {
     expect(said()).not.toBe("");
     fireEvent.keyDown(stage(), { key: "Escape" });
     expect(said()).toBe("");
+  });
+
+  it("keeps the camera when only summaries are shown or hidden, for a style that keeps its pages in place", async () => {
+    const at = { target: [1, 2, 3], dist: 40, theta: 0, phi: 1 } as View;
+    FakeStyle.camera = at;
+    const mixed = graphOf([...five.nodes, node("s", "2026-11-03", { type: "source-summary" } as Partial<GraphNode>)]);
+    show(mixed);
+    await built();
+    fireEvent.wheel(stage()); // somebody looked closer
+    const before = fakes.length;
+    fireEvent.click(screen.getByRole("button", { name: "Show summaries" }));
+    await waitFor(() => expect(fakes.length).toBeGreaterThan(before));
+    await waitFor(() => expect(fakes.at(-1)!.views).toEqual([at]));
+    expect(fakes.at(-1)!.data.whole).toBe(fakes[0].data.whole);
   });
 
   it("has Show summaries in the list too", async () => {

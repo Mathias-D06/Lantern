@@ -31,6 +31,7 @@ export default function App() {
   const [view, setView] = useState<View>("dashboard");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const loadIdRef = useRef(0);
+  const demoRef = useRef<Vault | null>(null);
   const choosingRef = useRef(false);
   const errorHeadingRef = useRef<HTMLHeadingElement>(null);
   const sessionStartedRef = useRef(false);
@@ -55,14 +56,15 @@ export default function App() {
         startGraphSession(info);
       }
       if (info.graph_bench) return setBench((b) => b ?? info); // the same object, so a window focus doesn't start it again
-      if (!info.path) {
+      if (!info.path && !info.demo) {
         setVault(null);
         setError(null);
         setSelectedSlug(null);
         setStatus("no-vault");
         return;
       }
-      const next = await readVault();
+      if (info.demo) demoRef.current ??= (await import("./graph/invent")).demoVault(info.demo);
+      const next = demoRef.current ?? (await readVault());
       if (loadIdRef.current !== id) return;
       setVault(next);
       setError(null);

@@ -1,4 +1,5 @@
 // A style that draws nothing and remembers what it was told, for the tests that run without WebGL.
+import type { View } from "./rig";
 import type { Data, Quality, StyleAdapter, StyleContext, ViewState } from "./types";
 
 export class FakeStyle implements StyleAdapter {
@@ -17,6 +18,12 @@ export class FakeStyle implements StyleAdapter {
   static hold: Promise<void> | null = null;
   /** Set to make the next mounts fail, as a machine without WebGL does. */
   static broken = false;
+  /** Set to give it a camera, and pages that stay in place whatever is hidden. */
+  static camera: View | null = null;
+  readonly steady = FakeStyle.camera !== null;
+  views: View[] = [];
+  view() { return FakeStyle.camera as View; }
+  setView(v: View) { this.views.push(v); }
 
   async mount(el: HTMLElement, ctx: StyleContext) {
     if (FakeStyle.broken) throw new Error("no WebGL");

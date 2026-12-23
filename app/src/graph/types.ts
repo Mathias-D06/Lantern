@@ -5,6 +5,17 @@ import type { Mode } from "../theme";
 import type { View } from "./rig";
 import type { Stage } from "./stage";
 
+/** Every page there is, hidden ones too, oldest first. Places are worked out from this, so that hiding pages moves none
+ *  (Y3). A cluster is known by its place in `clusters`, which run in the order of their oldest pages. */
+export interface Whole {
+  ids: string[];
+  clusterOf: Int32Array;
+  clusters: { id: number; name: string; size: number }[];
+  /** Links as page pairs, ordered by their newer end. */
+  pairs: Uint32Array;
+  linksIn: Float32Array;
+}
+
 /** The visible graph plus the lookups every style needs. Node i is nodes[i]; nodes run oldest first. */
 export interface Data {
   nodes: GraphNode[];
@@ -20,6 +31,9 @@ export interface Data {
   age: Float32Array;
   /** The distinct created dates, oldest first ("" for pages with none). */
   days: string[];
+  whole: Whole;
+  /** Each node's place in `whole`. */
+  slot: Int32Array;
 }
 
 export type Quality = "low" | "medium" | "high" | "ultra" | "extreme";
@@ -80,6 +94,10 @@ export interface StyleAdapter {
   readonly animated: boolean;
   /** Draws on the shared renderer, and is built afresh for another preset or mode instead of being changed. */
   readonly staged?: true;
+  /** Its places come from the whole graph: showing or hiding pages moves nothing, so the camera stays too. */
+  readonly steady?: boolean;
+  /** What it made of the graph, for `data-graph-*` on the stage and one line in lantern.log. Never page content. */
+  facts?(): Record<string, string>;
   /** Rejects when it can't draw (no WebGL2). The engine disposes it only once this settles. */
   mount(container: HTMLElement, ctx: StyleContext): Promise<void>;
   setState(state: ViewState): void;

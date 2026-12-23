@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GraphEngine } from "./graph/engine";
-import { dayIn, groupNames, prepare, shownAt } from "./graph/data";
+import { dayIn, groupNames, prepare, shownAt, wholeOf } from "./graph/data";
 import { FEATURES } from "./graph/features";
 import { FALLBACK_STYLE, styleInfo } from "./graph/registry";
 import { getSettings, levelOf, setSettings, subscribeSettings } from "./graph/settings";
@@ -56,8 +56,9 @@ export function GraphView({ graph, testMode, selectedSlug, onSelectPage, focusMo
   // The vault is read again on every window focus. The same content must not restart the graph, so what the engine
   // gets changes only when the content does (plan review E20).
   const visible = useMemo(() => visibleGraph(graph, showSummaries), [graph, showSummaries]);
-  const signature = useMemo(() => JSON.stringify([visible, graph.clusters, groups]), [visible, graph.clusters, groups]);
-  const data = useMemo(() => prepare(visible, graph.clusters, groups), [signature]);
+  const content = useMemo(() => JSON.stringify([graph.nodes, graph.links, graph.clusters, groups]), [graph, groups]);
+  const whole = useMemo(() => wholeOf(graph), [content]);
+  const data = useMemo(() => prepare(visible, graph.clusters, groups, whole), [whole, showSummaries]);
   const day = dayIn(data, dayWanted);
 
   const sortedNodes = useMemo(

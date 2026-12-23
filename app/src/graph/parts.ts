@@ -22,7 +22,7 @@ export function quads(n: number) {
   return g;
 }
 
-export const ids = (n: number) => new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1);
+export const ids = (n: number, first = 0) => new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => first + i), 1);
 
 interface Seen {
   inView(): { ids: number[]; px: number[] };

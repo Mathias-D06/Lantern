@@ -63,9 +63,13 @@ export const colour = (css: string) => new THREE.Color().setStyle(splitAlpha(css
 
 /** Every node's colour for its cluster or group, as linear RGB. */
 export function nodeColours(t: Tokens, data: Data, byGroup: boolean) {
-  const pal = (byGroup ? t.groups : t.palette).map(colour);
-  const src = byGroup ? data.groupOf : data.clusterOf;
+  return byGroup ? inColour(t.groups, data.groupOf) : clusterColours(t, data.clusterOf);
+}
+export const clusterColours = (t: Tokens, clusters: ArrayLike<number>) => inColour(t.palette, clusters);
+
+function inColour(palette: readonly string[], src: ArrayLike<number>) {
+  const pal = palette.map(colour);
   const out = new Float32Array(src.length * 3);
-  src.forEach((v, i) => pal[((v % 8) + 8) % 8].toArray(out, 3 * i));
+  Array.from(src).forEach((v, i) => pal[((v % 8) + 8) % 8].toArray(out, 3 * i));
   return out;
 }

@@ -1,9 +1,10 @@
 // The speed page (docs/plans/phase-10.md, "Speed"): `lantern.exe --test-mode --graph-bench` runs invented pages through
 // every style and preset and shows what each cost. It never opens a vault. --graph-style and --quality narrow it down.
 import { useEffect, useRef, useState } from "react";
-import { logLine, type Graph, type GraphNode, type VaultInfo } from "../vault";
+import { logLine, type VaultInfo } from "../vault";
 import { groupNames, prepare } from "./data";
 import { GraphEngine } from "./engine";
+import { inventGraph } from "./invent";
 import { STYLES } from "./registry";
 import { QUALITIES, type Quality } from "./types";
 
@@ -21,39 +22,6 @@ interface Row {
   canvas: string;
   backend: string;
   note?: string;
-}
-
-/** An invented graph, the same every time: 9 clusters of uneven size, a few well-linked pages in each. */
-export function inventGraph(pages: number): Graph {
-  let s = 20261222;
-  const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32);
-  const nodes: GraphNode[] = [];
-  const links: Graph["links"] = [];
-  const members: number[][] = Array.from({ length: 9 }, () => []);
-  for (let i = 0; i < pages; i++) {
-    const cluster = Math.floor(rnd() ** 1.6 * 9);
-    const day = new Date(Date.UTC(2024, 0, 1 + Math.floor((i / pages) * 900))).toISOString().slice(0, 10);
-    nodes.push({
-      id: `p${i}`, title: `Invented page ${i}`, type: "topic", group: `group ${cluster % 5}`, cluster,
-      links_in: 0, links_out: 0, sources: [], created: day, updated: day,
-    });
-    const own = members[cluster];
-    const from = new Set<number>();
-    for (let k = 0; own.length && k < 1 + Math.floor(rnd() * 3); k++) from.add(own[Math.floor(rnd() ** 2.5 * own.length)]);
-    if (i > 9 && rnd() < 0.12) from.add(Math.floor(rnd() * i));
-    for (const j of from) {
-      links.push({ source: `p${i}`, target: `p${j}`, weight: 1 });
-      nodes[i].links_out++;
-      nodes[j].links_in++;
-    }
-    own.push(i);
-  }
-  const sizes = (of: (n: GraphNode) => string | number, key: string | number) => nodes.filter((n) => of(n) === key).length;
-  return {
-    version: 1, nodes, links,
-    clusters: members.map((_, id) => ({ id, name: `cluster ${id}`, size: sizes((n) => n.cluster, id) })),
-    groups: [0, 1, 2, 3, 4].map((g) => ({ name: `group ${g}`, size: sizes((n) => n.group, `group ${g}`) })),
-  };
 }
 
 const median = (v: number[]) => (v.length ? +[...v].sort((a, b) => a - b)[v.length >> 1].toFixed(1) : null);
