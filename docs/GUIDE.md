@@ -5,7 +5,7 @@ index: roadmap.md
 statuses: ["todo", "planned", "approved", "building", "reviewing", "done"]
 gates: {"approved": "user", "done": "user"}
 closed: ["done"]
-extra: ["decisions.md", "audits/", "ui-redesign/", "research/"]
+extra: ["decisions.md", "audits/", "ui-redesign/", "research/", "demo/", "releases/"]
 ---
 # Lantern phases
 

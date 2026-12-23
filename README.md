@@ -1,5 +1,23 @@
 # Lantern
 
+**A second brain that looks like one: your notes become a wiki that cites every source, and a graph you can fly through.**
+
+![Loose cells drift together into a brain, which then turns](docs/demo/brain.webp)
+
+<p>
+  <img src="docs/demo/sky.webp" width="49%" alt="A page opened in the Constellation style: its links light up as arcs, then the whole sky is back">
+  <img src="docs/demo/styles.webp" width="49%" alt="The Galaxy, Black hole, Lantern festival and Topographic styles, one after the other">
+</p>
+
+The recordings show 1,500 invented pages, never real notes. To see them yourself, download `lantern.exe` from the
+[latest release](https://github.com/Mathias-D06/Lantern/releases/latest) and run it with `--demo`:
+
+```powershell
+.\lantern.exe --demo 1500
+```
+
+---
+
 Lantern is a personal second brain in the style of an LLM wiki: original material goes into `vault/raw/`, and an AI maintains a linked, fully cited wiki built from it in `vault/wiki/`. Agents start at `AGENTS.md`; the vault rules are in `vault/GUIDE.md`.
 
 After cloning, run `sh tools/install-hooks.sh` once to turn on the hook that keeps `vault/raw/` files permanent and lints wiki commits.
@@ -83,7 +101,7 @@ In Claude Code, `/ingest` turns the oldest un-ingested raw file into wiki pages 
 
 A read-only desktop viewer for the vault: a 3D graph, pages with every footnote's source beside them, a dashboard and search. It reads the vault and writes nothing in it. Design: `docs/plans/phase-5.md` and `app/DESIGN.md`. The dashboard's **Today** card shows three of your longest-unvisited pages, a different three each day.
 
-The graph view has seven styles (Neural, Galaxy, Black hole, Lantern festival, Constellation, Topographic and a flat 2D map): **Style** in its toolbar changes the look, the quality and the motion. **List** shows the same pages as a table, **Timeline** plays the graph from its first page to today, and **Focus** (or `F`) hides everything but the map. Pages can be grabbed and thrown, and quality goes from Low to **Extreme**, which needs a strong graphics card. Design: `docs/plans/phase-9.md` and `docs/plans/phase-10.md`.
+The graph view has seven styles (Neural, Galaxy, Black hole, Lantern festival, Constellation, Topographic and a flat 2D map): **Style** in its toolbar changes the look, the quality and the motion. **List** shows the same pages as a table, **Timeline** plays the graph from its first page to today, and **Focus** (or `F`) hides everything but the map. Pages can be grabbed and thrown, and quality goes from Low to **Extreme**, which needs a strong graphics card. In Neural, 200 pages or more form a brain with a region for each cluster; in Constellation, every cluster is a real constellation for as long as there are any left. Design: `docs/plans/phase-9.md` to `docs/plans/phase-11.md`.
 
 Needs Node, Rust (stable, MSVC) and the Visual Studio C++ build tools. In `app/`:
 
@@ -93,4 +111,4 @@ npx vitest run                      # front-end tests
 npx tauri build --no-bundle         # makes src-tauri/target/release/lantern.exe
 ```
 
-Run `lantern.exe` and choose your `vault/` folder when it asks; it remembers it. `npx tauri dev` opens the fake vault in `app/fixtures/vault/`, never yours. For tests, `lantern.exe --test-mode --vault <folder>` opens any folder without remembering it and only logs instead of opening files or links. The UI click-through scenarios are in `app/tests/ui-scenarios.md`.
+Run `lantern.exe` and choose your `vault/` folder when it asks; it remembers it. `npx tauri dev` opens the fake vault in `app/fixtures/vault/`, never yours. For tests, `lantern.exe --test-mode --vault <folder>` opens any folder without remembering it and only logs instead of opening files or links. `lantern.exe --demo 1500` opens an invented vault of any size and saves nothing. The UI click-through scenarios are in `app/tests/ui-scenarios.md`, and `node tests/readme-demo.mjs` records the pictures at the top again. Release notes: `docs/releases/`.
