@@ -29,7 +29,8 @@ Lantern is a personal second brain: the user's original material lives in `vault
 | `app/` | - | The viewer (Phase 5 onward) | yes |
 
 ## Rules
-- Never push.
+- Never push. `main` holds the user's notes and stays on this PC; the public GitHub repo's `main` is the local branch `public`,
+  which gets the same commits without the vault's content (`docs/decisions.md`, Y36). `tools/hooks/pre-push` refuses notes.
 - Files in `vault/raw/` are permanent: `.claude/settings.json` denies Claude's file tools there, and the
   pre-commit hook (`sh tools/install-hooks.sh`, once per clone) refuses changes to them and wiki commits that fail lint.
 - Delegates work through `handoffs/` (`handoffs/GUIDE.md`) and never in a checkout that contains `vault/raw/` files.

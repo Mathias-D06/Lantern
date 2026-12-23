@@ -734,3 +734,4 @@ Most decisions are the user's, in `docs/research/phase-11-brief.md`. These fill 
 | # | Decision | Why |
 |---|---|---|
 | Y35 | Neural's targets at 1,500 pages on the laptop are 4 / 11 / 12.5 / 19 / 28 ms, Low to Extreme. | Measured 3.7 / 11.1 / 11.9 / 18.9 / 27.0; the brain adds a see-through surface and the bundles. Approved by the user with Gate 2, instead of cutting visuals. |
+| Y36 | GitHub's Lantern is public, from the local branch `public`: the same commits with the vault's notes, their pages and the graph made from them never in its history. `main` keeps everything and isn't pushed. Replaces R1. | The user asked for a public repo with those files removed first. New work reaches `public` by cherry-picking commits that don't touch the vault's content; `tools/hooks/pre-push` refuses the rest. |

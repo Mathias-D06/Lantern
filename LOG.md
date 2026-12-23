@@ -201,3 +201,4 @@ Append-only build history: steps, gates, hand-offs, decisions. Wiki history is `
 ## 2026-12-23 gate | docs/plans/phase-11 done approved by user
 ## 2026-12-23 step | Desktop speed run by the user: all 35 runs at 160 Hz, every Phase 10 and 11 target met; docs/research/graph-gallery/bench/phase11-desktop.json
 ## 2026-12-23 step | README demo: three recordings of invented pages (app/tests/readme-demo.mjs), and the notes for release v0.1.0
+## 2026-12-23 decision | Y36: the GitHub repo goes public from the branch `public`, which never held the vault's notes; tools/hooks/pre-push refuses them

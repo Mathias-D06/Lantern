@@ -104,7 +104,7 @@ Lantern/
 ## Git
 
 - `vault/` is committed to the private GitHub repo `Mathias-D06/Lantern`. `vault/.obsidian/` is ignored.
-- Lantern is for personal use only, so the vault stays in this repo with the app code rather than in a separate repo. The repo must never be made public, since the vault is in its history.
+- Lantern is for personal use only, so the vault stays in this repo with the app code rather than in a separate repo. The repo must never be made public, since the vault is in its history. (Superseded on 2026-12-23 by Y36: a copy without the notes is public.)
 
 ## Not in Phase 1
 
