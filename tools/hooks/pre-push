@@ -1,0 +1,20 @@
+#!/bin/sh
+# Your notes live in this repository, and forks of a public repository are public: refuse to push anything in vault/ to GitHub.
+# Only the vault's rules and empty folders pass. index.md, log.md, overview.md and graph.json hold titles and summaries of notes.
+# If the repository you're pushing to is private and you want your notes in it: git config lantern.pushVault true
+[ "$(git config --bool lantern.pushVault)" = true ] && exit 0
+case "$1 $2" in origin\ * | *github.com*) ;; *) exit 0 ;; esac
+while read -r _ sha _ _; do
+  case "$sha" in *[!0]*) ;; *) continue ;; esac # a deleted branch sends nothing
+  log=$(git log -m --format= --name-only --diff-filter=d "$sha" --not --remotes=origin -- vault) || {
+    echo "pre-push: couldn't check for notes, so nothing was sent" >&2
+    exit 1
+  }
+  notes=$(printf '%s\n' "$log" | grep -v -E '^$|/\.gitkeep$|^vault/GUIDE\.md$' | sort -u)
+  if [ -n "$notes" ]; then
+    echo "pre-push: these vault files would leave this computer:" >&2
+    printf '%s\n' "$notes" | sed 's/^/  /' >&2
+    echo "If that repository is private and you want them there: git config lantern.pushVault true" >&2
+    exit 1
+  fi
+done

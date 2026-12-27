@@ -1,0 +1,106 @@
+[
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted Suggest a name for a lantern repair blog",
+    "time": "2026-11-21T18:05:12.400Z",
+    "products": [
+      "Gemini Apps"
+    ],
+    "activityControls": [
+      "Gemini Apps Activity"
+    ],
+    "safeHtmlItem": [
+      {
+        "html": "<p>Try <b>Wick &amp; Glass</b> or <i>The Patient Flame</i>.</p>"
+      }
+    ]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Gave feedback: Good response",
+    "time": "2026-11-21T18:05:40.000Z",
+    "products": [
+      "Gemini Apps"
+    ],
+    "activityControls": [
+      "Gemini Apps Activity"
+    ]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted How long does lamp oil keep?",
+    "time": "2026-11-21T09:00:00.000Z",
+    "products": [
+      "Gemini Apps"
+    ],
+    "activityControls": [
+      "Gemini Apps Activity"
+    ],
+    "safeHtmlItem": [
+      {
+        "html": "<p>Sealed lamp oil keeps for years.</p><ul><li>Store it cool</li><li>Keep it dark</li></ul><p>See <a href=\"https://example.org/oil\">this guide</a>.</p>"
+      }
+    ]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted How long does lamp oil keep?",
+    "time": "2026-11-21T09:00:00.000Z",
+    "products": [
+      "Gemini Apps"
+    ],
+    "activityControls": [
+      "Gemini Apps Activity"
+    ],
+    "safeHtmlItem": [
+      {
+        "html": "<p>Usually several years if sealed.</p>"
+      }
+    ]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Used an extension",
+    "time": "2026-11-20T22:10:00.000Z",
+    "products": [
+      "Gemini Apps"
+    ],
+    "subtitles": [
+      {
+        "name": "Google Maps"
+      }
+    ]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted Write a haiku about a lighthouse",
+    "time": "2026-11-20T21:59:30.000Z",
+    "products": [
+      "Gemini Apps"
+    ],
+    "activityControls": [
+      "Gemini Apps Activity"
+    ],
+    "safeHtmlItem": [
+      {
+        "html": "<p>Night sea, patient light<br>turning over the black waves<br>ships find their way home</p>"
+      }
+    ]
+  },
+  {
+    "header": "Gemini Apps",
+    "title": "Prompted Convert 140 euros to dollars",
+    "time": "2026-11-20T21:58:00.000Z",
+    "products": [
+      "Gemini Apps"
+    ],
+    "activityControls": [
+      "Gemini Apps Activity"
+    ],
+    "safeHtmlItem": [
+      {
+        "html": "<pre><code>140 EUR ≈ 151 USD</code></pre><p>Rates change daily.</p>"
+      }
+    ]
+  }
+]

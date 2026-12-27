@@ -1,0 +1,72 @@
+#!/bin/sh
+# 1. Files already in vault/raw/ are permanent (vault/GUIDE.md): refuse commits that modify, delete or rename them. New files pass.
+changed=$(git diff --cached --no-renames --name-only --diff-filter=DMT -- vault/raw/)
+if [ -n "$changed" ]; then
+  echo "pre-commit: files in vault/raw/ are permanent. This commit modifies or deletes:" >&2
+  printf '%s\n' "$changed" | sed 's/^/  /' >&2
+  echo "Add a new raw file instead. Unstage with: git restore --staged <path>" >&2
+  exit 1
+fi
+
+# 2. No staged file over 50 MB, measured on the staged blob, not the working copy.
+big=$(git -c core.quotePath=false diff --cached --no-renames --name-only --diff-filter=AMT | while IFS= read -r f; do
+  size=$(git cat-file -s ":$f" 2>/dev/null) || continue
+  [ "$size" -gt 52428800 ] && printf '  %s (%s bytes)\n' "$f" "$size"
+done)
+if [ -n "$big" ]; then
+  echo "pre-commit: files over 50 MB can't be committed:" >&2
+  printf '%s\n' "$big" >&2
+  echo "Large originals belong in vault/raw/large/ (git-ignored). Unstage with: git restore --staged <path>" >&2
+  exit 1
+fi
+
+# 3. A commit that touches vault/wiki/ or vault/graph/ must pass lint and carry an
+#    up-to-date graph; other commits skip it.
+git diff --cached --quiet -- vault/wiki/ vault/graph/ && exit 0
+# Lint reads the working tree, so it only checks what is being committed when nothing in the wiki is left out.
+if ! git diff --quiet -- vault/wiki/ || [ -n "$(git ls-files --others --exclude-standard -- vault/wiki/)" ]; then
+  echo "pre-commit: vault/wiki/ has unstaged or untracked changes. Stage or stash them so lint checks exactly this commit." >&2
+  exit 1
+fi
+# The graph is checked against the working tree too, so graph.json must be tracked and fully staged.
+if ! git diff --quiet -- vault/graph/ \
+   || [ -n "$(git ls-files --others --exclude-standard -- vault/graph/)" ] \
+   || [ -z "$(git ls-files -- vault/graph/graph.json)" ]; then
+  echo "pre-commit: vault/graph/graph.json is untracked or has unstaged changes. Run python tools/build_graph.py and stage it." >&2
+  exit 1
+fi
+# Lint checks page and time citations against vault/extracted/, so that must match the commit too.
+if ! git diff --quiet -- vault/extracted/; then
+  echo "pre-commit: vault/extracted/ has unstaged changes. Stage or stash them so lint checks exactly this commit." >&2
+  exit 1
+fi
+# Raw files the wiki cites must be in this commit too, or the commit would cite files the repo doesn't have.
+# shortcut: paths git still quotes (with " or \ in the name) aren't matched; fine for normal file names.
+# A cited media file's extracted text counts too: for git-ignored audio and video it's the only committed copy.
+missing=$(git -c core.quotePath=false ls-files --others --exclude-standard -- vault/raw/ vault/extracted/ | while IFS= read -r f; do
+  case "$f" in
+    vault/extracted/*.md) cited="raw/${f#vault/extracted/}"; cited="${cited%.md}" ;;
+    *) cited="${f#vault/}" ;;
+  esac
+  grep -rqF -- "\"$cited\"" vault/wiki/ && printf '  %s\n' "$f"
+done)
+if [ -n "$missing" ]; then
+  echo "pre-commit: the wiki cites raw or extracted files that aren't in this commit:" >&2
+  printf '%s\n' "$missing" >&2
+  echo "Stage them with git add." >&2
+  exit 1
+fi
+# Run each candidate rather than just finding it: Windows' Store alias "python" exists but doesn't run. 3.9+ for is_relative_to.
+for py in python3 python "py -3"; do
+  if $py -c "import sys; sys.exit(sys.version_info < (3, 9))" >/dev/null 2>&1; then
+    if ! $py tools/lint_wiki.py; then
+      echo "pre-commit: lint errors above. Fix them before committing the wiki." >&2
+      exit 1
+    fi
+    $py tools/build_graph.py --check && exit 0
+    echo "pre-commit: vault/graph/graph.json doesn't match the wiki. Run python tools/build_graph.py and stage it." >&2
+    exit 1
+  fi
+done
+echo "pre-commit: no working Python 3.9+ found (tried python3, python, py -3), so the wiki can't be linted. Commit refused." >&2
+exit 1

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/vault/raw/**)",
+      "Bash(git push:*)"
+    ]
+  }
+}

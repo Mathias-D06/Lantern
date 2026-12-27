@@ -1,0 +1,10 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Hooks and shell scripts must keep LF or their #! line breaks
+tools/hooks/* text eol=lf
+*.sh text eol=lf
+
+# The graph is compared byte for byte by build_graph.py --check
+vault/graph/graph.json text eol=lf
+app/fixtures/**/graph.json text eol=lf
